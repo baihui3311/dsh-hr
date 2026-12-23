@@ -1,21 +1,29 @@
 {
-  "name": "dsh-hr",
+  "name": "dsh-plugin-m10-hr-personal",
   "version": "0.1.0",
-  "description": "HR 个人版:组织/员工/单据/合同/报表一体化的本机单用户 HR 管理(node:sqlite 单文件库)",
+  "private": false,
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "description": "M10 AI HR·个人版：侧栏面板经同源 /dsh-hr 反向代理内嵌本机 HR 个人版应用（组织/员工/变动单/合同/预入职/简历/报表），HR 服务默认 http://127.0.0.1:8120。",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
-    "hr"
+    "hr",
+    "m10"
   ],
-  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/baihui3311/dsh-hr.git"
+  },
+  "homepage": "https://github.com/baihui3311/dsh-hr#readme",
   "type": "module",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js"
-  },
-  "engines": {
-    "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.3.0-rc.1"
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png"
   },
   "icon": "./icon.png",
   "dsh": {
@@ -30,5 +38,15 @@
       ]
     }
   },
+  "files": [
+    "client.js",
+    "index.js",
+    "locale/",
+    "cordis.patch.yml",
+    "icon.png",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "dependencies": {},
   "scripts": {}
 }

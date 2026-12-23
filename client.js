@@ -3,7 +3,7 @@
  * 面板数据全部来自 /dsh-hr/* 同源代理,无 CORS/端口问题。
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-hr',
+  id: 'dsh-plugin-m10-hr-personal',
   factory(require) {
     const React = require('react')
     const h = React.createElement
