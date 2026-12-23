@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "M10 AI HR",
+    "description": "Adds an M10 AI HR sidebar entry embedding the local HR personal edition via the same-origin /dsh-hr proxy (org / employee / bills / contracts / reports on a local single-file database)."
+  }
+}

@@ -14,7 +14,7 @@
     "./client": "./client.js"
   },
   "engines": {
-    "node": ">=22.13.0",
+    "node": "^22.19.0 || >=24.0.0",
     "dsh": ">=0.3.0-rc.1"
   },
   "icon": "./icon.png",
@@ -24,15 +24,11 @@
     },
     "client": {
       "platform": "web",
-      "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-layout",
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
   },
-  "scripts": {
-    "start": "node server/dist/index.js",
-    "backup": "backup.bat"
-  }
+  "scripts": {}
 }

@@ -1,13 +1,14 @@
 /**
- * HR-Next 个人版 — DeepSeek Harness 本地插件(Host half)。
+ * M10 AI HR — DeepSeek Harness 本地插件(Host half)。
  * 形态与 dsh-smart-workbench 一致:本插件是「面板 + 反向代理」,真正的 HR 服务
- * 独立运行在 http://127.0.0.1:8120(start.bat 启动)。
+ * 独立运行在 http://127.0.0.1:8120(E:\shrgr 下 start.bat 启动 / stop-hr-8120.bat 停止)。
  *
  * 路由:宿主 webServer 的 /dsh-hr 前缀 1:1 转发到 HR 服务:
  *   /dsh-hr/api/*        → /api/*        (后端 API)
  *   /dsh-hr/app/*        → /app/*        (前端静态产物,app 前缀在转发时剥掉)
  *   /dsh-hr/*            → 其余路径       (SPA history 路由回退,由 HR 服务处理)
- * text/html 响应会注入包装脚本:fetch 与 /api 链接自动加 /dsh-hr 前缀。
+ * 转发策略:Content-Type 含 text/html 的响应缓冲并注入包装脚本(fetch 与 /api 链接
+ * 自动加 /dsh-hr 前缀 + 路由垫片);其余(SSE/大文件/静态资源)按上游头流式透传。
  */
 import http from 'node:http'
 import https from 'node:https'
@@ -15,33 +16,10 @@ import https from 'node:https'
 const DEFAULT_BASE = 'http://127.0.0.1:8120'
 const PREFIX_DEFAULT = '/dsh-hr'
 
-/** 1:1 转发请求到 HR 服务;text/html 注入前缀包装脚本 */
+/** 1:1 转发到 HR 服务;text/html 缓冲注入包装脚本,其余流式透传 */
 function createProxy(baseUrl, spaPrefix) {
   const base = new URL(baseUrl)
-  const request = (pathname, { method = 'GET', headers = {}, body } = {}) =>
-    new Promise((resolve, reject) => {
-      const mod = base.protocol === 'https:' ? https : http
-      const opts = {
-        method,
-        hostname: base.hostname,
-        port: base.port || (base.protocol === 'https:' ? 443 : 80),
-        path: pathname,
-        headers,
-      }
-      const req = mod.request(opts, (up) => {
-        const chunks = []
-        up.on('data', (c) => chunks.push(c))
-        up.on('end', () => resolve({
-          status: up.statusCode,
-          contentType: up.headers['content-type'] || null,
-          body: Buffer.concat(chunks),
-        }))
-        up.on('error', reject)
-      })
-      req.on('error', reject)
-      if (body != null) req.write(body)
-      req.end()
-    })
+  const mod = base.protocol === 'https:' ? https : http
 
   const WRAP = (p) =>
     `<script>(function(){var BP='${p}/app';
@@ -61,19 +39,50 @@ document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closes
   }
 
   return {
-    async forward(pathname, req) {
-      const headers = { ...(req.headers || {}) }
-      delete headers.host
-      delete headers['content-length']
-      const chunks = []
-      for await (const c of req) chunks.push(c)
-      const body = chunks.length ? Buffer.concat(chunks) : null
-      if (body != null) headers['content-length'] = String(body.length)
-      return request(pathname, { method: req.method || 'GET', headers, body })
-    },
-    injectHtml(buffer, p) {
-      const html = buffer.toString('utf-8')
-      return Buffer.from(rewriteHtml(html, p), 'utf-8')
+    /** 转发并把响应写回 res。上游连接失败且尚未写响应头时 reject(handler 据此回 502);
+     *  已写响应头后的上游错误就地断流(Promise 正常收尾,响应生命周期闭合)。 */
+    forward(pathname, req, res) {
+      return new Promise((resolve, reject) => {
+        const headers = { ...(req.headers || {}) }
+        delete headers.host
+        const opts = {
+          method: req.method || 'GET',
+          hostname: base.hostname,
+          port: base.port || (base.protocol === 'https:' ? 443 : 80),
+          path: pathname,
+          headers,
+        }
+        const settle = (err) => {
+          if (err && !res.headersSent) reject(err)
+          else { res.destroy(); resolve() }
+        }
+        const up = mod.request(opts, (urs) => {
+          const contentType = String(urs.headers['content-type'] || '')
+          if (contentType.includes('text/html')) {
+            /* 缓冲 + 注入包装脚本(注入需要完整 HTML) */
+            const chunks = []
+            urs.on('data', (c) => chunks.push(c))
+            urs.on('end', () => {
+              const body = Buffer.from(rewriteHtml(Buffer.concat(chunks).toString('utf-8'), spaPrefix), 'utf-8')
+              res.writeHead?.(urs.statusCode, { 'content-type': contentType || 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+              res.end(body)
+              resolve()
+            })
+          } else {
+            /* 流式透传:保留上游头(去掉逐跳头,长度/类型/SSE 原样) */
+            const out = { ...urs.headers }
+            delete out.connection
+            delete out['transfer-encoding']
+            res.writeHead?.(urs.statusCode, out)
+            urs.pipe(res)
+            urs.on('end', () => resolve())
+          }
+          urs.on('error', (e) => settle(e))
+        })
+        up.on('error', (e) => settle(e))
+        req.pipe(up)
+        req.on('error', () => up.destroy())
+      })
     },
   }
 }
@@ -94,11 +103,7 @@ export function apply(ctx, config = {}) {
         const target = path.startsWith('/app/') ? path.slice(4) : path
         res.setHeader?.('cache-control', 'no-store')
         try {
-          const up = await proxy.forward(target, req)
-          const isHtml = (up.contentType || '').includes('text/html')
-          const body = isHtml ? proxy.injectHtml(up.body, spaPrefix) : up.body
-          res.writeHead?.(up.status, { 'content-type': up.contentType || 'application/octet-stream', 'cache-control': 'no-store' })
-          res.end(body)
+          await proxy.forward(target, req, res)
         } catch (e) {
           const message = `M10 AI HR 服务未运行(${baseUrl}):${String((e && e.message) || e)}。请先执行 E:\\shrgr\\start.bat`
           res.writeHead?.(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })

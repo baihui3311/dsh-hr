@@ -50,9 +50,16 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
-        const t = fallbackT
+        let t = fallbackT
+        try {
+          /* 官方 locale 通道:注册命名空间词典并绑定翻译;失败时降级内建文案 */
+          ctx.locale.register(NS, { zh })
+          t = ctx.locale.bind(NS)
+        } catch (e) {
+          console.warn('[dsh-hr] locale registration failed; using built-in copy', e)
+        }
         /* 官方包裹形态:slots.inject 在目标 slot 已声明时同步注册,未声明时等声明后再注册,
            避免向未声明 slot 直接 register 的载入期抛错;register 的 disposer 由 inject
            经调用者 fiber 托管,插件卸载时级联清理(取消等待并移除贡献),与官方样例生命周期一致 */
