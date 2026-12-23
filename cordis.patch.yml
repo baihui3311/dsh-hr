@@ -1,0 +1,8 @@
+# HR-Next 个人版 bundle patch:注册本地插件模块实例。
+# name 与插件目录 package.json 的 name 一致;config 可覆盖数据目录与路由前缀。
+- insert:
+    - id: dsh-hr
+      name: dsh-hr
+      config:
+        baseUrl: 'http://127.0.0.1:8120'
+        routePrefix: /dsh-hr

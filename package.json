@@ -1,0 +1,38 @@
+{
+  "name": "dsh-hr",
+  "version": "0.1.0",
+  "description": "HR 个人版:组织/员工/单据/合同/报表一体化的本机单用户 HR 管理(node:sqlite 单文件库)",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "hr"
+  ],
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "icon": "./icon.png",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "scripts": {
+    "start": "node server/dist/index.js",
+    "backup": "backup.bat"
+  }
+}
