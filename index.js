@@ -34,6 +34,8 @@ document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closes
 
   const rewriteHtml = (html, p) => {
     let out = html.split('"/assets/').join(`"${p}/app/assets/`)
+    /* 隐藏 SPA 自身侧栏(避免与插件面板手风琴导航双导航;SPA 面板内导航由插件侧栏承担) */
+    out = out.replace('</head>', '<style>.side{display:none!important}.layout,.layout.collapsed{grid-template-columns:1fr!important}</style>' + '</head>')
     out = out.replace('</head>', WRAP(p) + '</head>')
     return out
   }
