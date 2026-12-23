@@ -1,7 +1,7 @@
 /**
  * M10 AI HR — DeepSeek Harness 本地插件(Host half)。
  * 形态与 dsh-smart-workbench 一致:本插件是「面板 + 反向代理」,真正的 HR 服务
- * 独立运行在 http://127.0.0.1:8120(E:\shrgr 下 start.bat 启动 / stop-hr-8120.bat 停止)。
+ * 独立运行在 http://127.0.0.1:8120(由安装目录下的 start.bat 启动 / stop-hr-8120.bat 停止)。
  *
  * 路由:宿主 webServer 的 /dsh-hr 前缀 1:1 转发到 HR 服务:
  *   /dsh-hr/api/*        → /api/*        (后端 API)
@@ -105,7 +105,7 @@ export function apply(ctx, config = {}) {
         try {
           await proxy.forward(target, req, res)
         } catch (e) {
-          const message = `M10 AI HR 服务未运行(${baseUrl}):${String((e && e.message) || e)}。请先执行 E:\\shrgr\\start.bat`
+          const message = `M10 AI HR 服务未运行(${baseUrl}):${String((e && e.message) || e)}。请先启动本机 HR 服务(安装目录下的 start.bat)`
           res.writeHead?.(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
           res.end(`<html><body style="font-family:sans-serif;padding:32px"><h2>M10 AI HR 服务未启动</h2><p>${message}</p></body></html>`)
         }

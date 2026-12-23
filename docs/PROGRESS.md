@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## v0.1.0（2026-12-23）首次发布
-- 形态：代理插件（面板 + 反向代理）。HR 服务为独立前置部署（E:\shrgr 下 `start.bat` 启动，端口 8120），插件本身零依赖（仅 node:http/https）。
+- 形态：代理插件（面板 + 反向代理）。HR 服务为独立前置部署（安装目录下 `start.bat` 启动，端口 8120），插件本身零依赖（仅 node:http/https）。
 - 命名：npm 包 `dsh-plugin-m10-hr-personal`（`dsh-hr` 在 npm 已被他人占用 0.0.2）；GitHub 仓 `baihui3311/dsh-hr`（家族惯例：短仓名 + `dsh-plugin-m10-*-personal` 包名，同 dsh-gauge）。
 - 本次改动：
   - package.json 转 npm 发布形态：`private:false`、`repository`/`homepage` 指回本仓、`files` 白名单、`dependencies:{}`、engines 双声明（node `>=22.13.0` + dsh `>=0.3.0-rc.1`）、exports 补 `./locale/*.json` 与 `./icon`。
