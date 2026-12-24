@@ -89,7 +89,7 @@ window.__ModuleLoader__.load({
         badgeBox: { width: '28px', height: '28px', padding: '3px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', borderRadius: '6px', flexShrink: 0 },
         gridBox: { width: '30px', height: '30px', padding: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#111', borderRadius: '6px', flexShrink: 0 },
         nav: { flex: 1, overflowY: 'auto', padding: '12px 10px 16px', minHeight: 0 },
-        groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 33, marginTop: 10, padding: '0 10px', fontSize: 14, fontWeight: 400, color: 'rgba(0,0,0,.6)', lineHeight: '22px', cursor: 'pointer', borderRadius: 8 },
+        groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 33, marginTop: 10, padding: '0 10px', fontSize: 13.5, fontWeight: 600, color: 'rgb(17,17,19)', lineHeight: '21.2px', cursor: 'pointer', borderRadius: 8 },
         leaf: { display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left', minHeight: 33, padding: '0 12px 0 11px', fontSize: 13, fontWeight: 400, lineHeight: '20.5px', color: 'rgba(0,0,0,.92)', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 8, fontVariantNumeric: 'tabular-nums' },
         leafTop: { padding: '0 12px 0 11px' },
         foot: { borderTop: '1px solid #eceef1', padding: '8px 10px', fontSize: 11, color: '#8a8f99', whiteSpace: 'nowrap', overflow: 'hidden' },
