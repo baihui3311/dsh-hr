@@ -91,7 +91,7 @@ window.__ModuleLoader__.load({
         nav: { flex: 1, overflowY: 'auto', padding: '12px 10px 16px', minHeight: 0 },
         groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 33, marginTop: 10, padding: '0 10px', fontSize: 13.5, fontWeight: 600, color: 'rgb(17,17,19)', lineHeight: '21.2px', cursor: 'pointer', borderRadius: 8 },
         leaf: { display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left', minHeight: 33, padding: '0 12px 0 11px', fontSize: 13, fontWeight: 400, lineHeight: '20.5px', color: 'rgba(0,0,0,.92)', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 8, fontVariantNumeric: 'tabular-nums' },
-        leafTop: { padding: '0 12px 0 11px' },
+        leafTop: { padding: '0 12px 0 11px', fontWeight: 600 },
         foot: { borderTop: '1px solid #eceef1', padding: '8px 10px', fontSize: 11, color: '#8a8f99', whiteSpace: 'nowrap', overflow: 'hidden' },
         frame: { flex: 1, border: 0, minWidth: 0, height: '100%', display: 'block', background: '#fff' },
         railIcon: { display: 'block', width: '100%', textAlign: 'center', fontSize: 15, padding: '7px 0', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 6, color: '#1f2329' },
