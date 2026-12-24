@@ -88,10 +88,10 @@ window.__ModuleLoader__.load({
         headRow: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 },
         badgeBox: { width: '28px', height: '28px', padding: '3px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', borderRadius: '6px', flexShrink: 0 },
         gridBox: { width: '30px', height: '30px', padding: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#111', borderRadius: '6px', flexShrink: 0 },
-        nav: { flex: 1, overflowY: 'auto', padding: '4px 6px', minHeight: 0 },
-        groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', fontSize: 12, fontWeight: 600, color: '#3c4148', cursor: 'pointer', borderRadius: 6 },
-        leaf: { display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px 6px 16px', fontSize: 12.5, color: '#1f2329', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 6 },
-        leafTop: { padding: '6px 8px' },
+        nav: { flex: 1, overflowY: 'auto', padding: '12px 10px 16px', minHeight: 0 },
+        groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 33, marginTop: 10, padding: '0 10px', fontSize: 14, fontWeight: 400, color: 'rgba(0,0,0,.6)', lineHeight: '22px', cursor: 'pointer', borderRadius: 8 },
+        leaf: { display: 'flex', alignItems: 'center', width: '100%', textAlign: 'left', minHeight: 33, padding: '0 12px 0 11px', fontSize: 13, fontWeight: 400, lineHeight: '20.5px', color: 'rgba(0,0,0,.92)', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 8, fontVariantNumeric: 'tabular-nums' },
+        leafTop: { padding: '0 12px 0 11px' },
         foot: { borderTop: '1px solid #eceef1', padding: '8px 10px', fontSize: 11, color: '#8a8f99', whiteSpace: 'nowrap', overflow: 'hidden' },
         frame: { flex: 1, border: 0, minWidth: 0, height: '100%', display: 'block', background: '#fff' },
         railIcon: { display: 'block', width: '100%', textAlign: 'center', fontSize: 15, padding: '7px 0', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 6, color: '#1f2329' },
@@ -104,7 +104,7 @@ window.__ModuleLoader__.load({
         } else {
           const open = openGroup === entry.group
           navNodes.push(h('div', { key: entry.group, style: st.groupHead, onClick: () => setOpenGroup(open ? null : entry.group) },
-            h('span', null, entry.group), h('span', { style: { color: '#8a8f99', fontSize: 12 } }, open ? '▾' : '▸')))
+            h('span', null, entry.group), h('span', { style: { color: 'rgba(0,0,0,.45)', fontSize: 12 } }, open ? '▾' : '▸')))
           if (open) for (const it of entry.items) {
             navNodes.push(h('button', { key: entry.group + '|' + it.label, style: st.leaf, title: it.label, onClick: () => nav(it.route) }, it.label))
           }
