@@ -83,6 +83,10 @@ window.__ModuleLoader__.load({
         badge: { width: '22px', height: '22px', display: 'block', borderRadius: '6px', flexShrink: 0 },
         title: { fontSize: 13, fontWeight: 700, flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
         arrow: { border: 0, background: 'transparent', cursor: 'pointer', fontSize: 14, color: '#8a8f99', padding: '2px 4px', flexShrink: 0 },
+        headC: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px 10px' },
+        headRow: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 },
+        badgeBox: { width: '28px', height: '28px', padding: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', borderRadius: '6px', flexShrink: 0 },
+        gridBox: { width: '30px', height: '30px', padding: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#111', borderRadius: '6px', flexShrink: 0 },
         nav: { flex: 1, overflowY: 'auto', padding: '4px 6px', minHeight: 0 },
         groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', fontSize: 12, fontWeight: 600, color: '#3c4148', cursor: 'pointer', borderRadius: 6 },
         leaf: { display: 'block', width: '100%', textAlign: 'left', padding: '6px 8px 6px 16px', fontSize: 12.5, color: '#1f2329', background: 'transparent', border: 0, cursor: 'pointer', borderRadius: 6 },
@@ -114,23 +118,24 @@ window.__ModuleLoader__.load({
 
       return h('div', { style: st.root },
         h('div', { style: st.rail },
-          h('div', { style: st.head },
+          h('div', { style: collapsed ? st.headC : st.head },
             collapsed
-              /* 收起态轨顶:Ⓜ 徽标同款(badge-header)置于 28×28 iconButton 容器,内嵌 16px,对齐刀具管理收起态 */
-              ? h('div', {
-                  style: {
-                    width: '28px', height: '28px', padding: '6px',
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    background: 'transparent', borderRadius: '6px', flexShrink: 0,
-                  },
-                }, [h('img', {
-                  src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
-                  style: { width: '16px', height: '16px', display: 'block', borderRadius: '3px' },
-                })])
-              : h('img', { src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false, style: st.badge }),
-            collapsed
-              ? h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›')
+              /* 收起态窄轨:第一行=Ⓜ 徽标(28×28 容器 16px)与 › 箭头水平并排;第二行=四宫格徽标(badge-collapsed 白底黑图置 #111 底 30×30 容器 22px,呈黑底白格) */
+              ? h(React.Fragment, null,
+                  h('div', { style: st.headRow },
+                    h('div', { style: st.badgeBox }, [h('img', {
+                      src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
+                      style: { width: '16px', height: '16px', display: 'block', borderRadius: '3px' },
+                    })]),
+                    h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
+                  ),
+                  h('div', { style: st.gridBox }, [h('img', {
+                    src: BADGE_COLLAPSED, alt: 'M10 AI HR', draggable: false,
+                    style: { width: '22px', height: '22px', display: 'block', borderRadius: '4px' },
+                  })]),
+                )
               : h(React.Fragment, null,
+                  h('img', { src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false, style: st.badge }),
                   h('span', { style: st.title }, 'M10 AI HR'),
                   h('button', { style: st.arrow, title: '收起侧边栏', onClick: () => setCollapsed(true) }, '‹')),
           ),
