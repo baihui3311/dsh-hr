@@ -2,6 +2,18 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.0] - 2026-12-24
+
+### Changed
+- **架构升级：代理形态 → 内嵌服务形态**。HR 个人版服务（HTTP API + 前端 + SQLite）整体打进插件包，任何机器装上即用，不再要求预先安装/启动外部 HR 服务（v0.1.x 在无服务机器上面板报「HR 服务未就绪 HTTP 502」即此原因）。
+- 服务实现为 esbuild 单文件 bundle（`server/dist/bundle.mjs`，express 全内含），`dependencies` 保持空；数据落 `~/.dsh-hr-personal/data/hrnext.db`（`config.dataDir` 可覆盖），卸载插件不丢数据。
+- 首次启动自动执行 SQLite 迁移（001~015）并种子基础数据（职级 G1-G5/职等 L1-L9 等）。
+- 前端静态托管的文档请求统一经 serveIndex 注入（补齐 `/app` 路径与 history 路由垫片），SPA 在前缀下路由不再跳出。
+- 服务端功能与 HR 个人版同步至最新：职级/职等行内编辑（`PUT /api/org/gradeplan/:kind/:id`）、批量导入对话框、导入日志等。
+
+### Removed
+- 代理形态入口 `index.js`（根目录）与 `config.baseUrl` 配置项。
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

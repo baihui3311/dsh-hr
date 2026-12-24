@@ -1,29 +1,37 @@
-# dsh-hr — M10 AI HR 面板插件(DeepSeek Harness 本地插件)
+# dsh-hr — M10 AI HR 面板插件(DeepSeek Harness 插件,内嵌服务形态)
 
-DeepSeek Harness 的本地插件:在宿主侧栏提供「M10 AI HR」入口,通过 `/dsh-hr` 同源反向代理把宿主面板内嵌到本机 HR 个人版应用(组织/员工/单据/合同/报表一体化,数据为本机单文件 SQLite 库)。
+DeepSeek Harness 插件:在宿主侧栏提供「M10 AI HR」入口,面板经 `/dsh-hr` 同源前缀内嵌完整 HR 个人版应用(组织/员工/变动单/合同/预入职/简历/报表一体化)。**v0.2.0 起 HR 服务整体内嵌进插件包,装上即用,零外部依赖。**
 
-## 形态
+## 形态(v0.2.0 内嵌服务)
 
-- 面板 + 反向代理(`index.js`):宿主 `/dsh-hr/*` 1:1 转发到 HR 服务 `http://127.0.0.1:8120`;`text/html` 响应缓冲注入前缀包装脚本与路由垫片,其余(SSE/大文件/静态资源)流式透传。
-- 客户端(`client.js`):`sidebar.panellist` 侧栏入口 + `main` 面板 iframe 内嵌 SPA;locale 经 `ctx.locale` 官方通道注册(内置中文文案兜底)。
+- Host(`server/index.js`):向宿主 webServer 注册 `/dsh-hr` 前缀路由,剥前缀后分发给内嵌 express 应用(API + SPA 静态托管 + history 回退);数据目录缺省 `~/.dsh-hr-personal/data`(config.dataDir 可覆盖),卸载插件不丢数据。
+- 服务(`server/dist/bundle.mjs`):esbuild 单文件打包(express/路由/node:sqlite 全内含,`dependencies` 为空);首次启动自动执行 `server/src/migrations/001~015` 迁移并种子基础数据(职级 G1-G5/职等 L1-L9 等)。
+- 前端(`web-dist/`):预构建 SPA,文档请求经注入路由垫片在 `/dsh-hr` 前缀下正常工作。
+- Client(`client.js`):`sidebar.panellist` 侧栏入口 + `main` 面板 iframe;locale 经 `ctx.locale` 官方通道注册(内置中文文案兜底)。
 
-## 前置:HR 服务(E:\shrgr)
+## 使用
 
-HR 服务不在本包内,位于 `E:\shrgr`(独立运行,端口 8120):
-
-- 启动:`E:\shrgr\start.bat`(或 `E:\shrgr\server` 下 `set PORT=8120 && node dist\index.js`)
-- 停止:`E:\shrgr\stop-hr-8120.bat`
-
-插件面板在 HR 服务未运行时显示 502 提示页,启动后刷新即可。
-
-## 面板入口
-
-Harness 侧栏「M10 AI HR」→ 主面板 iframe 加载 `/dsh-hr/app/`。
+1. Harness 插件市场安装(或本地 link 本仓库)后重启 Harness
+2. 侧栏「M10 AI HR」即用;数据落 `~/.dsh-hr-personal/data/hrnext.db`,随用随存
 
 ## 本包内容
 
-- `index.js` — Host half:反向代理与注入
+- `server/index.js` — Host half:前缀注册与内嵌服务装配
+- `server/dist/bundle.mjs` — 内嵌服务(esbuild 单文件)
+- `server/src/migrations/` — SQLite 迁移(首次启动自动执行)
+- `web-dist/` — 前端预构建产物
 - `client.js` — Client half:侧栏入口与面板
-- `cordis.patch.yml` — bundle patch(insert 注册,`baseUrl`/`routePrefix` 可覆盖)
-- `locale/zh.json`、`locale/en.json` — 插件元数据本地化(meta.title/meta.description)
+- `cordis.patch.yml` — bundle patch(insert 注册,`routePrefix`/`dataDir` 可覆盖)
+- `locale/zh.json`、`locale/en.json` — 插件元数据本地化
 - `icon.png` — 侧栏/插件管理页图标
+
+## 从源码重建服务 bundle
+
+```bash
+cd server
+echo '{"name":"build","private":true,"type":"module","dependencies":{"express":"^4.21.2"}}' > package.json
+npm install --omit=dev --no-audit --no-fund
+node <esbuild>/bin/esbuild bundle-entry.mjs --bundle --platform=node --format=esm --outfile=dist/bundle.mjs \
+  --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
+rm -rf node_modules package.json package-lock.json
+```

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M10 AI HR · 图标导航设计稿 V2（对齐参考截图风格）</title>
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { font: 14px/1.65 "Segoe UI", "Microsoft YaHei", sans-serif; background: #eef1f6; color: #1f2329; padding: 28px 36px }
+  h1 { font-size: 22px; margin-bottom: 4px }
+  .sub { color: #6b7280; margin-bottom: 24px }
+  h2 { font-size: 16px; margin: 30px 0 12px; padding-left: 10px; border-left: 4px solid #3d7bff }
+  .card { background: #fff; border-radius: 12px; padding: 22px 24px; box-shadow: 0 1px 4px rgba(15,23,42,.06); margin-bottom: 8px }
+
+  /* 彩色渐变图标块（对齐参考截图风格） */
+  .tile { width: 46px; height: 46px; border-radius: 11px; display: flex; align-items: center; justify-content: center; color: #fff; flex: none }
+  .tile svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+  .t-orange  { background: linear-gradient(135deg, #ffb35c, #ff8c1a) }
+  .t-blue    { background: linear-gradient(135deg, #6ea8ff, #3d7bff) }
+  .t-teal    { background: linear-gradient(135deg, #4fe3c1, #1dc9a8) }
+  .t-pink    { background: linear-gradient(135deg, #ff7ba0, #f43f7b) }
+  .t-cyan    { background: linear-gradient(135deg, #45d4e0, #17b3c9) }
+  .t-purple  { background: linear-gradient(135deg, #9b8cff, #6c5ce7) }
+  .t-indigo  { background: linear-gradient(135deg, #7f9cf5, #5a67d8) }
+  .t-red     { background: linear-gradient(135deg, #ff8f6b, #f4503a) }
+  .t-green   { background: linear-gradient(135deg, #5cdb8b, #2eb567) }
+  .t-violet  { background: linear-gradient(135deg, #b58cff, #8b5cf6) }
+
+  /* ===== 面板布局模拟 ===== */
+  .mock { display: flex; height: 500px; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb; background: #f6f7f9 }
+  .rail { width: 56px; background: #fff; border-right: 1px solid #eceef1; display: flex; flex-direction: column; align-items: center; padding-top: 12px; gap: 8px }
+  .rail .logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #6ea8ff, #3d7bff); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 12px }
+  .rail .it { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative }
+  .rail .it svg { width: 23px; height: 23px }
+  .rail .it.on { background: linear-gradient(135deg, #6ea8ff, #3d7bff); box-shadow: 0 4px 10px rgba(61,123,255,.35) }
+  .rail .it:not(.on):hover { background: #f1f4f9 }
+  .rail .tip { position: absolute; left: 48px; top: 50%; transform: translateY(-50%); background: #111; color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 6px; white-space: nowrap; display: none; z-index: 5 }
+  .rail .it:hover .tip { display: block }
+  .content { flex: 1; padding: 20px 26px; background: #fbfcfe }
+  .crumb { font-size: 12px; color: #8a8f99; margin-bottom: 8px }
+  .content h3 { font-size: 18px }
+  .desc { color: #8a8f99; font-size: 12.5px; margin: 4px 0 18px }
+  .cards { display: flex; flex-wrap: wrap; gap: 14px }
+  .fcard { width: 200px; background: #fff; border: 1px solid #e9edf3; border-radius: 10px; padding: 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.05) }
+  .fcard .tile { width: 40px; height: 40px; border-radius: 10px }
+  .fcard .tile svg { width: 21px; height: 21px }
+  .fcard .fnm { font-size: 13.5px; font-weight: 600 }
+
+  /* ===== 明细网格 ===== */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px }
+  .ic { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; text-align: center }
+  .ic .tile { margin: 0 auto 10px }
+  .ic .nm { font-weight: 600; font-size: 13px }
+  .ic .grp { font-size: 11.5px; color: #8a8f99; margin-top: 2px }
+  .ic .use { font-size: 12px; color: #8a8f99; margin-top: 3px }
+  .note { color: #8a8f99; font-size: 12.5px; margin-top: 10px }
+  .kv { font-size: 13px; color: #374151; margin: 6px 0 }
+  .kv b { color: #111 }
+</style>
+</head>
+<body>
+
+<h1>M10 AI HR · 图标导航设计稿 V2</h1>
+<div class="sub">已按三张参考截图的风格重做：彩色渐变圆角图标块 + 白色图标（替换 V1 的浅底线框风格）。布局仍为面板左侧竖向图标导航条，点击切换 HR 模块。确认后接入实现。</div>
+
+<h2>一、面板布局模拟（真机形态）</h2>
+<div class="card">
+  <div class="mock">
+    <div class="rail">
+      <div class="logo">HR</div>
+      <div class="it on"><span class="tip">AI 工作台</span>
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2L21 9l-5 4.4 1.6 6.6L12 16.6 6.4 20l1.6-6.6L3 9l6.6-.8z"/></svg>
+      </div>
+      <div class="it"><span class="tip">组织架构</span>
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v3M12 11v2M6 16v-2a1 1 0 011-1h10a1 1 0 011 1v2"/></svg>
+      </div>
+      <div class="it"><span class="tip">职位管理</span>
+        <svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a2 2 0 012-2h2a2 2 0 012 2v2"/></svg>
+      </div>
+      <div class="it"><span class="tip">员工档案</span>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c0-3.4 2.9-5.3 6.5-5.3s6.5 1.9 6.5 5.3"/><path d="M16 3h5v5"/></svg>
+      </div>
+      <div class="it"><span class="tip">预入职池</span>
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.2"/><path d="M4 19c0-3 2.7-5 6-5 1.2 0 2.3.2 3.2.7M18 14v6M15 17h6"/></svg>
+      </div>
+      <div class="it"><span class="tip">员工变动</span>
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="2.8"/><circle cx="17" cy="9" r="2.2"/><path d="M4 19c0-2.8 2-4.5 4.5-4.5 1.5 0 2.8.6 3.6 1.6M15 16l3 3 3-3"/></svg>
+      </div>
+      <div class="it"><span class="tip">合同管理</span>
+        <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6"/><circle cx="15" cy="17" r="2.4"/></svg>
+      </div>
+      <div class="it"><span class="tip">报表中心</span>
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>
+      </div>
+    </div>
+    <div class="content">
+      <div class="crumb">AI 工作台 / AI 工作台</div>
+      <h3>AI 工作台</h3>
+      <div class="desc">智能 HR 工作台 · 快捷单据 · 对话直达 · 大模型智能问答。</div>
+      <div class="cards">
+        <div class="fcard"><div class="tile t-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c0-3.4 2.9-5.3 6.5-5.3s6.5 1.9 6.5 5.3"/></svg></div><div class="fnm">员工档案</div></div>
+        <div class="fcard"><div class="tile t-cyan"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.2"/><path d="M4 19c0-3 2.7-5 6-5 1.2 0 2.3.2 3.2.7M18 14v6M15 17h6"/></svg></div><div class="fnm">预入职池</div></div>
+        <div class="fcard"><div class="tile t-pink"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="2.8"/><circle cx="17" cy="9" r="2.2"/><path d="M4 19c0-2.8 2-4.5 4.5-4.5 1.5 0 2.8.6 3.6 1.6M15 16l3 3 3-3"/></svg></div><div class="fnm">员工变动</div></div>
+        <div class="fcard"><div class="tile t-orange"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6"/></svg></div><div class="fnm">合同台账</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">图标导航条：56px 宽，白底；激活项 = 蓝色渐变圆角块 + 投影；Hover 弹出中文标签；点击切换 HR 模块。</p>
+</div>
+
+<h2>二、图标明细（按 M10 AI HR 模块分组 · 彩色渐变块 + 白色图标）</h2>
+
+<div class="card">
+  <div class="grid">
+    <div class="ic"><div class="tile t-purple"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2L21 9l-5 4.4 1.6 6.6L12 16.6 6.4 20l1.6-6.6L3 9l6.6-.8z"/></svg></div><div class="nm">AI 工作台</div><div class="grp">AI · 默认首屏</div><div class="use">对话直达 · 快捷单据 · 月报</div></div>
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v3M12 11v2M6 16v-2a1 1 0 011-1h10a1 1 0 011 1v2"/></svg></div><div class="nm">组织架构</div><div class="grp">组织管理</div><div class="use">组织树 · 行政组织</div></div>
+    <div class="ic"><div class="tile t-blue"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a2 2 0 012-2h2a2 2 0 012 2v2"/></svg></div><div class="nm">职位管理</div><div class="grp">组织管理</div><div class="use">职位 · 编制维护</div></div>
+    <div class="ic"><div class="tile t-indigo"><svg viewBox="0 0 24 24"><path d="M5 4h14v5H5zM3 13h18v3H3zM6 19h12v2H6z"/></svg></div><div class="nm">职级职等方案</div><div class="grp">组织管理</div><div class="use">职级/职等定义</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div class="ic"><div class="tile t-teal"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.4"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/><path d="M8 11l3 3 5-5"/></svg></div><div class="nm">员工档案</div><div class="grp">员工管理</div><div class="use">信息集 · 附件 · 照片</div></div>
+    <div class="ic"><div class="tile t-cyan"><svg viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.2"/><path d="M4 19c0-3 2.7-5 6-5 1.2 0 2.3.2 3.2.7M18 14v6M15 17h6"/></svg></div><div class="nm">预入职池</div><div class="grp">员工管理</div><div class="use">简历转入 · 待入职</div></div>
+    <div class="ic"><div class="tile t-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="8" r="3.2"/><path d="M5 19c0-3 2.7-5 6-5 1 0 2 .1 2.8.4M14 4l2 2-4 4h-2V8z"/><path d="M4 20v-1"/></svg></div><div class="nm">入职管理</div><div class="grp">员工管理</div><div class="use">台账 · 手工建档</div></div>
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><path d="M12 5l2 3h-4zM6 12h12v8H6z"/><path d="M9 9V7a3 3 0 016 0v2"/></svg></div><div class="nm">试用期转正</div><div class="grp">员工管理</div><div class="use">转正单 · 考评方案</div></div>
+    <div class="ic"><div class="tile t-pink"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="2.8"/><circle cx="17" cy="9" r="2.2"/><path d="M4 19c0-2.8 2-4.5 4.5-4.5 1.5 0 2.8.6 3.6 1.6M15 16l3 3 3-3"/></svg></div><div class="nm">员工变动</div><div class="grp">员工管理</div><div class="use">调动/借调/兼职九类单</div></div>
+    <div class="ic"><div class="tile t-red"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.5 3.1-5.5 7-5.5s7 2 7 5.5"/><path d="M16 5l5 5M21 5l-5 5"/></svg></div><div class="nm">离职 / 退休</div><div class="grp">员工管理</div><div class="use">辞职/退休/返聘终止</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6"/><circle cx="15" cy="17" r="2.4"/></svg></div><div class="nm">劳动合同</div><div class="grp">员工合同</div><div class="use">新签/续签/变更/终止</div></div>
+    <div class="ic"><div class="tile t-violet"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></div><div class="nm">其他合同</div><div class="grp">员工合同</div><div class="use">竞业/保密协议</div></div>
+    <div class="ic"><div class="tile t-green"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg></div><div class="nm">报表中心</div><div class="grp">报表</div><div class="use">编制/分布/花名册</div></div>
+    <div class="ic"><div class="tile t-purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 01-.4 2.3l2 1.6-2 3.4-2.4-1a7 7 0 01-2 1.2L14 21h-4l-.6-2.5a7 7 0 01-2-1.2l-2.4 1-2-3.4 2-1.6A7 7 0 015 12c0-.8.1-1.6.4-2.3l-2-1.6 2-3.4 2.4 1a7 7 0 012-1.2L10 2h4l.4 2.5a7 7 0 012 1.2l2.4-1 2 3.4-2 1.6A7 7 0 0119 12z"/></svg></div><div class="nm">系统设置</div><div class="grp">设置</div><div class="use">编码/状态规则/基础数据</div></div>
+  </div>
+</div>
+
+<h2>二·补、招聘管理组图标（对齐参考截图 · 13 个）</h2>
+<div class="card">
+  <div class="grid">
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></div><div class="nm">招聘工作台</div><div class="grp">招聘管理</div><div class="use">招聘总览入口</div></div>
+    <div class="ic"><div class="tile t-pink"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></div><div class="nm">需求管理</div><div class="grp">招聘管理</div><div class="use">招聘需求登记</div></div>
+    <div class="ic"><div class="tile t-blue"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></div><div class="nm">招聘项目</div><div class="grp">招聘管理</div><div class="use">项目拆分与跟踪</div></div>
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h4"/><circle cx="15.5" cy="16.5" r="2.2"/><path d="M17.3 18.3l2.2 2.2"/></svg></div><div class="nm">简历筛选</div><div class="grp">招聘管理</div><div class="use">简历查重 · 状态流转 · 转预入职</div></div>
+    <div class="ic"><div class="tile t-blue"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c0-3 2.5-5 6-5 1.6 0 3 .5 4 1.4M14 19c0-2.5 2-4 4.5-4"/></svg></div><div class="nm">面试</div><div class="grp">招聘管理</div><div class="use">候选人面试安排</div></div>
+    <div class="ic"><div class="tile t-indigo"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.4 3-5.4 7-5.4s7 2 7 5.4"/><path d="M8 5.5L12 3l4 2.5"/></svg></div><div class="nm">面试官管理</div><div class="grp">招聘管理</div><div class="use">面试官池 · 指派</div></div>
+    <div class="ic"><div class="tile t-pink"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><circle cx="12" cy="9" r="2.4"/><path d="M8.5 15c.6-1.5 2-2.2 3.5-2.2s2.9.7 3.5 2.2M9 17h6"/></svg></div><div class="nm">应聘登记管理</div><div class="grp">招聘管理</div><div class="use">应聘登记表维护</div></div>
+    <div class="ic"><div class="tile t-indigo"><svg viewBox="0 0 24 24"><path d="M4 13h16v8H4zM2 9l10-6 10 6v2H2z"/><path d="M8 17h8v-4h-3v2h-2v-2H8"/></svg></div><div class="nm">获取邮箱简历</div><div class="grp">招聘管理</div><div class="use">邮箱收简历 → 入库</div></div>
+    <div class="ic"><div class="tile t-pink"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="2.6"/><circle cx="16" cy="8" r="2.2"/><circle cx="12" cy="14" r="2.4"/><path d="M4 19c.4-2 1.8-3.2 3.6-3.2M13 19c.5-1.8 1.7-2.8 3.4-2.8M8 19h9"/></svg></div><div class="nm">录用报批</div><div class="grp">招聘管理</div><div class="use">录用审批流</div></div>
+    <div class="ic"><div class="tile t-blue"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><path d="M3 19c0-2.6 2-4.2 4.5-4.2M13 19c0-2.6 2-4.2 4.5-4.2M12 15v-2M12 13c1.2 0 2.2-.6 2.8-1.5"/></svg></div><div class="nm">offer</div><div class="grp">招聘管理</div><div class="use">offer 发放与审批</div></div>
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 9v11M15 9v11"/></svg></div><div class="nm">内部招聘岗位</div><div class="grp">招聘管理</div><div class="use">内部竞聘岗位发布</div></div>
+    <div class="ic"><div class="tile t-orange"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="10" height="14" rx="1.5"/><circle cx="9" cy="9" r="2"/><path d="M6 14c.6-1.4 1.7-2 3-2s2.4.6 3 2M16 8l5 5-5 5M16 13h5"/></svg></div><div class="nm">推荐简历</div><div class="grp">招聘管理</div><div class="use">内部推荐登记</div></div>
+    <div class="ic"><div class="tile t-teal"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/><path d="M15 18l2 2 3-3"/></svg></div><div class="nm">竞聘记录</div><div class="grp">招聘管理</div><div class="use">内部竞聘历史</div></div>
+  </div>
+  <p class="note">与 V1 图标（AI 工作台/组织/员工/合同/报表 12 个）同规格：彩色渐变圆角块 + 白色描边图标；接入导航条时招聘组以「简历筛选」为主入口（一期范围），其余图标随二期采集扩展。</p>
+</div>
+
+<h2>三、色彩与样式规格</h2>
+<h2>三、色彩与样式规格</h2>
+<div class="card">
+  <div class="kv"><b>图标块</b>：44~46px 圆角方（圆角 11px），彩色渐变底 135°，白色描边图标（stroke 2）居中</div>
+  <div class="kv"><b>色板</b>：橙 #ffb35c→#ff8c1a ｜ 蓝 #6ea8ff→#3d7bff ｜ 青 #4fe3c1→#1dc9a8 ｜ 粉 #ff7ba0→#f43f7b ｜ 靛 #7f9cf5→#5a67d8 ｜ 紫 #9b8cff→#6c5ce7 ｜ 红 #ff8f6b→#f4503a ｜ 绿 #5cdb8b→#2eb567 ｜ 灰紫 #b58cff→#8b5cf6</div>
+  <div class="kv"><b>图标线条语言</b>：24×24 网格、圆角端点——与现有 HR 侧栏 SVG 同源，仅换“白色描边 + 彩色渐变块”的呈现方式</div>
+  <div class="kv"><b>导航条</b>：56px 宽白底；激活项 = 蓝色渐变圆角块 + 投影；Hover 弹出中文标签</div>
+  <div class="kv"><b>面板页面</b>：各模块页面 = 现有 HR 个人版页面（无新开发），图标点击切换</div>
+</div>
+
+</body>
+</html>

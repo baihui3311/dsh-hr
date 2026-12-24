@@ -16,7 +16,7 @@ window.__ModuleLoader__.load({
       'panel.subtitle': '组织 / 员工 / 单据 / 合同 / 报表 · 本机单文件库',
       'sidebar.title': 'M10 AI HR',
       'status.starting': '正在连接 M10 AI HR 服务…',
-      'status.failed': 'HR 服务未就绪：{message}',
+      'status.failed': 'HR 服务未就绪：{message}（请重启 Harness 重试；问题持续可到插件市场重装本插件）',
     }
     const fallbackT = (k) => zh[k] ?? k
 
