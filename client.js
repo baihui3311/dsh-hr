@@ -56,7 +56,7 @@ window.__ModuleLoader__.load({
     function M10Panel() {
       const [ready, setReady] = React.useState(false)
       const [err, setErr] = React.useState(null)
-      const [collapsed, setCollapsed] = React.useState(false)
+      const [collapsed, setCollapsed] = React.useState(true)
       const [openGroup, setOpenGroup] = React.useState('组织管理')
       const frameRef = React.useRef(null)
       React.useEffect(() => {
