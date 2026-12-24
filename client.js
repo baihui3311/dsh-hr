@@ -130,7 +130,7 @@ window.__ModuleLoader__.load({
                     h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
                   ),
                   h('div', { style: st.gridBox }, [h('img', {
-                    src: BADGE_COLLAPSED, alt: 'M10 AI HR', draggable: false,
+                    src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
                     style: { width: '22px', height: '22px', display: 'block', borderRadius: '4px' },
                   })]),
                 )
