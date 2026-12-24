@@ -117,7 +117,13 @@ window.__ModuleLoader__.load({
         for (const it of icons) railIcons.push(h('button', { key: (entry.group || '') + it.label, style: st.railIcon, title: it.label, onClick: () => nav(it.route), dangerouslySetInnerHTML: { __html: it.icon } }))
       }
 
+      /* 2026-12-24 UI优化同步(v2):面板作用域细滚动条 10px——以 <style> 子节点注入(避免模块级 document 访问触发组合分析) */
+      const SB_CSS = '.m10hr-panel::-webkit-scrollbar,.m10hr-panel *::-webkit-scrollbar{width:10px;height:10px}' +
+        '.m10hr-panel::-webkit-scrollbar-thumb,.m10hr-panel *::-webkit-scrollbar-thumb{background:rgba(15,17,21,.22);border-radius:8px;border:2px solid transparent;background-clip:padding-box}' +
+        '.m10hr-panel::-webkit-scrollbar-thumb:hover,.m10hr-panel *::-webkit-scrollbar-thumb:hover{background:rgba(15,17,21,.34);background-clip:padding-box;border:2px solid transparent}' +
+        '.m10hr-panel::-webkit-scrollbar-track,.m10hr-panel *::-webkit-scrollbar-track{background:transparent}';
       return h('div', { className: 'm10hr-panel', style: st.root },
+        h('style', null, SB_CSS),
         h('div', { style: st.rail },
           h('div', { style: collapsed ? st.headC : st.head },
             collapsed
