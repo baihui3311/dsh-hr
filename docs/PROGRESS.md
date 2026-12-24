@@ -6,11 +6,11 @@
 - 数据：`~/.dsh-hr-personal/data/hrnext.db`（config.dataDir 可覆盖），卸载插件不丢数据；首次启动迁移自动执行并种子 G1-G5/L1-L9。
 - hr-app.js 两处 DSH 形态补丁：`/app` 与根 static 的 index.html 文档请求改走 serveIndex（补注入）；serveIndex 注入脚本补 history 路由垫片（stripPath/pushState/replaceState 前缀化，BP=spaPrefix+/app）。
 - 移除：根目录代理形态 `index.js`、`config.baseUrl`；`status.failed` 文案补重启提示。
-- 门禁：`node --check client.js/index.js/dist/bundle.mjs` 全过；mock harness 冒烟 6 项全绿（auth/me 200、jobgrades 含种子、/app 文档注入垫片+资源改写、SPA 路由、根文档）；服务 bundle 源=E:\shrgr\server 最新 dist（含职级职等行内编辑 PUT）。
+- 门禁：`node --check client.js/index.js/dist/bundle.mjs` 全过；mock harness 冒烟 6 项全绿（auth/me 200、jobgrades 含种子、/app 文档注入垫片+资源改写、SPA 路由、根文档）；服务 bundle 源=本机 HR 个人版服务最新 dist（含职级职等行内编辑 PUT）。
 - esbuild 重建方法见 README「从源码重建服务 bundle」。
 
 ## v0.1.0（2026-12-23）首次发布
-- 形态：代理插件（面板 + 反向代理）。HR 服务为独立前置部署（E:\shrgr 下 `start.bat` 启动，端口 8120），插件本身零依赖（仅 node:http/https）。
+- 形态：代理插件（面板 + 反向代理）。HR 服务为独立前置部署（安装目录下 `start.bat` 启动，端口 8120），插件本身零依赖（仅 node:http/https）。
 - 命名：npm 包 `dsh-plugin-m10-hr-personal`（`dsh-hr` 在 npm 已被他人占用 0.0.2）；GitHub 仓 `baihui3311/dsh-hr`（家族惯例：短仓名 + `dsh-plugin-m10-*-personal` 包名，同 dsh-gauge）。
 - 本次改动：
   - package.json 转 npm 发布形态：`private:false`、`repository`/`homepage` 指回本仓、`files` 白名单、`dependencies:{}`、engines 双声明（node `>=22.13.0` + dsh `>=0.3.0-rc.1`）、exports 补 `./locale/*.json` 与 `./icon`。
