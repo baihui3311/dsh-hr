@@ -57,7 +57,7 @@ window.__ModuleLoader__.load({
       const [ready, setReady] = React.useState(false)
       const [err, setErr] = React.useState(null)
       const [collapsed, setCollapsed] = React.useState(true)
-      const [openGroup, setOpenGroup] = React.useState('组织管理')
+      const [openGroups, setOpenGroups] = React.useState(() => new Set(['组织管理']))
       const frameRef = React.useRef(null)
       React.useEffect(() => {
         let alive = true
@@ -102,8 +102,8 @@ window.__ModuleLoader__.load({
         if (entry.leaf) {
           navNodes.push(h('button', { key: entry.label, style: { ...st.leaf, ...st.leafTop }, title: entry.label, onClick: () => nav(entry.route) }, entry.label))
         } else {
-          const open = openGroup === entry.group
-          navNodes.push(h('div', { key: entry.group, style: st.groupHead, onClick: () => setOpenGroup(open ? null : entry.group) },
+          const open = openGroups.has(entry.group)
+          navNodes.push(h('div', { key: entry.group, style: st.groupHead, onClick: () => setOpenGroups(prev => { const s = new Set(prev); if (s.has(entry.group)) s.delete(entry.group); else s.add(entry.group); return s; }) },
             h('span', null, entry.group), h('span', { style: { color: 'rgba(0,0,0,.45)', fontSize: 12 } }, open ? '▾' : '▸')))
           if (open) for (const it of entry.items) {
             navNodes.push(h('button', { key: entry.group + '|' + it.label, style: st.leaf, title: it.label, onClick: () => nav(it.route) }, it.label))
