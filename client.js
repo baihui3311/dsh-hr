@@ -20,30 +20,31 @@ window.__ModuleLoader__.load({
     }
     const fallbackT = (k) => zh[k] ?? k
 
+    const RAIL_ICON_STROKE = '#374151' /* 收起态图标统一灰黑色,便于后续统一调整 */
     /* ---------- 面板导航路由表(与 SPA 侧栏菜单对齐)。icon=淡色系线性 SVG(收起态窄轨用,消除 emoji 浓重配色;展开态手风琴为纯文字不用 icon) ---------- */
     const NAV = [
-      { leaf: true, label: 'AI 工作台', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#f87171' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='9' width='14' height='10' rx='2'/><path d='M12 9V5'/><circle cx='12' cy='4' r='1'/><path d='M9 14h2M13 14h2'/></svg>", route: '/' },
+      { leaf: true, label: 'AI 工作台', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='9' width='14' height='10' rx='2'/><path d='M12 9V5'/><circle cx='12' cy='4' r='1'/><path d='M9 14h2M13 14h2'/></svg>`, route: '/' },
       { group: '组织管理', items: [
-        { label: '组织架构', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#60a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='5' rx='1'/><path d='M12 8v4M6 16v-3h12v3'/><rect x='3' y='16' width='6' height='5' rx='1'/><rect x='15' y='16' width='6' height='5' rx='1'/></svg>", route: '/org' },
-        { label: '职位', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#fbbf24' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='8' width='16' height='12' rx='2'/><path d='M9 8V6a3 3 0 0 1 6 0v2M4 13h16'/></svg>", route: '/org/positions' },
-        { label: '职级职等方案', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#2dd4bf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4v-4h4v-4h4V8h4'/></svg>", route: '/org/gradeplan' },
+        { label: '组织架构', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='5' rx='1'/><path d='M12 8v4M6 16v-3h12v3'/><rect x='3' y='16' width='6' height='5' rx='1'/><rect x='15' y='16' width='6' height='5' rx='1'/></svg>`, route: '/org' },
+        { label: '职位', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='8' width='16' height='12' rx='2'/><path d='M9 8V6a3 3 0 0 1 6 0v2M4 13h16'/></svg>`, route: '/org/positions' },
+        { label: '职级职等方案', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 20h4v-4h4v-4h4V8h4'/></svg>`, route: '/org/gradeplan' },
       ] },
       { group: '招聘简历', items: [
-        { label: '简历采集', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#a78bfa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h8l4 4v14H6z'/><path d='M14 3v4h4'/><path d='M12 12v6M9 15h6'/></svg>", route: '/rec/collect' },
-        { label: '简历筛选', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#818cf8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5h16l-6 7v5l-4 2v-7z'/></svg>", route: '/rec/screen' },
+        { label: '简历采集', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h8l4 4v14H6z'/><path d='M14 3v4h4'/><path d='M12 12v6M9 15h6'/></svg>`, route: '/rec/collect' },
+        { label: '简历筛选', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 5h16l-6 7v5l-4 2v-7z'/></svg>`, route: '/rec/screen' },
       ] },
       { group: '员工管理', items: [
-        { label: '员工档案', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#60a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='6' width='18' height='13' rx='2'/><circle cx='9' cy='12' r='2'/><path d='M14 10h4M14 14h4M6.5 17c1-1.5 4-1.5 5 0'/></svg>", route: '/emp' },
-        { label: '预入职管理', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#fbbf24' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='10' cy='8' r='3'/><path d='M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/><path d='M18 8v6M15 11h6'/></svg>", route: '/preentry' },
-        { label: '入职管理', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#2dd4bf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='10' cy='8' r='3'/><path d='M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/><path d='M17 13l2 2 4-4'/></svg>", route: '/bills/hires' },
-        { label: '员工变动管理', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#f472b6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h12M13 4l3 3-3 3M20 17H8M11 14l-3 3 3 3'/></svg>", route: '/changes' },
+        { label: '员工档案', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='6' width='18' height='13' rx='2'/><circle cx='9' cy='12' r='2'/><path d='M14 10h4M14 14h4M6.5 17c1-1.5 4-1.5 5 0'/></svg>`, route: '/emp' },
+        { label: '预入职管理', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='10' cy='8' r='3'/><path d='M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/><path d='M18 8v6M15 11h6'/></svg>`, route: '/preentry' },
+        { label: '入职管理', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='10' cy='8' r='3'/><path d='M4 20c0-3.3 2.7-6 6-6s6 2.7 6 6'/><path d='M17 13l2 2 4-4'/></svg>`, route: '/bills/hires' },
+        { label: '员工变动管理', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M4 7h12M13 4l3 3-3 3M20 17H8M11 14l-3 3 3 3'/></svg>`, route: '/changes' },
       ] },
       { group: '合同管理', items: [
-        { label: '劳动合同台账', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#60a5fa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h9l4 4v14H6z'/><path d='M15 3v4h4'/><path d='M9 14l2 2 4-4'/></svg>", route: '/bills/contracts' },
-        { label: '其他合同台账', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#fbbf24' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M7 3h7l4 4v14H7z'/><path d='M14 3v4h4'/><path d='M10 12h5M10 16h5'/></svg>", route: '/bills/contracts/other' },
+        { label: '劳动合同台账', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M6 3h9l4 4v14H6z'/><path d='M15 3v4h4'/><path d='M9 14l2 2 4-4'/></svg>`, route: '/bills/contracts' },
+        { label: '其他合同台账', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M7 3h7l4 4v14H7z'/><path d='M14 3v4h4'/><path d='M10 12h5M10 16h5'/></svg>`, route: '/bills/contracts/other' },
       ] },
-      { leaf: true, label: '系统设置', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#4ade80' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9L16.9 7.1M7.1 16.9l-2.2 2.2'/></svg>", route: '/settings' },
-      { leaf: true, label: '报表中心', icon: "<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='#a78bfa' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 21h18'/><path d='M6 21V11M12 21V4M18 21v-7'/></svg>", route: '/reports' },
+      { leaf: true, label: '系统设置', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9L16.9 7.1M7.1 16.9l-2.2 2.2'/></svg>`, route: '/settings' },
+      { leaf: true, label: '报表中心', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M3 21h18'/><path d='M6 21V11M12 21V4M18 21v-7'/></svg>`, route: '/reports' },
     ]
 
     /* ---------- 徽标(与 M10 刀具管理面板标题栏/折叠轨完全同款,svg 提取自刀具管理插件) ---------- */
