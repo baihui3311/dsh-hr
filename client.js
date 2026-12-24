@@ -85,7 +85,7 @@ window.__ModuleLoader__.load({
         arrow: { border: 0, background: 'transparent', cursor: 'pointer', fontSize: 14, color: '#8a8f99', padding: '2px 4px', flexShrink: 0 },
         headC: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '12px 4px 10px' },
         headRow: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 },
-        badgeBox: { width: '28px', height: '28px', padding: '6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', borderRadius: '6px', flexShrink: 0 },
+        badgeBox: { width: '28px', height: '28px', padding: '3px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', borderRadius: '6px', flexShrink: 0 },
         gridBox: { width: '30px', height: '30px', padding: '4px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#111', borderRadius: '6px', flexShrink: 0 },
         nav: { flex: 1, overflowY: 'auto', padding: '4px 6px', minHeight: 0 },
         groupHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 8px', fontSize: 12, fontWeight: 600, color: '#3c4148', cursor: 'pointer', borderRadius: 6 },
@@ -125,7 +125,7 @@ window.__ModuleLoader__.load({
                   h('div', { style: st.headRow },
                     h('div', { style: st.badgeBox }, [h('img', {
                       src: BADGE_GRID, alt: 'M10 AI HR', draggable: false,
-                      style: { height: '16px', width: 'auto', display: 'block', borderRadius: '3px' },
+                      style: { height: '22px', width: 'auto', display: 'block', borderRadius: '3px' },
                     })]),
                     h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
                   ),
