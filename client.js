@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
     const RAIL_ICON_STROKE = '#374151' /* 收起态图标统一灰黑色,便于后续统一调整 */
     /* ---------- 面板导航路由表(与 SPA 侧栏菜单对齐)。icon=淡色系线性 SVG(收起态窄轨用,消除 emoji 浓重配色;展开态手风琴为纯文字不用 icon) ---------- */
     const NAV = [
-      { leaf: true, label: 'AI 工作台', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='9' width='14' height='10' rx='2'/><path d='M12 9V5'/><circle cx='12' cy='4' r='1'/><path d='M9 14h2M13 14h2'/></svg>`, route: '/' },
+      { leaf: true, label: 'AI 工作台', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='9' width='14' height='10' rx='2'/><path d='M12 9V5'/><circle cx='12' cy='4' r='1'/><path d='M9 14h2M13 14h2'/></svg>`, route: '/ai' },
       { group: '组织管理', items: [
         { label: '组织架构', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='3' width='6' height='5' rx='1'/><path d='M12 8v4M6 16v-3h12v3'/><rect x='3' y='16' width='6' height='5' rx='1'/><rect x='15' y='16' width='6' height='5' rx='1'/></svg>`, route: '/org' },
         { label: '职位', icon: `<svg viewBox='0 0 24 24' width='15' height='15' fill='none' stroke='${RAIL_ICON_STROKE}' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><rect x='4' y='8' width='16' height='12' rx='2'/><path d='M9 8V6a3 3 0 0 1 6 0v2M4 13h16'/></svg>`, route: '/org/positions' },
