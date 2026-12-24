@@ -129,11 +129,6 @@ window.__ModuleLoader__.load({
                     })]),
                     h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
                   ),
-                  /* 两点指示器(2026-12-24 用户标注"点两点"):当前态深灰/另一态浅灰,垂直堆叠 */
-                  h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, margin: '2px 0' } }, [
-                    h('span', { style: { width: '6px', height: '6px', borderRadius: '999px', background: '#1f2329', display: 'block' } }),
-                    h('span', { style: { width: '6px', height: '6px', borderRadius: '999px', background: '#d1d5db', display: 'block' } }),
-                  ]),
                   h('div', { style: st.gridBox }, [h('img', {
                     src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
                     style: { width: '22px', height: '22px', display: 'block', borderRadius: '4px' },
