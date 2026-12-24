@@ -123,10 +123,9 @@ window.__ModuleLoader__.load({
               /* 收起态窄轨:第一行=Ⓜ 徽标(28×28 容器 16px)与 › 箭头水平并排;第二行=四宫格徽标(badge-collapsed 白底黑图置 #111 底 30×30 容器 22px,呈黑底白格) */
               ? h(React.Fragment, null,
                   h('div', { style: st.headRow },
-                    h('div', { style: st.badgeBox }, [h('img', {
-                      src: BADGE_COLLAPSED, alt: 'M10 AI HR', draggable: false,
-                      style: { width: '22px', height: '22px', display: 'block', borderRadius: '3px' },
-                    })]),
+                    h('div', { style: st.badgeBox }, [h('div', {
+                      style: { fontSize: '11px', color: '#374151', textAlign: 'center', lineHeight: '22px', whiteSpace: 'nowrap' },
+                    }, '测试测试')]),
                     h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
                   ),
                   h('div', { style: st.gridBox }, [h('img', {
