@@ -115,7 +115,19 @@ window.__ModuleLoader__.load({
       return h('div', { style: st.root },
         h('div', { style: st.rail },
           h('div', { style: st.head },
-            h('img', { src: collapsed ? BADGE_COLLAPSED : BADGE_HEADER, alt: 'M10 AI HR', draggable: false, style: st.badge }),
+            collapsed
+              /* 收起态轨顶:Ⓜ 徽标同款(badge-header)置于 28×28 iconButton 容器,内嵌 16px,对齐刀具管理收起态 */
+              ? h('div', {
+                  style: {
+                    width: '28px', height: '28px', padding: '6px',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    background: 'transparent', borderRadius: '6px', flexShrink: 0,
+                  },
+                }, [h('img', {
+                  src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
+                  style: { width: '16px', height: '16px', display: 'block', borderRadius: '3px' },
+                })])
+              : h('img', { src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false, style: st.badge }),
             collapsed
               ? h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›')
               : h(React.Fragment, null,
