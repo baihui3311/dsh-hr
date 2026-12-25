@@ -22,3 +22,8 @@
 - 官方 locale 通道：注册 `zh` 命名空间词典并绑定翻译，异常时降级内建文案。
 - 官方 `slots.inject` 包裹形态注册 main 面板与 `sidebar.panellist` 侧栏入口（PNG 图标），插件卸载时级联清理。
 - `cordis.patch.yml`：insert 注册插件实例（`config.baseUrl` / `config.routePrefix=/dsh-hr`）。
+
+## 0.2.1 (2026-12-25)
+
+- 修复：async apply() 返回普通对象导致 cordis 报 `TypeError: Invalid effect`，插件无法激活（Issue #1）。现在激活即用。
+- 说明：npm 上 0.0.0-stage 的 tar 包为残缺文件，请勿使用；直接安装 0.2.1。
