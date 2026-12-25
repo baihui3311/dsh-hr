@@ -2,6 +2,11 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.6] - 2026-12-25
+
+### Fixed
+- **files 数组补 `index.js`（主入口缺失， Critical）**：exports `"." → "./index.js"` 但 files 白名单从未包含 index.js，导致 npm/pnpm 安装的包里**没有主入口文件**，Harness import 即 `ERR_MODULE_NOT_FOUND`，插件无法激活。此前市场安装反复失败/激活不稳定的隐藏根因之一；手工拷贝完整目录（含 index.js）的实例因此能用。0.2.5 的 inject 声明修复也依赖本条才能真正随包生效。
+
 ## [0.2.5] - 2026-12-25
 
 ### Fixed

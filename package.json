@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-m10-hr-personal",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": false,
   "engines": {
     "node": ">=22.13.0",
@@ -36,6 +36,7 @@
     }
   },
   "files": [
+    "index.js",
     "client.js",
     "server/",
     "web-dist/",
