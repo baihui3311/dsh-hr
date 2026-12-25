@@ -341,6 +341,8 @@ semver.satisfies(运行时版本, package.json.engines.dsh, { includePrerelease:
 
 ## 十四、npm 发布专项
 
+> **2026-12-25 起 npm 渠道停用(§十九):发布只推 GitHub。本章保留——`npm pack --dry-run` 仍用作 tarball 内容预检;publish/deprecate 等操作不再执行。**
+
 ```bash
 # 发布前预检:查看 tarball 实际内容(files 数组即 tarball 内容)
 cd E:\deepseekharness\dsh-hr
@@ -410,15 +412,16 @@ npm pack --dry-run
 
 ---
 
-## 十九、双源同步发布(GitHub + npm 版本必须一致)
+## 十九、发布渠道:仅 GitHub(npm 已停用,2026-12-25 用户决策)
 
-市场安装可从两个源拉包:**GitHub tarball(codeload)** 或 **npm registry**。
+**规则:插件发布 = 推送 GitHub,不做 npm publish。** npm 凭证状态与发布流程解耦。
 
-| 规则 | 后果 |
+| 规则 | 说明 |
 |---|---|
-| ⛔ 只发 npm 不推 GitHub(或反之) | 两源版本错位 → 部分用户装到旧版/坏版;0.2.3 事故即此形态(npm 有坏版,GitHub master 是修复版) |
-| 发布顺序:npm publish 成功 → 再 git push | npm 不可撤回(deprecate 只是标记),GitHub 可 revert,以 GitHub 为准绳 |
-| 发布后双向核验 | `npm view dsh-plugin-m10-hr-personal version` 与 git 最新提交内 package.json version、CHANGELOG 最新条目**三者一致** |
+| 发布动作 | 版本号递增 → 门禁(§六)→ git push → 服务器端 SHA 校验(`api.github.com/repos/baihui3311/dsh-hr/commits/master` 与本地 HEAD 一致) |
+| npm 历史包 | 0.0.0-stage 与 0.2.3(坏,exports 含 `./icon`)为遗留包,**不再维护**;若市场从 npm 源拉包会取到旧版,以 GitHub(codeload)为准 |
+| npm pack --dry-run | 仍保留,仅作 files 数组/tarball 内容预检手段,不代表发布动作 |
+| 历史教训存档 | 双源错位曾致"npm 坏版/GitHub 好版"同号并存(0.2.3 事故);单源化后此风险归零 |
 
 ---
 
@@ -466,10 +469,10 @@ git commit -m "chore: 移除 tarball 跟踪,加 .gitignore"
 ```
  1. 确认形态/分支(§十五)            7. 7 项 grep 门禁(§六)
  2. 改代码 → 版本号递增(§二)         8. npm pack --dry-run 预检(§十四)
- 3. tsc 构建(§一 步骤1)             9. npm publish → git push(§十九)
+ 3. tsc 构建(§一 步骤1)             9. git push GitHub(§十九,不发 npm)
  4. esbuild 重建+banner(§一 步骤2)  10. 本机卸载→市场干净重装(§十六)
  5. web-dist/迁移同步(§一 步骤3/4)  11. 重启 Harness → 7 步端到端(§十六)
- 6. 迁移只增不改(§十八)             12. 全过 → 对外;任一步挂 → §八速查表
+ 6. 迁移只增不改(§十八)             12. 全过 → 完成;任一步挂 → §八速查表
 ```
 
 **铁律**:第 7/11 步任何一项不过,**禁止推送/发布**(检查完全没问题再上传)。

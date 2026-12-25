@@ -11,6 +11,7 @@
 ### Changed
 - 根 `index.js` 代理形态恢复为主入口：`/dsh-hr/*` 1:1 反向代理本机 HR 个人版 8120（数周验证稳定），上游失联回友好 502 提示页；内嵌形态保留在 `server/`（`export const inject = ['webServer']` 声明在位）供后续启用。
 - 新增 `docs/RELEASE-CHECKLIST.md` 发布规范手册（22 章节，随 GitHub 仓库分发，不进 npm 包）。
+- 发布渠道调整：自本版起插件**仅发布 GitHub**（github.com/baihui3311/dsh-hr），npm 不再更新（npm 上 0.2.3 及更早为遗留包，不再维护）。
 
 ## [0.2.2] - 2026-12-25
 
