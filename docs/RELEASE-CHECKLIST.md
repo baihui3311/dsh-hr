@@ -1,0 +1,391 @@
+# dsh-hr 插件发布规范与安装报错规避手册
+
+> 版本:1.1 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.3+
+> 基于:实际踩坑 404/双轨/Dynamic require 三大问题的完整复盘
+
+---
+
+## 一、构建流程(逐步执行,不可跳步)
+
+### 步骤 1:个人版服务端编译
+
+```bash
+cd E:\shrgr\server
+npm install --no-audit --no-fund
+npm run build
+```
+
+**产物**:`E:\shrgr\server\dist\` 目录(tsc 编译输出,含 hr-app.js/db.js/routes/)
+**验证**:`dist/hr-app.js` 存在且 > 50KB
+
+### 步骤 2:内嵌 bundle 重建(⚠️ 关键参数不可漏)
+
+```bash
+cd E:\deepseekharness\dsh-hr\server
+
+node E:\shrgr\web\node_modules\@esbuild\win32-x64\esbuild.exe ^
+  bundle-entry.mjs ^
+  --bundle ^
+  --platform=node ^
+  --format=esm ^
+  --outfile=dist/bundle.mjs ^
+  --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
+```
+
+**⚠️ `--banner:js` 参数不能漏**
+
+| 缺少 banner 的后果 | 原因 |
+|---|---|
+| `Dynamic require of "path" is not supported` | bundle 内 CJS 依赖(path/util/fs 等)的动态 require 在 ESM 上下文中无定义 |
+| 插件激活后运行时崩溃 | Node ESM 不提供全局 require |
+| 其他用户安装后功能异常 | express 等依赖内部有条件 require |
+
+**banner 原理**:esbuild `--format=esm` 输出的 ESM 模块中,CJS 依赖的动态 require 调用不会被转换。banner 通过 `createRequire(import.meta.url)` 在 ESM 上下文中注入 CommonJS 的 require 函数,使这些调用正常运行。
+
+**验证**:
+```bash
+grep -c "createRequire" dist/bundle.mjs
+# 结果 ≥ 1 ✓
+grep -c "display:none" dist/bundle.mjs
+# 结果 ≥ 1 ✓
+grep -c "basicdata" dist/bundle.mjs
+# 结果 ≥ 1 ✓
+```
+
+### 步骤 3:前端产物刷新
+
+```bash
+# 从最新构建复制
+xcopy /E /Y E:\shrgr\web\packages\shell\dist\* E:\deepseekharness\dsh-hr\web-dist\
+```
+
+**验证**:`web-dist/index.html` 存在,`web-dist/assets/` 内 JS/CSS 哈希与最新构建一致
+
+### 步骤 4:迁移脚本同步
+
+```bash
+xcopy /E /Y E:\shrgr\server\src\migrations\* E:\deepseekharness\dsh-hr\server\src\migrations\
+```
+
+**验证**:迁移目录含 001–016 全部 SQL 文件
+
+---
+
+## 二、package.json 规范(逐字段核查)
+
+### 必须有的字段
+
+```json
+{
+  "name": "dsh-plugin-m10-hr-personal",
+  "version": "0.2.3",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0",
+    "dsh": ">=0.3.0-rc.1"
+  },
+  "exports": {
+    ".": "./server/index.js",
+    "./client": "./client.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "files": [
+    "client.js",
+    "server/",
+    "web-dist/",
+    "locale/",
+    "cordis.patch.yml",
+    "README.md",
+    "CHANGELOG.md"
+  ]
+}
+```
+
+### ⛔ 禁止出现的字段/导出
+
+| 禁止项 | 原因 | 后果 |
+|---|---|---|
+| `"./icon": "./icon.png"` 在 exports 中 | Harness web boot 将 icon.png 转 data URI 后 **当作 ES 模块 import**,Chromium 禁止 data: 模块导入 → `import failed` → **整个插件不激活** | 侧栏入口消失、面板 404、所有功能不可用 |
+| `"icon": "./icon.png"` 顶层字段 | 同上(部分加载器路径) | 同上 |
+| `"main"` 字段指向 .js 文件 | 与 exports 冲突 | 加载歧义 |
+
+### ✅ 正确的 exports(仅有两项)
+
+```json
+{
+  ".": "./server/index.js",
+  "./client": "./client.js"
+}
+```
+
+---
+
+## 三、server/index.js 规范(逐行核查)
+
+### ⚠️ 必须声明 inject(缺此行 = 面板 404)
+
+```js
+export const inject = ['webServer']
+```
+
+**根因**:cordis 加载器按此声明将 apply 调度到 webServer 服务就绪之后执行。若无声明,apply 立即执行,内部的 `ctx.inject(['webServer'], callback)` 回调被丢进已完成的作用域,**路由永远不会注册** → 全部 404。
+
+### apply 函数结构
+
+```js
+export async function apply(ctx, config = {}) {
+  const spaPrefix = String(config.routePrefix ?? '/dsh-hr')
+  const dataDir = String(config.dataDir ?? /* 默认路径 */)
+
+  process.env.HRNEXT_DB = path.join(dataDir, 'hrnext.db')
+  const bundle = await import('./dist/bundle.mjs')
+  bundle.migrate()
+  const { app, close } = bundle.createHrApp({ webDistDir, spaPrefix })
+
+  ctx.inject(['webServer'], (scope) => {
+    scope.effect(() => scope.webServer.register({
+      kind: 'prefix',
+      path: spaPrefix,
+      handler: async (req, res) => { /* 前缀剥离 + 转发 */ },
+    }))
+  })
+
+  ctx.effect(() => () => close())
+  ctx.logger?.info?.('embedded HR ready')
+  /* ⚠️ async apply 不能 return 普通对象(cordis 只接受 dispose 函数或 undefined) */
+}
+```
+
+---
+
+## 四、垫片与注入清单(构建产物必须包含)
+
+在 `server/dist/bundle.mjs` 中逐项 grep 验证:
+
+| # | 标识 | 最低命中数 | 功能 | 缺失后果 |
+|---|---|---|---|---|
+| 1 | `createRequire` | ≥ 1 | ESM 下 require 可用 | CJS 依赖运行时崩溃 |
+| 2 | `display:none` | ≥ 1 | SPA 侧栏隐藏(无双轨) | 面板内出现 SPA 自身侧栏 |
+| 3 | `stripPath` | ≥ 2 | SPA 跳转不丢 /dsh-hr 前缀 | 页面刷新 404 |
+| 4 | `basicdata` | ≥ 1 | 基础数据维护端点 | 系统设置 404 |
+| 5 | `fielddefs` | ≥ 1 | 字段定义端点 | 字段定义 404 |
+| 6 | `reconcile` | ≥ 1 | 数据对账端点 | 数据对账 404 |
+| 7 | `inject` 声明 | ≥ 1 | webServer 就绪调度 | 路由不注册 |
+
+---
+
+## 五、迁移文件规范
+
+| 迁移文件 | 功能 | 首次启动自动执行 |
+|---|---|---|
+| 001-init.sql | 基础表(dict_item/numbering/org_type/settings/wf_role 等) | ✓ |
+| 002-emp.sql | 员工域(employee_head/employee/emp 子表) | ✓ |
+| 003-dicts.sql | 字典种子(dict_type/dict_item 各类别选项) | ✓ |
+| 004-emp-fix.sql | 员工修复 | ✓ |
+| 005-settings.sql | 系统设置 + bill_config 种子(21 现行类) | ✓ |
+| 006-bills.sql | 单据域(bill/bill_line/lifecycle_event) | ✓ |
+| 007-contract-scope.sql | 合同域 | ✓ |
+| 008-grade-seed.sql | 职级职等(⚠️ 种子已清空,文件保留编号) | ✓ |
+| 009-infosets.sql | 信息集 | ✓ |
+| 010-preentry-rec.sql | 预入职 + 简历采集域 | ✓ |
+| 011-ai.sql | AI 域 | ✓ |
+| 012-attachments.sql | 附件域 | ✓ |
+| 013-org-sealed.sql | 组织封存标记 | ✓ |
+| 014-basicdata.sql | dict_item 4 个级联关联字段列 | ✓ |
+| 015-fielddefs.sql | sys_fielddef 自定义字段定义表 | ✓ |
+| 016-dict-csf7demo.sql | 劳动合同主体字典类别 | ✓ |
+
+**规则**:迁移文件按文件序自动执行,PRAGMA user_version 记录进度。新增迁移必须递增编号。
+
+---
+
+## 六、发布前 7 项强制检查
+
+```bash
+# 在 server/dist/bundle.mjs 上逐项执行
+grep -c "createRequire"  → ≥ 1
+grep -c "display:none"   → ≥ 1
+grep -c "stripPath"      → ≥ 2
+grep -c "basicdata"      → ≥ 1
+grep -c "fielddefs"      → ≥ 1
+grep -c "reconcile"      → ≥ 1
+grep -c "inject"         → ≥ 1
+```
+
+**任何一项 = 0 则禁止发布**。
+
+---
+
+## 七、运行时验证清单(启动后逐项 curl)
+
+```bash
+PORT=<Harness端口>
+
+# 1) 服务端路由(401=已注册需认证 ✓;404=未注册 ✗)
+curl http://127.0.0.1:$PORT/dsh-hr/api/auth/me        → 401/200
+curl http://127.0.0.1:$PORT/dsh-hr/app/               → 401/200
+
+# 2) 垫片注入检查
+curl http://127.0.0.1:$PORT/dsh-hr/app/ | grep -c "stripPath"    → ≥ 1
+curl http://127.0.0.1:$PORT/dsh-hr/app/ | grep -c "display:none" → ≥ 1
+
+# 3) 新端点
+curl http://127.0.0.1:$PORT/dsh-hr/api/sys/basicdata/emp.Ethnicity/options → 200
+curl http://127.0.0.1:$PORT/dsh-hr/api/sys/fielddefs?entity=emp.Employee   → 200
+curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 200
+```
+
+---
+
+## 八、常见报错速查表
+
+| 报错信息 | 根因 | 修复 |
+|---|---|---|
+| `HR 服务未就绪:HTTP 404` | 服务端 cordis 模块未激活(缺 inject 声明/缺 banner/icon 导出) | 检查本手册 §2/§3/§4 |
+| `Dynamic require of "X" is not supported` | bundle 缺 createRequire banner | 补 `--banner:js` 重建 |
+| `Cannot read properties of undefined (reading 'ok')` | 端点返回缺 meta.ok 信封 | 检查 ok(res, data, meta) 调用 |
+| 面板内出现 SPA 自身侧栏(双轨) | hide-side 注入缺失 | 确认 serveIndex 注入 hide-side CSS |
+| SPA 跳转后刷新 404 | 缺 stripPath 路由垫片 | 确认 WRAP 脚本含 stripPath |
+| 插件市场反复重装同一版本 | 版本号未变更(缓存未失效) | 升版本号(如 0.2.3 → 0.2.4)|
+| `import failed: "data:image/png..."` | icon.png 被 web boot 当模块 import | 移除 exports 中的 ./icon 条目 |
+
+---
+
+## 九、数据隔离说明
+
+| 环境 | 数据位置 | 说明 |
+|---|---|---|
+| 8120 个人版(独立服务) | `E:\shrgr\server\data\hrnext.db` | 独立 SQLite,与插件无关 |
+| dsh-hr 插件(内嵌服务) | `~\.dsh-hr-personal\data\hrnext.db` | 独立 SQLite,装上即用 |
+| 两者数据完全隔离,互不影响 |
+
+---
+
+## 十、历史踩坑完整记录
+
+| 日期 | 问题 | 根因 | 修复 |
+|---|---|---|---|
+| 12-24 | 面板 404(内嵌形态) | server/index.js 缺 inject 声明 | 补 export const inject |
+| 12-24 | Dynamic require 崩溃 | bundle 缺 createRequire banner | 补 --banner:js 重建 |
+| 12-24 | 面板内双轨 | hide-side 注入缺失 | 补 hide-side CSS |
+| 12-24 | SPA 跳转丢前缀 | stripPath 垫片缺失 | 补 history 垫片 |
+| 12-24 | 基础数据 404 | 端点未实现 | 补 basicdata/fielddefs/reconcile |
+| 12-24 | 数据对账 crash | 端点返回缺 meta.ok | 补 meta 信封 |
+| 12-24 | npm 0.2.3 broken | 并行会话发布了有 bug 的内嵌形态 | 0.2.4 发布修复版替换 |
+
+---
+
+## 十一、本机部署缓存与网络(Harness 侧排查)
+
+仓库内容全对也可能装不上,问题常出在 Harness 本机这三处:
+
+| 检查点 | 位置 | 症状 | 处理 |
+|---|---|---|---|
+| profile 补丁被重生成 | `C:\Users\Administrator\.dsh\profiles\desktop\cordis.patch.yml` | 市场/模型更新会重新生成此文件,**手动写入的 dsh-hr insert 条目被丢弃** → 插件不加载 | `grep "dsh-plugin-m10-hr-personal" <文件>` 验证存在;丢失则重新市场安装或手动补回 insert 条目 |
+| 兼容性缓存过期 | `...\desktop\.dsh-market\discovery-github-compatibility-v1.json.journal` | 缓存里存着旧版本事实(如 0.1.0)→ 新版本被按旧结论拒绝 | 删除该 journal 文件,下次启动强制重新评估 |
+| 安装中断重试/远端锁冲突 | `.dsh-market\state.json` + git 锁 | `cannot lock ref: is at XXX but expected YYY`(并行推送导致) | `git fetch` 核对远端,若远端已含目标提交则直接重试;state.json 的 installTimes 应包含本插件条目 |
+
+**网络抖动**:GitHub codeload tarball 下载中断 → 安装失败;Harness 会在**下次启动自动重试**中断的安装,无需手动清理。
+
+---
+
+## 十二、engines 兼容性预检规则(写错 = 市场直接拒装)
+
+Harness 安装前用 `evaluatePluginCompatibility()` 预检:
+
+```
+semver.satisfies(运行时版本, package.json.engines.dsh, { includePrerelease: true })
+```
+
+| 规则 | 说明 |
+|---|---|
+| 本机 Harness = 0.4.0-alpha.1 | `engines.dsh: ">=0.3.0-rc.1"` + includePrerelease → 通过 ✓ |
+| ⛔ 不要写精确版本(如 `"0.3.0"`)或上限过紧的范围 | 预检不通过时市场**根本不进入安装流程**,报兼容性错误 |
+| ⛔ 不要漏写 engines.dsh | 部分加载器按不兼容处理 |
+| `engines.node: ">=22.13.0"` | `node:sqlite`(DatabaseSync)需 Node ≥ 22.5,建议 22.13+;低版本 Node 在 import bundle 时即崩 |
+
+---
+
+## 十三、前端产物与构建回归防护
+
+### 前端路径约定(改错 = 面板白屏,且无报错)
+
+| 约定 | 原因 |
+|---|---|
+| vite `base` 必须为 `'/'`,产物以 `"/assets/...` **绝对根相对路径**引用 | 服务端 serveIndex 用 `html.split('"/assets/')` 做前缀改写;若前端改成相对路径 `./assets/`,改写**静默失效** → DSH 面板资源 404 白屏 |
+| `web-dist/index.html` 必须存在于 webDist 根 | `hasWeb` 判定依据,缺失则整个静态托管分支不注册 |
+| index.html 引用的 assets 哈希必须与目录内实际文件一致 | 新旧构建混拷 → MIME/404 |
+
+### 构建回归防护(hr-app.ts 两处易回退点)
+
+| 防护点 | 位置 | 回退后果 |
+|---|---|---|
+| `express.json({ limit: '50mb', strict: false })` | hr-app.ts | `strict:false` 允许顶层字面量(封存接口裸 boolean),丢了则封存接口 400;50mb 支撑附件上传 |
+| `/app` 与 `/app/index.html` 走 serveIndex 注入 | hr-app.ts(仅 spaPrefix 形态) | 缺失则静态直出裸 HTML(无垫片/hide-side)→ 面板内双轨 + 跳转丢前缀 |
+
+---
+
+## 十四、npm 发布专项
+
+```bash
+# 发布前预检:查看 tarball 实际内容(files 数组即 tarball 内容)
+cd E:\deepseekharness\dsh-hr
+npm pack --dry-run
+```
+
+**tarball 必含**:`server/dist/bundle.mjs`、`server/src/migrations/`(16 个 SQL)、`web-dist/index.html` + assets、`client.js`、`locale/`、`cordis.patch.yml`
+**tarball 必不含**:`icon.png`(导出禁令)、`node_modules`、个人版构建中间产物
+
+| 项 | 要求 |
+|---|---|
+| `private` | 必须 `false`,否则 npm 拒绝 publish |
+| version | 与 CHANGELOG.md 最新条目一致;npm 上不可重复(发过 0.2.3 就不能再发 0.2.3) |
+| 发布后验证 | `npm view dsh-plugin-m10-hr-personal version` 返回新版本号 |
+| 坏版本补救 | ①(推荐)发修复版替换;② `npm deprecate dsh-plugin-m10-hr-personal@0.2.3 "原因"` 标记;③ 72h 内可 unpublish(不推荐) |
+
+---
+
+## 十五、代理形态 vs 内嵌形态(不可混发!)
+
+| | 代理形态(master, v0.2.1) | 内嵌形态(v0.2.3+) |
+|---|---|---|
+| 依赖 | 需 8120 个人版服务运行;停止时面板显示友好 502 | 自带 bundle + SQLite,**装上即用,零外部依赖** |
+| 数据 | 用 8120 的 `E:\shrgr\server\data\hrnext.db` | 独立 `~\.dsh-hr-personal\data\hrnext.db` |
+| 适用 | 本机开发联调 | **市场分发(当前发布主线)** |
+| 血泪教训 | — | 0.2.3 npm 坏版本 = 并行会话把**无 banner 的内嵌形态**发上去了;两个形态混着改、混着发是本次最大事故源 |
+
+**纪律**:每次发布前先确认当前分支/形态,再按 §一→§六 走完整流程;不同形态不共用检查结论。
+
+---
+
+## 十六、发布后端到端预测试(最终门禁,全过才算合格)
+
+1. 记录 `~\.dsh-hr-personal\data\` 存在(数据不删)→ 本机卸载旧版插件
+2. 从市场/npm/GitHub tarball **干净重装**目标版本
+3. 重启 Harness → 侧栏出现 Ⓜ + M10 AI HR 入口(不激活 = 查 §二/§十一)
+4. 打开面板 → `/dsh-hr/app/` 返回 200 且 HTML 含 `stripPath` + `display:none`
+5. 抽查 3 端点 → `basicdata/options`、`fielddefs`、`reconcile` 全 200
+6. SPA 内跳转 3 个页面后各刷新一次 → 不丢前缀、不 404、无双轨
+7. 全过 → 该版本可对外;任何一步挂 → 按报错速查表(§八)定位,**不推 GitHub**
+
+---
+
+## 十七、激活时机与已知不稳定项
+
+| 项 | 说明 |
+|---|---|
+| 激活时机 | 插件在 **Harness 启动时**激活;安装/重装/升版后必须重启 Harness 才生效 |
+| 已知不稳定 | 内嵌形态在 Harness 0.4.0-alpha.1 上存在**非确定性激活**(同一版本有时激活有时不激活,与加载器 inject 调度时序相关);遇面板 404 先重启一次,再按 §四 检查单排查 |
+| 稳定基线 | 代理形态(master 0.2.1)在本机为已验证稳定形态,可作对照排查基准 |
+| 卸载不丢数据 | 卸载插件不删 `~\.dsh-hr-personal`;重装后数据原样恢复 |
