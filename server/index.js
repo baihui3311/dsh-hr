@@ -61,6 +61,11 @@ export async function apply(ctx, config = {}) {
         let body = Buffer.concat(chunks.map(x => Buffer.isBuffer(x) ? x : Buffer.from(String(x)))).toString('utf-8')
         const patch = `<script>(function(){var BP='${spaPrefix}/app';var P='${spaPrefix}';var _sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){try{if((n==='src'||n==='href')&&typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}return _sa.call(this,n,v)};['HTMLScriptElement','HTMLLinkElement','HTMLImageElement','HTMLSourceElement','HTMLMediaElement'].forEach(function(cn){try{var pr=window[cn]&&window[cn].prototype;if(!pr)return;['src','href'].forEach(function(at){var d=Object.getOwnPropertyDescriptor(pr,at);if(!d||!d.set)return;var k='_m10_'+at;Object.defineProperty(pr,at,{configurable:true,enumerable:d.enumerable,get:function(){return this[k]!==undefined?this[k]:d.get.call(this)},set:function(v){try{if(typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}d.set.call(this,v);try{this[k]=v}catch(e){}}})})}catch(e){}});var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0&&u.indexOf(P)!==0&&(u.indexOf('/api/')===0||u.indexOf('/assets/')===0)){u=(u.indexOf('/api/')===0?P:BP)+u}}catch(e){}return of.call(window,u,o)}})()</script>`
         if (/text\/html/i.test(ct)) {
+          /* html 静态引用(express.static 直出的 '/' 默认页)同样需要改写——双重应用幂等:
+             改写后的 "/dsh-hr/app/assets/" 不再命中 '"/assets/' 模式 */
+          body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
+          body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
+          body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
           body = body.includes('</head>') ? body.replace('</head>', patch + '</head>') : body + patch
         } else if (/\.(m?js|css)(\?|$)/i.test(req.url || '') || /javascript|text\/css/i.test(ct)) {
           body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
