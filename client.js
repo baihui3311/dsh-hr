@@ -122,35 +122,10 @@ window.__ModuleLoader__.load({
         '.m10hr-panel::-webkit-scrollbar-thumb,.m10hr-panel *::-webkit-scrollbar-thumb{background:rgba(15,17,21,.22);border-radius:8px;border:2px solid transparent;background-clip:padding-box}' +
         '.m10hr-panel::-webkit-scrollbar-thumb:hover,.m10hr-panel *::-webkit-scrollbar-thumb:hover{background:rgba(15,17,21,.34);background-clip:padding-box;border:2px solid transparent}' +
         '.m10hr-panel::-webkit-scrollbar-track,.m10hr-panel *::-webkit-scrollbar-track{background:transparent}';
+      /* 2026-12-25:移除面板折叠图标栏——SPA 新构建自带图标导航(hide-side 不再命中其侧栏结构),
+         双栏并存冗余;面板仅保留 iframe 满宽,导航由 SPA 侧栏承担(用户指定)。 */
       return h('div', { className: 'm10hr-panel', style: st.root },
         h('style', null, SB_CSS),
-        h('div', { style: st.rail },
-          h('div', { style: collapsed ? st.headC : st.head },
-            collapsed
-              /* 收起态窄轨:第一行=Ⓜ 徽标(28×28 容器 16px)与 › 箭头水平并排;第二行=四宫格徽标(BADGE_GRID_SVG 白描边四空心方块矢量,置 #111 底 30×30 容器 22px) */
-              ? h(React.Fragment, null,
-                  h('div', { style: st.headRow },
-                    h('div', { style: st.badgeBox }, [h('img', {
-                      src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false,
-                      style: { width: '22px', height: '22px', display: 'block', borderRadius: '3px' },
-                    })]),
-                    h('button', { style: st.arrow, title: '展开侧边栏', onClick: () => setCollapsed(false) }, '›'),
-                  ),
-                  h('div', { style: st.gridBox }, [h('img', {
-                    src: BADGE_GRID_SVG, alt: 'M10 AI HR', draggable: false,
-                    style: { width: '22px', height: '22px', display: 'block', borderRadius: '4px' },
-                  })]),
-                )
-              : h(React.Fragment, null,
-                  h('img', { src: BADGE_HEADER, alt: 'M10 AI HR', draggable: false, style: st.badge }),
-                  h('span', { style: st.title }, 'M10 AI HR'),
-                  h('button', { style: st.arrow, title: '收起侧边栏', onClick: () => setCollapsed(true) }, '‹')),
-          ),
-          collapsed
-            ? h('div', { style: st.nav }, railIcons)
-            : h('div', { style: st.nav }, navNodes),
-          collapsed ? null : h('div', { style: st.foot }, '个人版 · 本机单文件库'),
-        ),
         h('iframe', { ref: frameRef, src: BASE + '/app/', style: st.frame, title: t('panel.title') }),
       )
     }
