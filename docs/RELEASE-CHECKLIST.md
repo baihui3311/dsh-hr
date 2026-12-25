@@ -1,6 +1,6 @@
 # dsh-hr 插件发布规范与安装报错规避手册
 
-> 版本:1.1 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.3+
+> 版本:1.3 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.3+
 > 基于:实际踩坑 404/双轨/Dynamic require 三大问题的完整复盘
 
 ---
@@ -117,6 +117,7 @@ xcopy /E /Y E:\shrgr\server\src\migrations\* E:\deepseekharness\dsh-hr\server\sr
 | 禁止项 | 原因 | 后果 |
 |---|---|---|
 | `"./icon": "./icon.png"` 在 exports 中 | Harness web boot 将 icon.png 转 data URI 后 **当作 ES 模块 import**,Chromium 禁止 data: 模块导入 → `import failed` → **整个插件不激活** | 侧栏入口消失、面板 404、所有功能不可用 |
+| `"./locale": ...` 在 exports 中 | **同一失败机制**(locale 资源同样被转数据 URI 当模块 import);v0.2.3 修复时与 icon 一并移除(commit c65c9ad) | 同上 |
 | `"icon": "./icon.png"` 顶层字段 | 同上(部分加载器路径) | 同上 |
 | `"main"` 字段指向 .js 文件 | 与 exports 冲突 | 加载歧义 |
 
@@ -298,6 +299,8 @@ curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 
 
 **网络抖动**:GitHub codeload tarball 下载中断 → 安装失败;Harness 会在**下次启动自动重试**中断的安装,无需手动清理。
 
+**多 profile**:以上路径以本机实际运行的 profile(desktop)为准;其他 profile 各有独立的 `cordis.patch.yml` 与 `.dsh-market\`,排查时先确认当前运行的是哪个 profile。
+
 ---
 
 ## 十二、engines 兼容性预检规则(写错 = 市场直接拒装)
@@ -379,6 +382,8 @@ npm pack --dry-run
 6. SPA 内跳转 3 个页面后各刷新一次 → 不丢前缀、不 404、无双轨
 7. 全过 → 该版本可对外;任何一步挂 → 按报错速查表(§八)定位,**不推 GitHub**
 
+> 范围界定:本手册只管"装得上、跑得通";UI 样式验收(字体/图标/间距,按设计稿比对)不属于本手册范围,另行执行。
+
 ---
 
 ## 十七、激活时机与已知不稳定项
@@ -389,3 +394,82 @@ npm pack --dry-run
 | 已知不稳定 | 内嵌形态在 Harness 0.4.0-alpha.1 上存在**非确定性激活**(同一版本有时激活有时不激活,与加载器 inject 调度时序相关);遇面板 404 先重启一次,再按 §四 检查单排查 |
 | 稳定基线 | 代理形态(master 0.2.1)在本机为已验证稳定形态,可作对照排查基准 |
 | 卸载不丢数据 | 卸载插件不删 `~\.dsh-hr-personal`;重装后数据原样恢复 |
+
+---
+
+## 十八、迁移文件不可变规则(已发布版本,⚠️ 高危)
+
+| 规则 | 原因 |
+|---|---|
+| ⛔ 已随任意版本发布过的迁移文件(001–016)发布后**绝不修改内容** | 用户库按 PRAGMA user_version 记进度:改了旧文件,已装用户**不会重跑**,新装用户跑新版 → 两类库 schema 永久分叉 |
+| 新增迁移只能**追加**(017、018…递增) | 编号必须大于所有已发布版本的最大编号,否则已装用户漏跑 |
+| 修正已发布迁移的错误 = 追加新迁移修正 | 例:015 种子错了 → 追加 017-fix.sql 用 DELETE/INSERT 修正,而不是改 015 |
+| 首次安装用户跑全部;老用户只跑新增 | user_version 机制自动处理,无需人工干预 |
+
+**发布前自查**:`git log --oneline -- server/src/migrations/` 确认本次只**新增**文件、未改动旧文件内容。
+
+---
+
+## 十九、双源同步发布(GitHub + npm 版本必须一致)
+
+市场安装可从两个源拉包:**GitHub tarball(codeload)** 或 **npm registry**。
+
+| 规则 | 后果 |
+|---|---|
+| ⛔ 只发 npm 不推 GitHub(或反之) | 两源版本错位 → 部分用户装到旧版/坏版;0.2.3 事故即此形态(npm 有坏版,GitHub master 是修复版) |
+| 发布顺序:npm publish 成功 → 再 git push | npm 不可撤回(deprecate 只是标记),GitHub 可 revert,以 GitHub 为准绳 |
+| 发布后双向核验 | `npm view dsh-plugin-m10-hr-personal version` 与 git 最新提交内 package.json version、CHANGELOG 最新条目**三者一致** |
+
+---
+
+## 二十、插件内 cordis.patch.yml 与 client.js 注册契约
+
+### cordis.patch.yml(插件根目录)
+
+| 项 | 要求 |
+|---|---|
+| 必须存在且为**合法 YAML** | package.json `dsh.bundle.patch: "./cordis.patch.yml"` 按此路径加载;缺失/语法错误 → 服务端注册补丁不生效 → 面板 404 |
+| 验证命令 | `npx js-yaml cordis.patch.yml`(能解析输出即合法) |
+| files 数组必须含 `cordis.patch.yml` | 否则 npm tarball 里没有,市场安装即坏 |
+
+### client.js 注册契约
+
+| 项 | 要求 |
+|---|---|
+| `dsh.client.inject` 列表(layout/sidebar)必须与 client.js 实际消费的 UI 能力一致 | 声明未消费 → 冗余;消费未声明 → 面板渲染失败 |
+| icon 资源只允许**内嵌 base64 字符串**(如 ICON_DATA_URI)在 client.js 内部使用 | 绝不通过 exports/模块导出提供 icon/locale(§二 data URI 禁令) |
+| ⛔ exports 同样禁止 `"./locale"` 条目 | 与 icon 同一 data URI import 失败机制 |
+
+---
+
+## 二十一、仓库卫生(.gitignore)
+
+```bash
+# 仓库不跟踪构建产物 tarball(曾致 0.2.2.tgz 每次误报 modified)
+cd E:\deepseekharness\dsh-hr
+git rm --cached dsh-plugin-m10-hr-personal-0.2.2.tgz dsh-plugin-m10-hr-personal-0.2.3.tgz
+echo "*.tgz" >> .gitignore
+git add .gitignore
+git commit -m "chore: 移除 tarball 跟踪,加 .gitignore"
+```
+
+| 规则 | 原因 |
+|---|---|
+| 仓库不带 `*.tgz` | npm pack/GitHub 打包都会重新生成;入库只造成误报与仓库膨胀 |
+| 个人版构建中间产物(E:\shrgr 的 dist)不入本仓库 | 两仓各管各的产物 |
+| `docs/` 允许入库 | 不在 files 数组 → 不进 npm tarball;文档随 GitHub 分发,npm 包保持精简 |
+
+---
+
+## 二十二、快速发布 SOP(浓缩卡,日常只走这 12 步)
+
+```
+ 1. 确认形态/分支(§十五)            7. 7 项 grep 门禁(§六)
+ 2. 改代码 → 版本号递增(§二)         8. npm pack --dry-run 预检(§十四)
+ 3. tsc 构建(§一 步骤1)             9. npm publish → git push(§十九)
+ 4. esbuild 重建+banner(§一 步骤2)  10. 本机卸载→市场干净重装(§十六)
+ 5. web-dist/迁移同步(§一 步骤3/4)  11. 重启 Harness → 7 步端到端(§十六)
+ 6. 迁移只增不改(§十八)             12. 全过 → 对外;任一步挂 → §八速查表
+```
+
+**铁律**:第 7/11 步任何一项不过,**禁止推送/发布**(检查完全没问题再上传)。
