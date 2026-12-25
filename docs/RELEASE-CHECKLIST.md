@@ -1,6 +1,6 @@
 # dsh-hr 插件发布规范与安装报错规避手册
 
-> 版本:1.3 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.3+
+> 版本:1.4 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.6+
 > 基于:实际踩坑 404/双轨/Dynamic require 三大问题的完整复盘
 
 ---
@@ -101,6 +101,7 @@ xcopy /E /Y E:\shrgr\server\src\migrations\* E:\deepseekharness\dsh-hr\server\sr
     }
   },
   "files": [
+    "index.js",
     "client.js",
     "server/",
     "web-dist/",
@@ -111,6 +112,13 @@ xcopy /E /Y E:\shrgr\server\src\migrations\* E:\deepseekharness\dsh-hr\server\sr
   ]
 }
 ```
+
+### ⛔ Critical:files 白名单必须包含 exports 引用的每一个文件
+
+| 规则 | 原因 |
+|---|---|
+| `index.js` 必须在 files 数组里 | exports `"." → "./index.js"`,files 白名单漏它 = **包内没有主入口**,Harness import 即 `ERR_MODULE_NOT_FOUND`,插件无法激活(0.2.0–0.2.5 全中招,0.2.6 修复,commit a7a9b7e) |
+| 逐项核对:exports 每个目标路径 ⊆ files 数组 | files 是 tarball 白名单,不在名单 = 不随包发布,即使仓库里存在 |
 
 ### ⛔ 禁止出现的字段/导出
 
@@ -132,15 +140,21 @@ xcopy /E /Y E:\shrgr\server\src\migrations\* E:\deepseekharness\dsh-hr\server\sr
 
 ---
 
-## 三、server/index.js 规范(逐行核查)
+## 三、入口文件 inject 声明规范(两个入口都必须有)
 
-### ⚠️ 必须声明 inject(缺此行 = 面板 404)
+**两个入口同样适用**:
+- 代理形态根入口 `index.js`(exports "." 指向它)
+- 内嵌形态 `server/index.js`
+
+### ⚠️ 每个入口文件顶部都必须声明(缺此行 = 面板 502/404)
 
 ```js
 export const inject = ['webServer']
 ```
 
-**根因**:cordis 加载器按此声明将 apply 调度到 webServer 服务就绪之后执行。若无声明,apply 立即执行,内部的 `ctx.inject(['webServer'], callback)` 回调被丢进已完成的作用域,**路由永远不会注册** → 全部 404。
+**根因**:cordis 加载器按此声明将 apply 调度到 webServer 服务就绪之后执行。若无声明,apply 立即执行,内部的 `ctx.inject(['webServer'], callback)` 回调被丢进已完成的作用域,**路由永远不会注册** → 面板健康检查失败。
+
+**⚠️ 竞态陷阱(0.2.5 事故复盘,commit 3ad4320)**:缺声明时**不是必现**——若 apply 恰好先于 webServer 完成执行,回调正常排队,一切正常。代理形态因此"数周稳定",掩盖了缺陷;**插件重装/市场更新会打乱加载顺序**,竞态翻面后必现「HR 服务未就绪:HTTP 502」。结论:不能凭"现在能用"断定声明可有可无,两个入口都要补。
 
 ### apply 函数结构
 
@@ -182,7 +196,13 @@ export async function apply(ctx, config = {}) {
 | 4 | `basicdata` | ≥ 1 | 基础数据维护端点 | 系统设置 404 |
 | 5 | `fielddefs` | ≥ 1 | 字段定义端点 | 字段定义 404 |
 | 6 | `reconcile` | ≥ 1 | 数据对账端点 | 数据对账 404 |
-| 7 | `inject` 声明 | ≥ 1 | webServer 就绪调度 | 路由不注册 |
+| 7 | `inject` 声明 | ≥ 1 | webServer 就绪调度(内嵌 bundle) | 路由不注册 |
+| 8 | `export const inject`(根 index.js) | ≥ 1 | 代理形态入口的调度声明 | 面板「HR 服务未就绪 HTTP 502」 |
+
+其中第 8 项检查的是仓库根 `index.js` 文件(不在 bundle 内):
+```bash
+grep -c "export const inject" index.js   # 代理形态根入口,≥ 1
+```
 
 ---
 
@@ -211,7 +231,7 @@ export async function apply(ctx, config = {}) {
 
 ---
 
-## 六、发布前 7 项强制检查
+## 六、发布前 9 项强制检查
 
 ```bash
 # 在 server/dist/bundle.mjs 上逐项执行
@@ -222,9 +242,15 @@ grep -c "basicdata"      → ≥ 1
 grep -c "fielddefs"      → ≥ 1
 grep -c "reconcile"      → ≥ 1
 grep -c "inject"         → ≥ 1
+
+# 第 8 项:仓库根 index.js(代理形态入口声明)
+grep -c "export const inject" index.js → ≥ 1
+
+# 第 9 项:npm pack 预检确认主入口随包(files 白名单含 index.js)
+npm pack --dry-run | grep -c "index.js" → ≥ 1
 ```
 
-**任何一项 = 0 则禁止发布**。
+**任何一项不过则禁止发布**。第 9 项的教训:0.2.0–0.2.5 打包预检只核了 bundle/迁移/前端,漏核 index.js,导致连续 6 个版本主入口缺失(0.2.6 修复)。
 
 ---
 
@@ -260,6 +286,8 @@ curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 
 | SPA 跳转后刷新 404 | 缺 stripPath 路由垫片 | 确认 WRAP 脚本含 stripPath |
 | 插件市场反复重装同一版本 | 版本号未变更(缓存未失效) | 升版本号(如 0.2.3 → 0.2.4)|
 | `import failed: "data:image/png..."` | icon.png 被 web boot 当模块 import | 移除 exports 中的 ./icon 条目 |
+| 面板显示「HR 服务未就绪:HTTP 502」(重启也时好时坏) | 代理形态根 index.js 缺 inject 声明,加载顺序竞态(重装/更新后易触发) | 补 `export const inject = ['webServer']`(§三,0.2.5 修复) |
+| 激活报 `ERR_MODULE_NOT_FOUND: ./index.js` / 包内无主入口 | files 白名单漏 index.js,包里根本没有主入口 | files 数组补 index.js(§二,0.2.6 修复) |
 
 ---
 
@@ -284,6 +312,9 @@ curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 
 | 12-24 | 基础数据 404 | 端点未实现 | 补 basicdata/fielddefs/reconcile |
 | 12-24 | 数据对账 crash | 端点返回缺 meta.ok | 补 meta 信封 |
 | 12-24 | npm 0.2.3 broken | 并行会话发布了有 bug 的内嵌形态 | 0.2.4 发布修复版替换 |
+| 12-25 | 面板「HR 服务未就绪 HTTP 502」(重装后必现,重启时好时坏) | 代理形态 root index.js 缺 inject 声明,加载顺序竞态 | 0.2.5 补声明(commit 3ad4320) |
+| 12-25 | npm/pnpm 安装的包内无主入口,激活即 ERR_MODULE_NOT_FOUND(0.2.0–0.2.5 全中) | files 白名单漏 index.js,连续 6 个版本主入口缺失 | 0.2.6 files 补 index.js(commit a7a9b7e) |
+| 12-25 | 教训:打包预检漏核主入口 | §六 原检查单只核 bundle/迁移/前端,未核 index.js | 检查单扩为 9 项,新增 pack 主入口核验 |
 
 ---
 
@@ -349,7 +380,7 @@ cd E:\deepseekharness\dsh-hr
 npm pack --dry-run
 ```
 
-**tarball 必含**:`server/dist/bundle.mjs`、`server/src/migrations/`(16 个 SQL)、`web-dist/index.html` + assets、`client.js`、`locale/`、`cordis.patch.yml`
+**tarball 必含**:`index.js`(**主入口,0.2.6 起强制核验**)、`server/index.js` + `server/dist/bundle.mjs`、`server/src/migrations/`(16 个 SQL)、`web-dist/index.html` + assets、`client.js`、`locale/`、`cordis.patch.yml`
 **tarball 必不含**:`./icon`、`./locale/*.json` 的 **exports 引用**(icon.png/locale 文件本身可存在于包内,只要 exports 无引用——v0.2.4 实测验证:文件在包内 + exports 干净 = 正常激活);`node_modules`、个人版构建中间产物不入库
 
 | 项 | 要求 |
@@ -415,6 +446,7 @@ npm pack --dry-run
 ## 十九、发布渠道:仅 GitHub(npm 已停用,2026-12-25 用户决策)
 
 **规则:插件发布 = 推送 GitHub,不做 npm publish。** npm 凭证状态与发布流程解耦。
+**分工(2026-12-25 用户指定)**:发布方职责**到推送 GitHub 为止**;本机安装/升级/重启由用户在插件市场自行操作,发布方不代做本机安装。
 
 | 规则 | 说明 |
 |---|---|
@@ -467,10 +499,10 @@ git commit -m "chore: 移除 tarball 跟踪,加 .gitignore"
 ## 二十二、快速发布 SOP(浓缩卡,日常只走这 12 步)
 
 ```
- 1. 确认形态/分支(§十五)            7. 7 项 grep 门禁(§六)
+ 1. 确认形态/分支(§十五)            7. 9 项门禁:7 grep+入口声明+pack 主入口(§六)
  2. 改代码 → 版本号递增(§二)         8. npm pack --dry-run 预检(§十四)
  3. tsc 构建(§一 步骤1)             9. git push GitHub(§十九,不发 npm)
- 4. esbuild 重建+banner(§一 步骤2)  10. 本机卸载→市场干净重装(§十六)
+ 4. esbuild 重建+banner(§一 步骤2)  10. 用户在市场安装/升级(§十九分工)
  5. web-dist/迁移同步(§一 步骤3/4)  11. 重启 Harness → 7 步端到端(§十六)
  6. 迁移只增不改(§十八)             12. 全过 → 完成;任一步挂 → §八速查表
 ```
