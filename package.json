@@ -1,12 +1,12 @@
 {
   "name": "dsh-plugin-m10-hr-personal",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": false,
   "engines": {
     "node": ">=22.13.0",
     "dsh": ">=0.3.0-rc.1"
   },
-  "description": "M10 AI HR·个人版：侧栏面板经同源 /dsh-hr 反向代理内嵌本机 HR 个人版应用（8120）。本机已验证稳定形态；server/ 内嵌服务形态保留供无外部服务的机器。",
+  "description": "M10 AI HR·个人版：内嵌完整 HR 服务（API+前端+SQLite，含基础数据/字段定义/数据对账端点），装上即用零外部依赖——组织/员工/变动单/合同/预入职/简历/报表一体化，数据落 ~/.dsh-hr-personal，卸载插件不丢数据。",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -20,7 +20,7 @@
   "homepage": "https://github.com/baihui3311/dsh-hr#readme",
   "type": "module",
   "exports": {
-    ".": "./index.js",
+    ".": "./server/index.js",
     "./client": "./client.js"
   },
   "icon": "./icon.png",

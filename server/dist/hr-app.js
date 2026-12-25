@@ -59,35 +59,23 @@ export function createHrApp(opts = {}) {
         if (spaPrefix) {
             /* DSH 形态:同源根路径属于宿主,注入 history 路由垫片 + fetch/链接前缀 + 资源路径改写 */
             html = html.split('"/assets/').join(`"${spaPrefix}/app/assets/`);
-            const bp = `${spaPrefix}/app`;
-            const inject = `<script>(function(){var BP='${bp}';
-function stripPath(){var pn=location.pathname;if(pn.indexOf(BP)!==0)return;var rest=pn.slice(BP.length);if(rest===''||rest==='/index.html')rest='/';var n=rest+location.search+location.hash;if(n!==pn)history.replaceState(null,'',n)}
+            const shim = `<script>(function(){var BP='${spaPrefix}/app';
+function stripPath(){var pn=location.pathname;if(pn.indexOf(BP)!==0)return;var rest=pn.slice(BP.length);if(rest===''||rest==='/index.html')history.replaceState(null,'',BP+'/');}
 try{stripPath()}catch(e){}
 var ps=history.pushState,rs=history.replaceState;
 history.pushState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return ps.call(history,s,t,u)};
-history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return rs.call(history,s,t,u)};
-window.addEventListener('popstate',function(){stripPath()},true);
-var of=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.startsWith('/api/'))u='${spaPrefix}'+u;return of.call(window,u,o)};
-document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a[href^="/api/"]');if(a)a.href='${spaPrefix}'+a.getAttribute('href')},true)})()</script>`;
-            html = html.includes('</head>') ? html.replace('</head>', inject + '</head>') : html + inject;
+history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return rs.call(history,s,t,u)}})()</script>`;
+            const inject = `<script>(function(){var of=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.startsWith('/api/'))u='${spaPrefix}'+u;return of.call(window,u,o)};document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a[href^="/api/"]');if(a)a.href='${spaPrefix}'+a.getAttribute('href')},true)})()</script>`;
+            html = html.includes('</head>') ? html.replace('</head>', shim + inject + '</head>') : html + shim + inject;
         }
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         res.send(html);
     };
     if (hasWeb) {
-        /* DSH 形态:/app 与 / 的 index.html 文档请求必须走 serveIndex(注入垫片),express.static 直接回原文档会缺注入致路由跳出前缀 */
-        const appStatic = express.static(webDist);
-        app.use('/app', (req, res, next) => {
-            if (spaPrefix && (req.path === '/' || req.path === '/index.html')) { serveIndex(res); return; }
-            appStatic(req, res, next);
-        });
+        app.use('/app', express.static(webDist));
         /* standalone 形态:index.html 以根路径 /assets/* 引用资源,需根路径 static 直接命中返回正确 MIME(否则落入 catch-all 回 index.html,ES module MIME 校验失败致页面空白);DSH 形态资源指向 ${spaPrefix}/app/assets 仍由上行 /app static 命中,行为不变 */
-        const rootStatic = express.static(webDist);
-        app.use((req, res, next) => {
-            if (spaPrefix && (req.path === '/' || req.path === '/index.html')) { serveIndex(res); return; }
-            rootStatic(req, res, next);
-        });
+        app.use(express.static(webDist));
         app.get(/^\/(?!api\/).*/, (req, res) => {
             if (spaPrefix && (req.path === '/' || req.path === '/index.html')) {
                 serveIndex(res);

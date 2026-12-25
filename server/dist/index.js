@@ -1,0 +1,12 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHrApp } from './hr-app.js';
+import { migrate } from './db.js';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT ?? 8100);
+migrate();
+const { app, close } = createHrApp();
+app.listen(PORT, '127.0.0.1', () => console.log(`[hrnext-personal] listening http://127.0.0.1:${PORT}`));
+process.on('uncaughtException', e => console.error(e));
+void close;
+void __dirname;
