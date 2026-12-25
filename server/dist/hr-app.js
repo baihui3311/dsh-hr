@@ -57,8 +57,9 @@ export function createHrApp(opts = {}) {
     const serveIndex = (res) => {
         let html = fs.readFileSync(path.join(webDist, 'index.html'), 'utf-8');
         if (spaPrefix) {
-            /* DSH 形态:同源根路径属于宿主,注入 history 路由垫片 + fetch/链接前缀 + 资源路径改写 */
+            /* DSH 形态:同源根路径属于宿主,注入 history 路由垫片 + fetch/链接前缀 + 资源路径改写 + 隐藏 SPA 自身侧栏(插件轨承担导航,避免双轨) */
             html = html.split('"/assets/').join(`"${spaPrefix}/app/assets/`);
+            html = html.replace('</head>', '<style>.side{display:none!important}.layout,.layout.collapsed{grid-template-columns:1fr!important}</style></head>');
             const shim = `<script>(function(){var BP='${spaPrefix}/app';
 function stripPath(){var pn=location.pathname;if(pn.indexOf(BP)!==0)return;var rest=pn.slice(BP.length);if(rest===''||rest==='/index.html')history.replaceState(null,'',BP+'/');}
 try{stripPath()}catch(e){}
