@@ -35,7 +35,9 @@ var ps=history.pushState,rs=history.replaceState;
 history.pushState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return ps.call(history,s,t,u)};
 history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return rs.call(history,s,t,u)};
 window.addEventListener('popstate',function(){stripPath()},true);
-var of=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.startsWith('/api/'))u='${p}'+u;return of.call(window,u,o)};
+var of=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.startsWith('/api/'))u='${p}'+u;if(typeof u==='string'&&u.indexOf('/assets/')===0&&u.indexOf(BP)!==0)u=BP+u;return of.call(window,u,o)};
+var _sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){try{if((n==='src'||n==='href')&&typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf('${p}')!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}return _sa.call(this,n,v)};
+['HTMLScriptElement','HTMLLinkElement','HTMLImageElement','HTMLSourceElement','HTMLMediaElement'].forEach(function(cn){try{var pr=window[cn]&&window[cn].prototype;if(!pr)return;['src','href'].forEach(function(at){var d=Object.getOwnPropertyDescriptor(pr,at);if(!d||!d.set)return;var k='_m10_'+at;Object.defineProperty(pr,at,{configurable:true,enumerable:d.enumerable,get:function(){return this[k]!==undefined?this[k]:d.get.call(this)},set:function(v){try{if(typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf('${p}')!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}d.set.call(this,v);try{this[k]=v}catch(e){}}})})}catch(e){}});
 document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a[href^="/api/"]');if(a)a.href='${p}'+a.getAttribute('href')},true)})()</script>`
 
   const rewriteHtml = (html, p) => {
@@ -76,6 +78,22 @@ document.addEventListener('click',function(ev){var a=ev.target&&ev.target.closes
               res.end(body)
               resolve()
             })
+          } else if (spaPrefix && /javascript|ecmascript|text\/css/i.test(contentType)) {
+            /* JS/CSS 体改写(2026-12-25):SPA 运行时(路由分包/动态样式)用根绝对 "/assets/..." 字符串
+               引用资源,在 Harness dsh-app:// 协议源下解析为 dsh-app://dsh/assets/ → 404 → 内容区空白。
+               HTML 静态引用已由 rewriteHtml 改写,JS 包内部字符串必须同样改写才能指向可用路径。 */
+            const chunks = []
+            urs.on('data', (c) => chunks.push(c))
+            urs.on('end', () => {
+              let body = Buffer.concat(chunks).toString('utf-8')
+              body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
+              body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
+              body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
+              res.writeHead?.(urs.statusCode, { 'content-type': contentType, 'cache-control': 'no-store' })
+              res.end(Buffer.from(body, 'utf-8'))
+              resolve()
+            })
+            urs.on('error', (e) => settle(e))
           } else {
             /* 流式透传:保留上游头(去掉逐跳头,长度/类型/SSE 原样) */
             const out = { ...urs.headers }

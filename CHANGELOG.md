@@ -2,6 +2,12 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.8] - 2026-12-25
+
+### Fixed
+- **面板内容区空白根因修复：JS/CSS 响应体改写**。Harness 面板运行在 `dsh-app://` 私有协议源上，SPA 运行时（路由分包/动态样式清单）以根绝对路径 `"/assets/..."` 字符串引用资源，在该协议源下解析为 `dsh-app://dsh/assets/` → 404 → 内容区空白（HTML 静态引用此前已改写，JS 包内部字符串改不到）。现对 `application/javascript` 与 `text/css` 响应体做 `"/assets/`、`'/assets/`、`url(/assets/` → `"/dsh-hr/app/assets/` 的字符串改写（代理形态与内嵌形态同修）。
+- 定位过程：DevTools Console 资源 404（`dsh-app://dsh/assets/**/index-*.js`）、上游 8120 直开正常、http 源复刻环境渲染正常，三者交叉锁定协议源解析问题。
+
 ## [0.2.7] - 2026-12-25
 
 ### Changed
