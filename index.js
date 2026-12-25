@@ -16,6 +16,12 @@ import https from 'node:https'
 const DEFAULT_BASE = 'http://127.0.0.1:8120'
 const PREFIX_DEFAULT = '/dsh-hr'
 
+/* 声明式注入:cordis 据此把 apply 调度到 webServer 服务就绪之后(与内嵌形态 server/index.js 同款修复)。
+   缺此行时 apply 立即执行,若恰逢 webServer 已完成,ctx.inject 回调被丢进已完成作用域
+   → /dsh-hr 前缀永不注册 → 面板报「HR 服务未就绪 HTTP 502」。此前"数周稳定"只是加载顺序
+   竞态恰好有利;重装打乱顺序后必现,故补声明(2026-12-25)。 */
+export const inject = ['webServer']
+
 /** 1:1 转发到 HR 服务;text/html 缓冲注入包装脚本,其余流式透传 */
 function createProxy(baseUrl, spaPrefix) {
   const base = new URL(baseUrl)

@@ -2,6 +2,11 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.5] - 2026-12-25
+
+### Fixed
+- **代理形态补 `export const inject = ['webServer']` 声明（面板「HR 服务未就绪：HTTP 502」根因修复）**：缺声明时 cordis 立即执行 apply，若恰逢 webServer 已就绪，`ctx.inject(['webServer'], …)` 回调被丢进已完成的作用域 → `/dsh-hr` 前缀路由永不注册 → 面板健康检查失败报 502。此前数周稳定只是插件加载顺序竞态恰好有利；插件重装打乱顺序后必现。与内嵌形态 server/index.js v0.2.0 面板 404 修复同根因同方案。
+
 ## [0.2.4] - 2026-12-25
 
 ### Fixed
