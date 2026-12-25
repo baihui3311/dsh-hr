@@ -5,8 +5,9 @@
 ## [0.2.8] - 2026-12-25
 
 ### Fixed
-- **面板内容区空白根因修复：JS/CSS 响应体改写**。Harness 面板运行在 `dsh-app://` 私有协议源上，SPA 运行时（路由分包/动态样式清单）以根绝对路径 `"/assets/..."` 字符串引用资源，在该协议源下解析为 `dsh-app://dsh/assets/` → 404 → 内容区空白（HTML 静态引用此前已改写，JS 包内部字符串改不到）。现对 `application/javascript` 与 `text/css` 响应体做 `"/assets/`、`'/assets/`、`url(/assets/` → `"/dsh-hr/app/assets/` 的字符串改写（代理形态与内嵌形态同修）。
-- 定位过程：DevTools Console 资源 404（`dsh-app://dsh/assets/**/index-*.js`）、上游 8120 直开正常、http 源复刻环境渲染正常，三者交叉锁定协议源解析问题。
+- **路由注册幂等化(最终根因修复)**：`webServer.register` 二次调用会抛 `duplicate prefix route` 并炸掉插件 cordis fiber，**已注册的 `/dsh-hr` 路由随 fiber 失败回滚** → 所有 `/dsh-hr/*` 请求回落到 Harness 组合 dist → 面板被吐出未改写的旧 web-dist HTML（根路径资源在 dsh-app:// 协议源下 404）→ 内容区空白、API 全失败。触发源包括 hmr 重放与插件重装时补丁重放（bundle 补丁与 profile 补丁各含一条同 ID `dsh-hr` insert，双重实例化加剧冲突）。现注册幂等化（duplicate 静默忽略），代理与内嵌双入口同步。
+- **面板内容区空白辅助修复：JS/CSS 响应体改写 + DOM 归一垫片**。Harness 面板运行在 `dsh-app://` 私有协议源上，协议层把根路径 `/assets/*` 截走直接查自带前端 dist（不转发插件）。SPA 运行时（路由分包/动态样式 `createElement('link')`）以根绝对路径引用资源 → 404 → 样式/分包丢失。现对 JS/CSS 响应体做字符串改写、html 注入 DOM 归一垫片（setAttribute + 属性描述符包装 + fetch 钩子扩展），代理与内嵌双入口同步。
+- 定位链：DevTools 文档体抓取（改写正确但旧构建引用）→ 协议层源码（main.ts `/assets/` 截断规则）→ host webServer 源码（match/fallback/fiber 语义）→ 插件管理器日志（startup denial 机制）。
 
 ## [0.2.7] - 2026-12-25
 

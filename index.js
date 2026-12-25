@@ -118,25 +118,33 @@ export function apply(ctx, config = {}) {
   const spaPrefix = String(config.routePrefix ?? PREFIX_DEFAULT)
   const proxy = createProxy(baseUrl, spaPrefix)
 
+  const handle = async (req, res) => {
+    const url = req.url || '/'
+    const path = url.startsWith(spaPrefix) ? url.slice(spaPrefix.length) || '/' : url
+    /* /app/* 剥掉 app 段(HTML 内资源引用已改写为 /dsh-hr/app/*) */
+    const target = path.startsWith('/app/') ? path.slice(4) : path
+    res.setHeader?.('cache-control', 'no-store')
+    try {
+      await proxy.forward(target, req, res)
+    } catch (e) {
+      const message = `M10 AI HR 服务未运行(${baseUrl}):${String((e && e.message) || e)}。请先执行 E:\\shrgr\\start.bat`
+      res.writeHead?.(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+      res.end(`<html><body style="font-family:sans-serif;padding:32px"><h2>M10 AI HR 服务未启动</h2><p>${message}</p></body></html>`)
+    }
+  }
+
   ctx.inject(['webServer'], (scope) => {
-    scope.effect(() => scope.webServer.register({
-      kind: 'prefix',
-      path: spaPrefix,
-      handler: async (req, res) => {
-        const url = req.url || '/'
-        const path = url.startsWith(spaPrefix) ? url.slice(spaPrefix.length) || '/' : url
-        /* /app/* 剥掉 app 段(HTML 内资源引用已改写为 /dsh-hr/app/*) */
-        const target = path.startsWith('/app/') ? path.slice(4) : path
-        res.setHeader?.('cache-control', 'no-store')
-        try {
-          await proxy.forward(target, req, res)
-        } catch (e) {
-          const message = `M10 AI HR 服务未运行(${baseUrl}):${String((e && e.message) || e)}。请先执行 E:\\shrgr\\start.bat`
-          res.writeHead?.(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-          res.end(`<html><body style="font-family:sans-serif;padding:32px"><h2>M10 AI HR 服务未启动</h2><p>${message}</p></body></html>`)
-        }
-      },
-    }))
+    scope.effect(() => {
+      /* 幂等注册(2026-12-25):hmr/补丁重放会二次 apply,二次 register 抛 duplicate prefix
+         route 并炸掉插件 fiber,已注册路由随之回滚 → /dsh-hr 整体消失 → 面板空白。 */
+      try {
+        return scope.webServer.register({ kind: 'prefix', path: spaPrefix, handler: handle })
+      } catch (error) {
+        if (!/duplicate/i.test(String((error && error.message) || error))) throw error
+        ctx.logger?.warn?.(`[dsh-hr] ${spaPrefix} 前缀已由其他实例注册,跳过重复注册`)
+        return undefined
+      }
+    })
   })
 
   ctx.logger?.info?.(`[dsh-hr] panel proxy ready: ${spaPrefix} → ${baseUrl}`)

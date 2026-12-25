@@ -31,56 +31,64 @@ export async function apply(ctx, config = {}) {
     spaPrefix,
   })
 
-  ctx.inject(['webServer'], (scope) => {
-    scope.effect(() => scope.webServer.register({
-      kind: 'prefix',
-      path: spaPrefix,
-      handler: async (req, res) => {
-        const url = req.url || '/'
-        req.url = url.startsWith(spaPrefix) ? url.slice(spaPrefix.length) || '/' : url
-        res.setHeader?.('cache-control', 'no-store')
-        /* 体级后处理(2026-12-25):SPA 运行时以根绝对 "/assets/..." 注入资源(createElement('link')),
-           在 Harness dsh-app:// 协议源下被前端静态规则截走 → 404 → 内容区空白。
-           对 html 注入 DOM 归一垫片、对 js/css 改写字符串;SSE(text/event-stream)自动直通。 */
-        if (spaPrefix && req.method === 'GET') {
-          const chunks = []
-          let ct = ''
-          let passthrough = false
-          let done = false
-          const sh = res.setHeader.bind(res)
-          res.setHeader = (n, v) => { if (String(n).toLowerCase() === 'content-type') ct = String(v); return sh(n, v) }
-          const w = res.write.bind(res)
-          const e = res.end.bind(res)
-          res.write = (c) => {
-            if (done || passthrough) return w(c)
-            if (/text\/event-stream/i.test(ct)) { passthrough = true; for (const x of chunks) w(x); chunks.length = 0; return w(c) }
-            chunks.push(c)
-            return true
-          }
-          res.end = (c) => {
-            if (done) return res
-            done = true
-            if (passthrough) return e(c)
-            if (c) chunks.push(c)
-            let body = Buffer.concat(chunks.map(x => Buffer.isBuffer(x) ? x : Buffer.from(String(x)))).toString('utf-8')
-            const patch = `<script>(function(){var BP='${spaPrefix}/app';var P='${spaPrefix}';var _sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){try{if((n==='src'||n==='href')&&typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}return _sa.call(this,n,v)};['HTMLScriptElement','HTMLLinkElement','HTMLImageElement','HTMLSourceElement','HTMLMediaElement'].forEach(function(cn){try{var pr=window[cn]&&window[cn].prototype;if(!pr)return;['src','href'].forEach(function(at){var d=Object.getOwnPropertyDescriptor(pr,at);if(!d||!d.set)return;var k='_m10_'+at;Object.defineProperty(pr,at,{configurable:true,enumerable:d.enumerable,get:function(){return this[k]!==undefined?this[k]:d.get.call(this)},set:function(v){try{if(typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}d.set.call(this,v);try{this[k]=v}catch(e){}}})})}catch(e){}});var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0&&u.indexOf(P)!==0&&(u.indexOf('/api/')===0||u.indexOf('/assets/')===0)){u=(u.indexOf('/api/')===0?P:BP)+u}}catch(e){}return of.call(window,u,o)}})()</script>`
-            if (/text\/html/i.test(ct)) {
-              body = body.includes('</head>') ? body.replace('</head>', patch + '</head>') : body + patch
-            } else if (/\.(m?js|css)(\?|$)/i.test(req.url || '') || /javascript|text\/css/i.test(ct)) {
-              body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
-              body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
-              body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
-            }
-            const buf = Buffer.from(body, 'utf-8')
-            if (!res.headersSent) sh('Content-Length', String(buf.length))
-            w(buf)
-            e()
-            return res
-          }
+  const handle = async (req, res) => {
+    const url = req.url || '/'
+    req.url = url.startsWith(spaPrefix) ? url.slice(spaPrefix.length) || '/' : url
+    res.setHeader?.('cache-control', 'no-store')
+    /* 体级后处理(2026-12-25):SPA 运行时以根绝对 "/assets/..." 注入资源(createElement('link')),
+       在 Harness dsh-app:// 协议源下被前端静态规则截走 → 404 → 内容区空白。
+       对 html 注入 DOM 归一垫片、对 js/css 改写字符串;SSE(text/event-stream)自动直通。 */
+    if (spaPrefix && req.method === 'GET') {
+      const chunks = []
+      let ct = ''
+      let passthrough = false
+      let done = false
+      const sh = res.setHeader.bind(res)
+      res.setHeader = (n, v) => { if (String(n).toLowerCase() === 'content-type') ct = String(v); return sh(n, v) }
+      const w = res.write.bind(res)
+      const e = res.end.bind(res)
+      res.write = (c) => {
+        if (done || passthrough) return w(c)
+        if (/text\/event-stream/i.test(ct)) { passthrough = true; for (const x of chunks) w(x); chunks.length = 0; return w(c) }
+        chunks.push(c)
+        return true
+      }
+      res.end = (c) => {
+        if (done) return res
+        done = true
+        if (passthrough) return e(c)
+        if (c) chunks.push(c)
+        let body = Buffer.concat(chunks.map(x => Buffer.isBuffer(x) ? x : Buffer.from(String(x)))).toString('utf-8')
+        const patch = `<script>(function(){var BP='${spaPrefix}/app';var P='${spaPrefix}';var _sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){try{if((n==='src'||n==='href')&&typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}return _sa.call(this,n,v)};['HTMLScriptElement','HTMLLinkElement','HTMLImageElement','HTMLSourceElement','HTMLMediaElement'].forEach(function(cn){try{var pr=window[cn]&&window[cn].prototype;if(!pr)return;['src','href'].forEach(function(at){var d=Object.getOwnPropertyDescriptor(pr,at);if(!d||!d.set)return;var k='_m10_'+at;Object.defineProperty(pr,at,{configurable:true,enumerable:d.enumerable,get:function(){return this[k]!==undefined?this[k]:d.get.call(this)},set:function(v){try{if(typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf(P)!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}d.set.call(this,v);try{this[k]=v}catch(e){}}})})}catch(e){}});var of=window.fetch;window.fetch=function(u,o){try{if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0&&u.indexOf(P)!==0&&(u.indexOf('/api/')===0||u.indexOf('/assets/')===0)){u=(u.indexOf('/api/')===0?P:BP)+u}}catch(e){}return of.call(window,u,o)}})()</script>`
+        if (/text\/html/i.test(ct)) {
+          body = body.includes('</head>') ? body.replace('</head>', patch + '</head>') : body + patch
+        } else if (/\.(m?js|css)(\?|$)/i.test(req.url || '') || /javascript|text\/css/i.test(ct)) {
+          body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
+          body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
+          body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
         }
-        app(req, res)
-      },
-    }))
+        const buf = Buffer.from(body, 'utf-8')
+        if (!res.headersSent) sh('Content-Length', String(buf.length))
+        w(buf)
+        e()
+        return res
+      }
+    }
+    app(req, res)
+  }
+
+  ctx.inject(['webServer'], (scope) => {
+    scope.effect(() => {
+      /* 幂等注册(2026-12-25):二次 register 抛 duplicate prefix route 会炸掉插件 fiber,
+         已注册路由随之回滚 → /dsh-hr 整体消失。重复注册静默忽略。 */
+      try {
+        return scope.webServer.register({ kind: 'prefix', path: spaPrefix, handler: handle })
+      } catch (error) {
+        if (!/duplicate/i.test(String((error && error.message) || error))) throw error
+        ctx.logger?.warn?.(`[dsh-hr] ${spaPrefix} 前缀已由其他实例注册,跳过重复注册`)
+        return undefined
+      }
+    })
   })
 
   ctx.effect(() => () => close())
