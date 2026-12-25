@@ -1,6 +1,6 @@
 # dsh-hr 插件发布规范与安装报错规避手册
 
-> 版本:1.4 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.6+
+> 版本:1.5 · 日期:2026-12-25 · 适用:dsh-plugin-m10-hr-personal v0.2.8+
 > 基于:实际踩坑 404/双轨/Dynamic require 三大问题的完整复盘
 
 ---
@@ -156,6 +156,10 @@ export const inject = ['webServer']
 
 **⚠️ 竞态陷阱(0.2.5 事故复盘,commit 3ad4320)**:缺声明时**不是必现**——若 apply 恰好先于 webServer 完成执行,回调正常排队,一切正常。代理形态因此"数周稳定",掩盖了缺陷;**插件重装/市场更新会打乱加载顺序**,竞态翻面后必现「HR 服务未就绪:HTTP 502」。结论:不能凭"现在能用"断定声明可有可无,两个入口都要补。
 
+### 注册幂等(0.2.8 补,commit a8a4605)
+
+`scope.webServer.register` **二次调用会抛 `duplicate prefix route` 并炸掉插件 cordis fiber——已注册的 `/dsh-hr` 路由随 fiber 失败整体回滚**,所有 `/dsh-hr/*` 回落到 Harness 组合 dist → 面板被吐出未改写的旧 web-dist HTML → 内容区空白、API 全失败。触发源:hmr 重放、插件重装时 bundle 补丁与 profile 补丁**双重 insert**(同 ID `dsh-hr`)导致的重复实例化。修法:register 包 try/catch,duplicate 静默忽略;并移除 profile 补丁残留 insert(备份 `.bak-dshhr`)。
+
 ### apply 函数结构
 
 ```js
@@ -288,6 +292,8 @@ curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 
 | `import failed: "data:image/png..."` | icon.png 被 web boot 当模块 import | 移除 exports 中的 ./icon 条目 |
 | 面板显示「HR 服务未就绪:HTTP 502」(重启也时好时坏) | 代理形态根 index.js 缺 inject 声明,加载顺序竞态(重装/更新后易触发) | 补 `export const inject = ['webServer']`(§三,0.2.5 修复) |
 | 激活报 `ERR_MODULE_NOT_FOUND: ./index.js` / 包内无主入口 | files 白名单漏 index.js,包里根本没有主入口 | files 数组补 index.js(§二,0.2.6 修复) |
+| **内容区空白**:文档 = 未改写旧 web-dist HTML、`/dsh-hr/api/*` 全失败(其他设备/重装后) | duplicate 注册抛错炸掉插件 fiber,**已注册 `/dsh-hr` 路由整体回滚** → 请求回落组合 dist | 注册幂等化 + 移除 profile 双重 insert(§三,0.2.8 修复) |
+| **默认页空白**:资源 404 于 `dsh-app://app/assets/...`(根路径,无前缀) | 内嵌形态 `/` 走 express.static 直出未改写 HTML;或 SPA 运行时根绝对注入 | 0.2.8 html/js/css 体改写 + DOM 归一垫片 |
 
 ---
 
@@ -315,6 +321,10 @@ curl http://127.0.0.1:$PORT/dsh-hr/api/sys/reconcile                        → 
 | 12-25 | 面板「HR 服务未就绪 HTTP 502」(重装后必现,重启时好时坏) | 代理形态 root index.js 缺 inject 声明,加载顺序竞态 | 0.2.5 补声明(commit 3ad4320) |
 | 12-25 | npm/pnpm 安装的包内无主入口,激活即 ERR_MODULE_NOT_FOUND(0.2.0–0.2.5 全中) | files 白名单漏 index.js,连续 6 个版本主入口缺失 | 0.2.6 files 补 index.js(commit a7a9b7e) |
 | 12-25 | 教训:打包预检漏核主入口 | §六 原检查单只核 bundle/迁移/前端,未核 index.js | 检查单扩为 9 项,新增 pack 主入口核验 |
+| 12-25 | 其他设备面板空白:文档 = 未改写旧 web-dist HTML、API 全失败 | duplicate 注册炸 fiber,`/dsh-hr` 路由回滚 → 组合 dist 兜底 | 0.2.8 注册幂等化(a8a4605) |
+| 12-25 | SPA 运行时 `/assets/*` 注入资源在 `dsh-app://` 协议源 404 | 协议层截走 `/assets/*` 查自带前端 dist,**永不转发插件** | 0.2.8 DOM 归一垫片(bbb3d1e) |
+| 12-25 | 内嵌形态 `/` 默认页未改写(express.static 直出) | serveIndex 改写只覆盖非根路径;0.2.7 无体级后处理 | 0.2.8 html 分支补字符串改写(7f34090) |
+| 12-25 | bundle 补丁与 profile 补丁双重 insert `dsh-hr` | 手工 profile 残留 + 插件自带补丁同 ID 同名 | 移除 profile 残留 insert(备份 `.bak-dshhr`) |
 
 ---
 
@@ -402,6 +412,8 @@ npm pack --dry-run
 | 血泪教训 | — | 0.2.3 npm 坏版本 = 并行会话把**无 banner 的内嵌形态**发上去了;两个形态混着改、混着发是本次最大事故源 |
 
 **纪律**:每次发布前先确认当前分支/形态,再按 §一→§六 走完整流程;不同形态不共用检查结论。
+
+**多设备分工(2026-12-25)**:跑 8120 的本机**锁定 0.2.6**(代理形态,继续用 8120 现有数据,工作区依赖钉 commit);其他设备装 **0.2.8+**(内嵌形态,自带数据库开箱即用)。两库数据相互隔离(§九)。
 
 ---
 
@@ -508,3 +520,40 @@ git commit -m "chore: 移除 tarball 跟踪,加 .gitignore"
 ```
 
 **铁律**:第 7/11 步任何一项不过,**禁止推送/发布**(检查完全没问题再上传)。
+
+---
+
+## 二十三、dsh-app:// 协议源机制(调试空白/资源 404 必读,源码依据 apps/desktop/src/main.ts)
+
+Harness 面板与插件页面运行在 **`dsh-app://` 私有协议**上(standard+secure+supportFetchAPI+codeCache),`protocol.handle` 分发规则:
+
+| hostname / pathname | 行为 |
+|---|---|
+| `dsh-app://shell/*` | serveWebDocument(应用包 renderer) |
+| `dsh-app://app/assets/*` 或 `/`、`/index.html`、favicon、manifest | **serveWebDocument(dsh-web-frontend/dist)——截走,永不转发 Host/插件!** 文件不存在即 404 |
+| `dsh-app://app/*`(其余) | forwardWebRequest → Host(cordis webServer),附 hostCookie;`origin !== 'dsh-app://app'` → **403**;`redirect: 'manual'`(上游 301/302 原样透传给页面跟随) |
+| 其他 hostname(如 `dsh-app://dsh/*`) | **一律 404**(空 body) |
+
+**推论(插件设计铁律)**:
+1. 插件页面内**任何根绝对 `/assets/*` 请求都不可能到达插件**——必须引用 `/dsh-hr/app/assets/*`(经前缀转发回插件)或被 WRAP DOM 归一垫片改写(0.2.8);
+2. Host webServer 是干净路由表(exact/prefix/fallback 三层,**duplicate prefix 注册抛错**;fallback = 组合 SPA dist 服务器,单座)——注册必须幂等(§三);
+3. forwardWebRequest 会**删除上游 content-length** 并保留 cache-control——插件 html 响应务必带 `no-store`(已做)。
+
+**诊断利器**:面板 DevTools Console(先输 `allow pasting`)执行
+`fetch('/dsh-hr/app/org').then(r=>r.text().then(t=>console.log(t.slice(0,600))))`
+——直接抓取 iframe 文档原文,看资源引用的哈希与是否带前缀,一步判定服务层。
+
+---
+
+## 二十四、空白类问题诊断流程(2026-12-25 实测有效)
+
+按序执行,每步产出一个判定:
+
+1. **Console 抓文档原文**(上行 one-liner):引用哈希是 8120 现构建还是插件 web-dist?引用带不带 `/dsh-hr/app` 前缀?
+2. **Network 找 DOC 请求**(面板点菜单后出现,如 `org`):状态码、是否 from disk cache、Response 内容
+3. **`/dsh-hr/api/*` 是否 200**:全失败 = 前缀未注册(查 §三 幂等/deny);正常 = 服务层 OK
+4. **上游对照**:浏览器直开 `http://127.0.0.1:8120/ai`(代理形态)——直开正常而面板空白 = 面板层问题
+5. **web-dist 自洽校验**:index.html 引用的哈希与 assets/ 目录实际文件逐一比对(防混合状态)
+6. **http 源复刻**:本地起服务挂插件 handler + **模拟 `/assets/*` 全 404**(还原协议截断),内置浏览器看渲染与 Console——能复现即修复可本地闭环验证
+
+**0.2.8 案例三层根因对照**:HTML 静态引用未改写(内嵌 `/` 静态直出)→ html 体改写;SPA 运行时根绝对注入 → DOM 归一垫片;注册不幂等 fiber 回滚 → try/catch 幂等化。
