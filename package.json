@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-m10-hr-personal",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": false,
   "engines": {
     "node": ">=22.13.0",
@@ -20,12 +20,9 @@
   "homepage": "https://github.com/baihui3311/dsh-hr#readme",
   "type": "module",
   "exports": {
-    ".": "./server/index.js",
-    "./client": "./client.js",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.png"
+    ".": "./index.js",
+    "./client": "./client.js"
   },
-  "icon": "./icon.png",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
