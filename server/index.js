@@ -46,5 +46,5 @@ export async function apply(ctx, config = {}) {
 
   ctx.effect(() => () => close())
   ctx.logger?.info?.(`[dsh-plugin-m10-hr-personal] embedded HR ready: ${spaPrefix} (data: ${dataDir})`)
-  return { ok: true, routePrefix: spaPrefix, dataDir }
+  /* fix(Issue #1): cordis 要求 async apply 只能返回 dispose 函数或 undefined，返回普通对象会抛 TypeError: Invalid effect。 */
 }
