@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-m10-hr-personal",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "private": false,
   "engines": {
     "node": ">=22.13.0",
@@ -20,7 +20,7 @@
   "homepage": "https://github.com/baihui3311/dsh-hr#readme",
   "type": "module",
   "exports": {
-    ".": "./index.js",
+    ".": "./server/index.js",
     "./client": "./client.js"
   },
   "dsh": {
