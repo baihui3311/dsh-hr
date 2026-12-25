@@ -14,6 +14,10 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PREFIX_DEFAULT = '/dsh-hr'
 
+/* 声明式注入:加载器据此类表把 apply 调度到 webServer 服务就绪之后(cordis 标准做法,参照 dsh-plugin-aipp)。
+   若无此声明,apply 立即执行,内部 ctx.inject 回调会被丢进已完成的作用域,路由永远不会注册(v0.2.0 面板 404 的根因)。 */
+export const inject = ['webServer']
+
 export async function apply(ctx, config = {}) {
   const spaPrefix = String(config.routePrefix ?? PREFIX_DEFAULT)
   const dataDir = String(config.dataDir ?? path.join(os.homedir(), '.dsh-hr-personal', 'data'))
