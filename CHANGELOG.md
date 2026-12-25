@@ -2,6 +2,16 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.4] - 2026-12-25
+
+### Fixed
+- **替换 npm 0.2.3 坏版本**：该包 exports 仍含 `./icon` 与 `./locale/*.json`，Harness web boot 将其转 data URI 当 ES 模块 import，Chromium 拒绝 data: 模块导入 → 插件整体不激活。本版 exports 仅保留 `.` 与 `./client`，激活正常。
+- `server/dist/bundle.mjs` 重建：esbuild `--banner:js` 注入 createRequire（修复 ESM 上下文 `Dynamic require of "path" is not supported` 运行时崩溃）；内含基础数据/字段定义/数据对账端点、history 路由垫片（stripPath）与 hide-side 注入（面板无双轨）。
+
+### Changed
+- 根 `index.js` 代理形态恢复为主入口：`/dsh-hr/*` 1:1 反向代理本机 HR 个人版 8120（数周验证稳定），上游失联回友好 502 提示页；内嵌形态保留在 `server/`（`export const inject = ['webServer']` 声明在位）供后续启用。
+- 新增 `docs/RELEASE-CHECKLIST.md` 发布规范手册（22 章节，随 GitHub 仓库分发，不进 npm 包）。
+
 ## [0.2.2] - 2026-12-25
 
 ### Added

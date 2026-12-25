@@ -348,7 +348,7 @@ npm pack --dry-run
 ```
 
 **tarball 必含**:`server/dist/bundle.mjs`、`server/src/migrations/`(16 个 SQL)、`web-dist/index.html` + assets、`client.js`、`locale/`、`cordis.patch.yml`
-**tarball 必不含**:`icon.png`(导出禁令)、`node_modules`、个人版构建中间产物
+**tarball 必不含**:`./icon`、`./locale/*.json` 的 **exports 引用**(icon.png/locale 文件本身可存在于包内,只要 exports 无引用——v0.2.4 实测验证:文件在包内 + exports 干净 = 正常激活);`node_modules`、个人版构建中间产物不入库
 
 | 项 | 要求 |
 |---|---|
