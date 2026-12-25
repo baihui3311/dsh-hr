@@ -23982,6 +23982,12 @@ sysRouter.get("/dictionaries", (req, res) => {
   ok(res, out);
 });
 var SBD_SELECT = "SELECT id, code, name, field1_name AS field1Name, field1_value AS field1Value, field2_name AS field2Name, field2_value AS field2Value, sort AS sortOrder, is_active AS isActive FROM dict_item WHERE type_code = ? ORDER BY sort, code";
+var BASICDATA_CATS = [
+  { typeCode: "CSF7DEMO", label: "\u52B3\u52A8\u5408\u540C\u4E3B\u4F53" }
+];
+sysRouter.get("/basicdata/categories", (_req, res) => {
+  ok(res, BASICDATA_CATS);
+});
 sysRouter.get("/basicdata/:cat/options", (req, res) => {
   const cat = String(req.params.cat || "");
   const rows = db.prepare(`${SBD_SELECT}`).all(cat);

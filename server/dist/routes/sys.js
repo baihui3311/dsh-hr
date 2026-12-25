@@ -21,6 +21,13 @@ sysRouter.get('/dictionaries', (req, res) => {
    存储 = dict_item(type_code = 类别);GET 列表含关联字段与 usedBy;POST/PUT/DELETE 维护。
    code 允许为空,服务端回退为 name;UNIQUE(type_code, code) 冲突 → 409。 */
 const SBD_SELECT = 'SELECT id, code, name, field1_name AS field1Name, field1_value AS field1Value, field2_name AS field2Name, field2_value AS field2Value, sort AS sortOrder, is_active AS isActive FROM dict_item WHERE type_code = ? ORDER BY sort, code';
+/* 2026-12-24 基础数据类别目录(单据编辑器劳动合同主体联动按 label 找类别;与主系统 BasicDataCats 对齐) */
+const BASICDATA_CATS = [
+    { typeCode: 'CSF7DEMO', label: '劳动合同主体' },
+];
+sysRouter.get('/basicdata/categories', (_req, res) => {
+    ok(res, BASICDATA_CATS);
+});
 sysRouter.get('/basicdata/:cat/options', (req, res) => {
     const cat = String(req.params.cat || '');
     const rows = db.prepare(`${SBD_SELECT}`).all(cat);
