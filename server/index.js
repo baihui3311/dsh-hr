@@ -9,6 +9,8 @@
  */
 import path from 'node:path'
 import os from 'node:os'
+import http from 'node:http'
+import https from 'node:https'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -18,8 +20,104 @@ const PREFIX_DEFAULT = '/dsh-hr'
    若无此声明,apply 立即执行,内部 ctx.inject 回调会被丢进已完成的作用域,路由永远不会注册(v0.2.0 面板 404 的根因)。 */
 export const inject = ['webServer']
 
+/* 代理形态(0.2.12 B 方案):config.proxyTo 配置后,面板转发到指定 HR 服务(数据连续,与 8120 共库);
+   未配置 → 内嵌形态(自带库,开箱即用)。转发逻辑与代理形态 index.js 同源:
+   html 缓冲改写(assets+hide-side+WRAP+DOM 归一垫片)、js/css 体改写、SSE 直通。 */
+function createProxy(baseUrl, spaPrefix) {
+  const base = new URL(baseUrl)
+  const mod = base.protocol === 'https:' ? https : http
+
+  const WRAP = (p) =>
+    `<script>(function(){var BP='${p}/app';
+function stripPath(){var pn=location.pathname;if(pn.indexOf(BP)!==0)return;var rest=pn.slice(BP.length);if(rest===''||rest==='/index.html')rest='/';var n=rest+location.search+location.hash;if(n!==pn)history.replaceState(null,'',n)}
+try{stripPath()}catch(e){}
+var ps=history.pushState,rs=history.replaceState;
+history.pushState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return ps.call(history,s,t,u)};
+history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&u.indexOf(BP)!==0)u=BP+u;return rs.call(history,s,t,u)};
+window.addEventListener('popstate',function(){stripPath()},true);
+var of=window.fetch;window.fetch=function(u,o){if(typeof u==='string'&&u.startsWith('/api/'))u='${p}'+u;if(typeof u==='string'&&u.indexOf('/assets/')===0&&u.indexOf(BP)!==0)u=BP+u;return of.call(window,u,o)};
+var _sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){try{if((n==='src'||n==='href')&&typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf('${p}')!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}return _sa.call(this,n,v)};
+['HTMLScriptElement','HTMLLinkElement','HTMLImageElement','HTMLSourceElement','HTMLMediaElement'].forEach(function(cn){try{var pr=window[cn]&&window[cn].prototype;if(!pr)return;['src','href'].forEach(function(at){var d=Object.getOwnPropertyDescriptor(pr,at);if(!d||!d.set)return;var k='_m10_'+at;Object.defineProperty(pr,at,{configurable:true,enumerable:d.enumerable,get:function(){return this[k]!==undefined?this[k]:d.get.call(this)},set:function(v){try{if(typeof v==='string'&&v.charAt(0)==='/'&&v.indexOf(BP)!==0&&v.indexOf('${p}')!==0&&v.indexOf('/api/')!==0){v=BP+v}}catch(e){}d.set.call(this,v);try{this[k]=v}catch(e){}}})})}catch(e){}});})()</script>`
+
+  const rewriteHtml = (html, p) => {
+    let out = html.split('"/assets/').join(`"${p}/app/assets/`)
+    out = out.split("'/assets/").join(`'${p}/app/assets/`)
+    out = out.split('url(/assets/').join(`url(${p}/app/assets/`)
+    /* hide-side + WRAP(v2 含 DOM 归一) */
+    out = out.replace('</head>', '<style>.side{display:none!important}.layout,.layout.collapsed{grid-template-columns:1fr!important}</style>' + '</head>')
+    out = out.replace('</head>', WRAP(p) + '</head>')
+    return out
+  }
+
+  return {
+    /** 转发:text/html 与 js/css 缓冲改写,其余流式透传;上游失败且未写头时 reject */
+    forward(pathname, req, res) {
+      return new Promise((resolve, reject) => {
+        const headers = { ...(req.headers || {}) }
+        delete headers.host
+        const opts = {
+          method: req.method || 'GET',
+          hostname: base.hostname,
+          port: base.port || (base.protocol === 'https:' ? 443 : 80),
+          path: pathname,
+          headers,
+        }
+        const settle = (err) => {
+          if (err && !res.headersSent) reject(err)
+          else { res.destroy(); resolve() }
+        }
+        const up = mod.request(opts, (urs) => {
+          const contentType = String(urs.headers['content-type'] || '')
+          if (contentType.includes('text/html')) {
+            const chunks = []
+            urs.on('data', (c) => chunks.push(c))
+            urs.on('end', () => {
+              let body = Buffer.concat(chunks).toString('utf-8')
+              /* 体改写(html):assets 三段 + hide-side + WRAP(v2) */
+              body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
+              body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
+              body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
+              body = body.replace('</head>', '<style>.side{display:none!important}.layout,.layout.collapsed{grid-template-columns:1fr!important}</style></head>')
+              body = body.replace('</head>', WRAP(spaPrefix) + '</head>')
+              res.writeHead?.(urs.statusCode, { 'content-type': contentType || 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+              res.end(Buffer.from(body, 'utf-8'))
+              resolve()
+            })
+            urs.on('error', (e) => settle(e))
+          } else if (/javascript|text\/css/i.test(contentType)) {
+            const chunks = []
+            urs.on('data', (c) => chunks.push(c))
+            urs.on('end', () => {
+              let body = Buffer.concat(chunks).toString('utf-8')
+              body = body.split('"/assets/').join(`"${spaPrefix}/app/assets/`)
+              body = body.split("'/assets/").join(`'${spaPrefix}/app/assets/`)
+              body = body.split('url(/assets/').join(`url(${spaPrefix}/app/assets/`)
+              res.writeHead?.(urs.statusCode, { 'content-type': contentType, 'cache-control': 'no-store' })
+              res.end(Buffer.from(body, 'utf-8'))
+              resolve()
+            })
+            urs.on('error', (e) => settle(e))
+          } else {
+            const out = { ...urs.headers }
+            delete out.connection
+            delete out['transfer-encoding']
+            res.writeHead?.(urs.statusCode, out)
+            urs.pipe(res)
+            urs.on('end', () => resolve())
+          }
+          urs.on('error', (e) => settle(e))
+        })
+        up.on('error', (e) => settle(e))
+        req.pipe(up)
+        req.on('error', () => up.destroy())
+      })
+    },
+  }
+}
+
 export async function apply(ctx, config = {}) {
   const spaPrefix = String(config.routePrefix ?? PREFIX_DEFAULT)
+  const proxyTo = String(config.proxyTo ?? process.env.HR_SERVICE_PROXY_TO ?? '').trim()
   const dataDir = String(config.dataDir ?? path.join(os.homedir(), '.dsh-hr-personal', 'data'))
   /* db.js 在模块加载时读 HRNEXT_DB 并执行迁移——必须在 import 前设置(动态 import 保证时序) */
   process.env.HRNEXT_DB = path.join(dataDir, 'hrnext.db')
@@ -31,10 +129,25 @@ export async function apply(ctx, config = {}) {
     spaPrefix,
   })
 
+  const proxy = proxyTo ? createProxy(proxyTo, spaPrefix) : null
+
   const handle = async (req, res) => {
     const url = req.url || '/'
     req.url = url.startsWith(spaPrefix) ? url.slice(spaPrefix.length) || '/' : url
     res.setHeader?.('cache-control', 'no-store')
+    if (proxy) {
+      /* 代理形态(0.2.12 B 方案):转发到 proxyTo(如本机 8120),数据连续 */
+      const target = req.url.startsWith('/app/') ? req.url.slice(4) : req.url
+      try {
+        await proxy.forward(target, req, res)
+        return
+      } catch (e) {
+        const message = `HR 服务未运行(${proxyTo}):${String((e && e.message) || e)}`
+        res.writeHead?.(502, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
+        res.end(`<html><body style="font-family:sans-serif;padding:32px"><h2>HR 服务未启动</h2><p>${message}</p></body></html>`)
+        return
+      }
+    }
     /* 体级后处理(2026-12-25):SPA 运行时以根绝对 "/assets/..." 注入资源(createElement('link')),
        在 Harness dsh-app:// 协议源下被前端静态规则截走 → 404 → 内容区空白。
        对 html 注入 DOM 归一垫片、对 js/css 改写字符串;SSE(text/event-stream)自动直通。 */
