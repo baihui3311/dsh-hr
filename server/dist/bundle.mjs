@@ -23637,13 +23637,17 @@ orgRouter.post("/units", wrap((req, res) => {
       const parentCode = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(parentHeadId)?.code ?? "";
       const isRootParent = parentCode === "JT";
       const autoSiblings = db.prepare(`SELECT h.code AS code FROM org_unit_head h JOIN org_unit u ON u.head_id = h.id WHERE u.parent_head_id = ? AND u.effective_to = ?`).all(parentHeadId, OPEN_END);
-      let autoMax = 0;
+      /* 最小空缺回填(用户口径):同父现行子码尾段整数集合,从 1 起取最小未占用 n——删除产生的空缺由下次创建回填,不允许空号 */
+      const usedTails = /* @__PURE__ */ new Set();
       for (const s of autoSiblings) {
         const tail = parseInt(String(s.code).split(".").pop(), 10);
-        if (Number.isFinite(tail) && tail > autoMax)
-          autoMax = tail;
+        if (Number.isFinite(tail) && tail > 0)
+          usedTails.add(tail);
       }
-      code = isRootParent ? String(autoMax + 1).padStart(2, "0") : `${parentCode}.${String(autoMax + 1).padStart(2, "0")}`;
+      let autoMin = 1;
+      while (usedTails.has(autoMin))
+        autoMin++;
+      code = isRootParent ? String(autoMin).padStart(2, "0") : `${parentCode}.${String(autoMin).padStart(2, "0")}`;
     } else {
       const existsRoot = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id IS NULL AND effective_to = ?`).get(OPEN_END);
       if (existsRoot)
@@ -23945,11 +23949,30 @@ function companyOf(longCode) {
   return self.name;
 }
 positionRouter.post("/positions", wrap((req, res) => {
-  const { orgUnitHeadId, code, name, headcount, parentHeadId, effectiveFrom } = req.body;
-  if (!code?.trim() || !name?.trim())
-    throw new BizError("VALIDATION_FAILED", "\u804C\u4F4D\u7F16\u7801\u4E0E\u540D\u79F0\u5FC5\u586B");
+  const { orgUnitHeadId, name, headcount, parentHeadId, effectiveFrom } = req.body;
+  let code = req.body.code;
+  if (!name?.trim())
+    throw new BizError("VALIDATION_FAILED", "\u804C\u4F4D\u540D\u79F0\u5FC5\u586B");
   if (!orgUnitHeadId)
     throw new BizError("VALIDATION_FAILED", "\u6240\u5C5E\u90E8\u95E8\u5FC5\u586B");
+  /* \u804C\u4F4D\u7F16\u7801\u81EA\u52A8\u751F\u6210(\u7528\u6237\u53E3\u5F84):code \u4E3A\u7A7A\u2192\u6240\u5C5E\u7EC4\u7EC7\u7801+'-'+\u4E24\u4F4D\u6D41\u6C34(\u540C\u7EC4\u7EC7\u73B0\u884C\u804C\u4F4D\u7801 '-' \u540E\u5C3E\u6BB5\u6700\u5C0F\u672A\u5360\u7528 n,\u5220\u9664\u7A7A\u7F3A\u56DE\u586B);\u7EC4\u7EC7\u7801\u542B '.' \u539F\u6837\u4FDD\u7559;\u975E\u7A7A\u6CBF\u7528\u624B\u5DE5\u7F16\u7801 */
+  if (!code || !code.trim()) {
+    const orgHead = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(orgUnitHeadId);
+    if (!orgHead?.code)
+      throw new BizError("CONFLICT", "\u6240\u5C5E\u7EC4\u7EC7\u4E0D\u5B58\u5728\u6216\u65E0\u7F16\u7801");
+    const peers = db.prepare(`SELECT code FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).all(orgUnitHeadId);
+    const usedTails = /* @__PURE__ */ new Set();
+    for (const p of peers) {
+      const tail = parseInt(String(p.code).split("-").pop(), 10);
+      if (Number.isFinite(tail) && tail > 0)
+        usedTails.add(tail);
+    }
+    let posMin = 1;
+    while (usedTails.has(posMin))
+      posMin++;
+    code = `${orgHead.code}-${String(posMin).padStart(2, "0")}`;
+  }
+  code = String(code).trim();
   if (db.prepare(`SELECT 1 FROM position_head WHERE code = ?`).get(code.trim()))
     throw new BizError("CONFLICT", `\u804C\u4F4D\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
   if (parentHeadId && !current2(parentHeadId))
