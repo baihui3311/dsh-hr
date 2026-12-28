@@ -23624,9 +23624,34 @@ function parentLongOf(longCode) {
   return idx > 0 ? longCode.slice(0, idx) : longCode;
 }
 orgRouter.post("/units", wrap((req, res) => {
-  const { parentHeadId, code, name, effectiveFrom, orgTypeId } = req.body;
-  if (!code?.trim() || !name?.trim())
-    throw new BizError("VALIDATION_FAILED", "\u7EC4\u7EC7\u7F16\u7801\u4E0E\u540D\u79F0\u5FC5\u586B");
+  const { parentHeadId, name, effectiveFrom, orgTypeId } = req.body;
+  let code = req.body.code;
+  if (!name?.trim())
+    throw new BizError("VALIDATION_FAILED", "\u7EC4\u7EC7\u540D\u79F0\u5FC5\u586B");
+  /* \u7EC4\u7EC7\u7F16\u7801\u81EA\u52A8\u751F\u6210(\u65B9\u6848 v3):code \u4E3A\u7A7A\u65F6\u6309\u89C4\u5219\u751F\u6210;\u975E\u7A7A\u6CBF\u7528\u624B\u5DE5\u7F16\u7801\u3002\u89C4\u5219:\u6839=JT(\u5168\u6811\u552F\u4E00,\u5DF2\u5B58\u5728\u6839\u5219\u62D2\u7EDD);\u5B50=\u7236\u7801+'.'+\u4E24\u4F4D\u6D41\u6C34(\u540C\u7236\u73B0\u6709\u5B50\u5C3E\u6BB5\u6700\u5927+1,\u6EE1 99 \u81EA\u7136\u6269\u4F4D);\u5220\u9664\u540E\u6D41\u6C34\u4E0D\u590D\u7528(max+1 \u5929\u7136\u6EE1\u8DB3) */
+  if (!code || !code.trim()) {
+    if (parentHeadId) {
+      const autoParent = current(parentHeadId);
+      if (!autoParent)
+        throw new BizError("CONFLICT", "\u4E0A\u7EA7\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+      const parentCode = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(parentHeadId)?.code ?? "";
+      const isRootParent = parentCode === "JT";
+      const autoSiblings = db.prepare(`SELECT h.code AS code FROM org_unit_head h JOIN org_unit u ON u.head_id = h.id WHERE u.parent_head_id = ? AND u.effective_to = ?`).all(parentHeadId, OPEN_END);
+      let autoMax = 0;
+      for (const s of autoSiblings) {
+        const tail = parseInt(String(s.code).split(".").pop(), 10);
+        if (Number.isFinite(tail) && tail > autoMax)
+          autoMax = tail;
+      }
+      code = isRootParent ? String(autoMax + 1).padStart(2, "0") : `${parentCode}.${String(autoMax + 1).padStart(2, "0")}`;
+    } else {
+      const existsRoot = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id IS NULL AND effective_to = ?`).get(OPEN_END);
+      if (existsRoot)
+        throw new BizError("CONFLICT", "\u5DF2\u5B58\u5728\u6839\u7EC4\u7EC7\uFF0C\u4E0D\u80FD\u91CD\u590D\u521B\u5EFA");
+      code = "JT";
+    }
+  }
+  code = String(code).trim();
   const dup = db.prepare(`SELECT 1 FROM org_unit_head WHERE code = ?`).get(code.trim());
   if (dup)
     throw new BizError("CONFLICT", `\u7EC4\u7EC7\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
