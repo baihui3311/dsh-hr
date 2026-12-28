@@ -4,7 +4,7 @@
   "private": false,
   "engines": {
     "node": ">=22.13.0",
-    "dsh": ">=0.3.0-rc.1"
+    "dsh": ">=0.3.0-rc.1 || >=0.4.0-0"
   },
   "description": "M10 AI HR 个人版：内嵌完整 HR 服务（API+前端+SQLite），装上即用零外部依赖；数据落 ~/.dsh-hr-personal，卸载插件不丢数据。",
   "keywords": [
