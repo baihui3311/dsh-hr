@@ -126,7 +126,8 @@ window.__ModuleLoader__.load({
          双栏并存冗余;面板仅保留 iframe 满宽,导航由 SPA 侧栏承担(用户指定)。 */
       return h('div', { className: 'm10hr-panel', style: st.root },
         h('style', null, SB_CSS),
-        h('iframe', { ref: frameRef, src: BASE + '/app/', style: st.frame, title: t('panel.title') }),
+        /* 打开面板默认加载工作台路由 /ai(确定性:不依赖 SPA 内部默认/记忆逻辑,点击 M10 AI HR 即出工作台) */
+        h('iframe', { ref: frameRef, src: BASE + '/app/ai', style: st.frame, title: t('panel.title') }),
       )
     }
 
