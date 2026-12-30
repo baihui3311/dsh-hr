@@ -25232,7 +25232,7 @@ function companyOf(longCode) {
     return self.name;
   const parts = longCode.split("/");
   for (let i = parts.length - 2; i >= 1; i--) {
-    const anc = db.prepare(`SELECT name FROM org_unit WHERE long_code = ? AND effective_to = ?`).get(parts.slice(0, i + 1).join("/"), OPEN_END);
+    const anc = db.prepare(`SELECT name, hierarchy_level FROM org_unit WHERE long_code = ? AND effective_to = ?`).get(parts.slice(0, i + 1).join("/"), OPEN_END);
     if (anc && anc.hierarchy_level <= 2)
       return anc.name;
   }
