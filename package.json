@@ -1,11 +1,11 @@
 {
   "name": "dsh-plugin-m10-hr-personal",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "license": "MIT",
   "private": false,
   "icon": "./icon.png",
   "engines": {
-    "node": ">=22.13.0",
+    "node": "^22.19.0 || >=24.0.0",
     "dsh": ">=0.2.1-rc.2"
   },
   "description": "M10 AI HR 个人版：内嵌完整 HR 服务（API+前端+SQLite），装上即用零外部依赖；数据落 ~/.dsh-hr-personal，卸载插件不丢数据。",

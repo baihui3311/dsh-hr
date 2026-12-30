@@ -5,10 +5,8 @@ DeepSeek Harness 插件:在宿主侧栏提供「M10 AI HR」入口,面板经 `/d
 ## 形态(v0.2.0 内嵌服务)
 
 - Host(`server/index.js`):向宿主 webServer 注册 `/dsh-hr` 前缀路由,剥前缀后分发给内嵌 express 应用(API + SPA 静态托管 + history 回退);数据目录缺省 `~/.dsh-hr-personal/data`(config.dataDir 可覆盖),卸载插件不丢数据。
-- 服务(`server/dist/bundle.mjs`):esbuild 单文件打包(express/路由/node:sqlite 全内含,`dependencies` 为空);首次启动自动执行 `server/src/migrations/001~022` 迁移并种子基础数据(职级 G1-G5/职等 L1-L9 等)。
+- 服务(`server/dist/bundle.mjs`):esbuild 单文件打包(express/路由/node:sqlite 全内含,`dependencies` 为空);首次启动自动执行 `server/src/migrations/001~024` 迁移并种子基础数据(职级 G1-G5/职等 L1-L9 等)。
 - 前端(`web-dist/`):预构建 SPA,文档请求经注入路由垫片在 `/dsh-hr` 前缀下正常工作。
-- Client(`client.js`):`sidebar.panellist` 侧栏入口 + `main` 面板 iframe;locale 经 `ctx.locale` 官方通道注册(内置中文文案兜底)。
-
 - Client(`client.js`):`sidebar.panellist` 侧栏入口 + `main` 面板 iframe;locale 经 `ctx.locale` 官方通道注册(内置中文文案兜底)。
 
 ## 安全口径(发布披露)
