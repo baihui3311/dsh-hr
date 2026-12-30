@@ -42,3 +42,7 @@ node <esbuild>/bin/esbuild bundle-entry.mjs --bundle --platform=node --format=es
   --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);"
 rm -rf node_modules package.json package-lock.json
 ```
+
+## 许可
+
+[MIT](./LICENSE)
