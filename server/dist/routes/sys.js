@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { db, ok, fail, uuid } from '../db.js';
+import { EXPORT_FIELD_DEFS, exportRosterRows, exportFieldValues } from '../roster.js';
+import { createHash } from 'node:crypto';
 export const sysRouter = Router();
 /* GET /api/sys/dictionaries?types=a,b,c — 基础数据字典 */
 sysRouter.get('/dictionaries', (req, res) => {
@@ -151,4 +153,101 @@ sysRouter.post('/fielddefs/:id/toggle', (req, res) => {
         return fail(res, 404, 'NOT_FOUND', '字段定义不存在');
     db.prepare(`UPDATE sys_fielddef SET is_active = ? WHERE id = ?`).run(row.is_active ? 0 : 1, id);
     ok(res, fdView(id));
+});
+/* ---------- P190 报表中心·导出申请(/api/sys/exports 系列,2026-12-30 死功能补齐) ----------
+   流程:申请(待审1)→批准(2)/驳回(3)→下载一次(生成 CSV+水印+SHA256 留痕,置已完成4)。
+   字段目录与前端 EXPORT_FIELDS 对齐;_sensitive 三项(Mobile/Email/BirthDate)命中即 containsSensitive。 */
+const EXPORT_REQUESTER = '个人版';
+const exportRowView = (r) => ({
+    id: r.id, requestNo: r.request_no, entityType: r.entity_type,
+    fieldList: r.field_list.split(',').map(k => EXPORT_FIELD_DEFS.find(d => d.key === k)?.label ?? k).join(','),
+    rowEstimate: r.row_estimate, containsSensitive: !!r.contains_sensitive, status: r.status,
+    reason: r.reason, approvedAt: r.approved_at, rejectReason: r.reject_reason,
+    fileHash: r.file_hash, completedAt: r.completed_at, createdAt: r.created_at,
+    requester: r.requester ?? EXPORT_REQUESTER, mine: true,
+});
+/* POST /api/sys/exports {entityType,fieldList,reason} — 提交导出申请(置待审) */
+sysRouter.post('/exports', (req, res) => {
+    const b = (req.body || {});
+    if ((b.entityType ?? '') !== 'emp.Employee')
+        return fail(res, 400, 'VALIDATION_FAILED', '暂仅支持 emp.Employee 导出');
+    const reason = String(b.reason ?? '').trim();
+    if (!reason)
+        return fail(res, 400, 'VALIDATION_FAILED', '事由不能为空');
+    const fields = Array.from(new Set(b.fieldList ?? []));
+    if (!fields.length)
+        return fail(res, 400, 'VALIDATION_FAILED', '至少选择一个导出字段');
+    const unknown = fields.filter(k => !EXPORT_FIELD_DEFS.some(d => d.key === k));
+    if (unknown.length)
+        return fail(res, 400, 'VALIDATION_FAILED', `未知字段:${unknown.join(',')}`);
+    const rows = exportRosterRows();
+    const containsSensitive = fields.some(k => EXPORT_FIELD_DEFS.find(d => d.key === k)?.sensitive) ? 1 : 0;
+    const now = new Date().toISOString();
+    const day = now.slice(0, 10).replace(/-/g, '');
+    const seq = db.prepare(`SELECT COUNT(*) AS c FROM sys_export_request WHERE created_at >= ?`).get(`${now.slice(0, 10)}T00:00:00`).c + 1;
+    const requestNo = `EX${day}${String(seq).padStart(4, '0')}`;
+    const id = uuid();
+    db.prepare(`INSERT INTO sys_export_request (id, request_no, entity_type, field_list, reason, status, contains_sensitive, row_estimate, requester, created_at, updated_at)
+              VALUES (?,?,?,?,?,1,?,?,?,?,?)`)
+        .run(id, requestNo, b.entityType, fields.join(','), reason, containsSensitive, rows.length, EXPORT_REQUESTER, now, now);
+    ok(res, { requestNo, rowEstimate: rows.length, containsSensitive: !!containsSensitive });
+});
+/* GET /api/sys/exports — 申请列表(倒序) */
+sysRouter.get('/exports', (_req, res) => {
+    const rows = db.prepare(`SELECT * FROM sys_export_request ORDER BY created_at DESC, request_no DESC`).all();
+    ok(res, rows.map(exportRowView));
+});
+/* POST /api/sys/exports/:id/approve — 批准(待审→已批准) */
+sysRouter.post('/exports/:id/approve', (req, res) => {
+    const id = String(req.params.id || '');
+    const r = db.prepare(`SELECT id, status FROM sys_export_request WHERE id = ?`).get(id);
+    if (!r)
+        return fail(res, 404, 'NOT_FOUND', '导出申请不存在');
+    if (r.status !== 1)
+        return fail(res, 409, 'CONFLICT', '仅待审申请可批准');
+    db.prepare(`UPDATE sys_export_request SET status = 2, approved_at = ?, decided_by = ?, updated_at = ? WHERE id = ?`)
+        .run(new Date().toISOString(), EXPORT_REQUESTER, new Date().toISOString(), id);
+    ok(res, { id, status: 2 });
+});
+/* POST /api/sys/exports/:id/reject {reason} — 驳回(待审→已驳回) */
+sysRouter.post('/exports/:id/reject', (req, res) => {
+    const id = String(req.params.id || '');
+    const reason = String((req.body || {}).reason ?? '').trim();
+    if (!reason)
+        return fail(res, 400, 'VALIDATION_FAILED', '驳回事由不能为空');
+    const r = db.prepare(`SELECT id, status FROM sys_export_request WHERE id = ?`).get(id);
+    if (!r)
+        return fail(res, 404, 'NOT_FOUND', '导出申请不存在');
+    if (r.status !== 1)
+        return fail(res, 409, 'CONFLICT', '仅待审申请可驳回');
+    db.prepare(`UPDATE sys_export_request SET status = 3, reject_reason = ?, decided_by = ?, updated_at = ? WHERE id = ?`)
+        .run(reason, EXPORT_REQUESTER, new Date().toISOString(), id);
+    ok(res, { id, status: 3 });
+});
+/* GET /api/sys/exports/:id/download — 下载(已批准→已完成,一次有效;CSV 含水印行,SHA256 落库) */
+sysRouter.get('/exports/:id/download', (req, res) => {
+    const id = String(req.params.id || '');
+    const r = db.prepare(`SELECT * FROM sys_export_request WHERE id = ?`).get(id);
+    if (!r)
+        return fail(res, 404, 'NOT_FOUND', '导出申请不存在');
+    if (r.status === 4)
+        return fail(res, 409, 'CONFLICT', '该申请已下载过(一次有效),如需再导请重新申请');
+    if (r.status !== 2)
+        return fail(res, 409, 'CONFLICT', '仅已批准的申请可下载');
+    const fields = r.field_list.split(',').map(k => EXPORT_FIELD_DEFS.find(d => d.key === k)).filter(Boolean);
+    const rows = exportRosterRows();
+    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const lines = [fields.map(f => q(f.label)).join(',')];
+    for (const row of rows)
+        lines.push(fields.map(f => q(exportFieldValues(f, row))).join(','));
+    const wm = `# 导出水印: 单号=${r.request_no} 申请人=${r.requester ?? EXPORT_REQUESTER} 时间=${new Date().toISOString()} 内容按申请字段生成,敏感字段见申请单`;
+    lines.push(wm);
+    const csv = '\ufeff' + lines.join('\r\n');
+    const sha = createHash('sha256').update(csv, 'utf8').digest('hex');
+    db.prepare(`UPDATE sys_export_request SET status = 4, file_hash = ?, completed_at = ?, updated_at = ? WHERE id = ?`)
+        .run(sha, new Date().toISOString(), new Date().toISOString(), id);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="export-${r.request_no}.csv"`);
+    res.setHeader('X-Export-Sha256', sha);
+    res.send(csv);
 });

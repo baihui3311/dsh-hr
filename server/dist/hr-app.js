@@ -2,7 +2,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fail } from './db.js';
+import { db, ok, fail } from './db.js';
 import { orgRouter } from './routes/org.js';
 import { positionRouter } from './routes/positions.js';
 import { sysRouter } from './routes/sys.js';
@@ -13,9 +13,13 @@ import { settingsRouter, stateRulesRouter } from './routes/settings.js';
 import { billsRouter } from './routes/bills.js';
 import { contractsRouter } from './routes/contracts.js';
 import { infosetsRouter } from './routes/infosets.js';
+import { infosetParseRouter } from './routes/infoset-parse.js';
+import { aiReportRouter } from './routes/ai-report.js';
 import { preentryRouter } from './routes/preentry.js';
 import { recRouter } from './routes/rec.js';
+import { recruitRouter } from './routes/recruit.js';
 import { aiRouter } from './routes/ai.js';
+import { integrationsRouter } from './routes/integrations.js';
 import { reportsRouter } from './routes/reports.js';
 import { attachRouter } from './routes/attachments.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +27,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export function createHrApp(opts = {}) {
     const app = express();
     app.use(express.json({ limit: '50mb', strict: false })); /* strict:false 允许顶层字面量(如封存接口的裸 boolean) */
+    app.use('/api/integrations/wx/callback', express.text({ type: ['text/xml', 'application/xml', 'text/plain'], limit: '64kb' })); /* 测试号回调 XML raw body(express.json 不处理 XML) */
     /* 单用户免登录:auth 系列返回固定本地用户,前端 session/守卫无痛 */
     app.get('/api/auth/me', (_req, res) => {
         res.json({ data: { id: 'local', userName: 'personal', displayName: '个人版', isAdmin: true, permissions: ['*'] } });
@@ -39,9 +44,13 @@ export function createHrApp(opts = {}) {
     app.use('/api/emp/bills', billsRouter);
     app.use('/api/emp/contracts', contractsRouter);
     app.use('/api/emp/infosets', infosetsRouter);
+    app.use('/api/ai/infoset', infosetParseRouter);
+    app.use('/api/ai/report', aiReportRouter);
     app.use('/api/emp', preentryRouter);
     app.use('/api/rec', recRouter);
+    app.use('/api/recruit', recruitRouter);
     app.use('/api/ai', aiRouter);
+    app.use('/api/integrations/wx', integrationsRouter);
     app.use('/api/report', reportsRouter);
     app.use('/api/emp/attachments', attachRouter);
     app.use('/api/emp', empRouter);
@@ -49,6 +58,44 @@ export function createHrApp(opts = {}) {
     app.use('/api/emp', blacklistRouter);
     app.use('/api/emp/bills', historyRouter);
     /* API 兜底信封(未匹配端点) */
+    /* GET /api/init/status — 初始化向导状态( historical 死端点补齐 2026-12-30):按库内真实数据判定各步骤完成度 */
+    app.get('/api/init/status', (_req, res) => {
+        const cnt = (sql) => db.prepare(sql).get().c;
+        const now = new Date().toISOString().slice(0, 10);
+        const orgN = cnt(`SELECT COUNT(*) AS c FROM org_unit_head`);
+        const posN = cnt(`SELECT COUNT(*) AS c FROM position_head WHERE is_deleted = 0`);
+        const empN = cnt(`SELECT COUNT(*) AS c FROM employee WHERE effective_from <= '${now}' AND effective_to > '${now}'`);
+        let gradeN = 0;
+        try {
+            gradeN = cnt(`SELECT COUNT(*) AS c FROM job_grade`);
+        }
+        catch {
+            gradeN = 0;
+        }
+        let wfN = 0;
+        try {
+            wfN = cnt(`SELECT COUNT(*) AS c FROM wf_role`);
+        }
+        catch {
+            wfN = 0;
+        }
+        const contractN = cnt(`SELECT COUNT(*) AS c FROM bill WHERE bill_type LIKE 'CONTRACT%'`);
+        const otherContractN = cnt(`SELECT COUNT(*) AS c FROM bill WHERE bill_type NOT LIKE 'CONTRACT%'`);
+        ok(res, {
+            freshInstall: orgN === 0 && empN === 0,
+            required: [
+                { kind: 'org', done: orgN > 0 },
+                { kind: 'position', done: posN > 0 },
+                { kind: 'employee', done: empN > 0 },
+            ],
+            optional: [
+                { kind: 'grade', done: gradeN > 0 },
+                { kind: 'workflow', done: wfN > 0 },
+                { kind: 'contract', done: contractN > 0 },
+                { kind: 'other-contract', done: otherContractN > 0 },
+            ],
+        });
+    });
     app.use('/api', (_req, res) => fail(res, 404, 'NOT_FOUND', '请求未命中任何端点（404）'));
     /* 前端静态托管:web-dist 存在时服务(standalone 与 DSH 共用);DSH 形态注入前缀脚本 */
     const webDist = opts.webDistDir ?? path.resolve(__dirname, '..', '..', 'web-dist');
@@ -74,6 +121,10 @@ history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&
         res.send(html);
     };
     if (hasWeb) {
+        /* DSH 形态:/app 与 /app/index.html 必须走 serveIndex(垫片+fetch前缀+hide-side 注入),否则静态直出裸 HTML 导致面板内双轨与跳转丢前缀 */
+        if (spaPrefix) {
+            app.get(['/app', '/app/index.html'], (_req, res) => { serveIndex(res); });
+        }
         app.use('/app', express.static(webDist));
         /* standalone 形态:index.html 以根路径 /assets/* 引用资源,需根路径 static 直接命中返回正确 MIME(否则落入 catch-all 回 index.html,ES module MIME 校验失败致页面空白);DSH 形态资源指向 ${spaPrefix}/app/assets 仍由上行 /app static 命中,行为不变 */
         app.use(express.static(webDist));

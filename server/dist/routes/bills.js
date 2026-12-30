@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db, uuid, ok, BizError, wrap, today, OPEN_END } from '../db.js';
+import { billsHistoryHandler } from './history.js';
 export const billsRouter = Router();
 const PREFIX = {
     Fluctuation: 'DD', Regular: 'ZZ', Resign: 'CZ', Retire: 'TX', Reinvite: 'ZP', ReinviteFire: 'ZPZ',
@@ -26,12 +27,12 @@ function nextBillNo(billType) {
     }
     return `${prefix}${scope}-${String(max + 1).padStart(4, '0')}`;
 }
-function insertLine(billId, seq, fieldRef, before, after, headId) {
+export function insertLine(billId, seq, fieldRef, before, after, headId) {
     db.prepare(`INSERT INTO bill_line (id, bill_id, seq, field_ref, before_text, after_text, employee_head_id, created_at)
               VALUES (?,?,?,?,?,?,?,?)`)
         .run(uuid(), billId, seq, fieldRef, before, after, headId, new Date().toISOString());
 }
-function journal(tableName, keyColumn, keyValue, billFid) {
+export function journal(tableName, keyColumn, keyValue, billFid) {
     const row = db.prepare(`SELECT * FROM ${tableName} WHERE ${keyColumn} = ?`).get(keyValue);
     db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, created_at)
               VALUES (?,?,?,?,?,?,?,?)`)
@@ -117,7 +118,7 @@ function memberTerminalCore(billId, headId, plan) {
     }
 }
 /* ============ 防重:同员工同类型进行中单据 ============ */
-function ensureNoOpenBill(headId, billType, plan, label) {
+export function ensureNoOpenBill(headId, billType, plan, label) {
     const dup = db.prepare(`SELECT bill_no FROM bill WHERE employee_head_id = ? AND bill_type = ? AND plan_effective_date = ? AND status IN (1,2,3,4)`)
         .get(headId, billType, plan);
     if (dup)
@@ -127,7 +128,7 @@ function ensureNoOpenBill(headId, billType, plan, label) {
     if (open)
         throw new BizError('CONFLICT', `该员工已有在途的${label}（单号 ${open.bill_no}）,请先处理后再发起新单`);
 }
-function createBill(billType, headId, plan, reason, extra = {}) {
+export function createBill(billType, headId, plan, reason, extra = {}) {
     const id = uuid();
     const billNo = nextBillNo(billType);
     const now = new Date().toISOString();
@@ -136,7 +137,7 @@ function createBill(billType, headId, plan, reason, extra = {}) {
         .run(id, billNo, billType, TITLE[billType] ?? billType, headId, plan, reason, 'local', now, extra.toPositionHeadId ?? null, extra.sourceContractId ?? null);
     return { id, billNo };
 }
-function requireEmp(headId) {
+export function requireEmp(headId) {
     if (!db.prepare(`SELECT 1 FROM employee_head WHERE id = ? AND is_deleted = 0`).get(headId))
         throw new BizError('CONFLICT', '员工不存在');
 }
@@ -166,11 +167,13 @@ billsRouter.post('/regular-multi', wrap((req, res) => {
     if (!b.entries?.length)
         throw new BizError('VALIDATION_FAILED', '请至少添加一名分录员工');
     const plan = b.planEffectiveDate;
-    const first = createBill('Regular', b.entries[0].employeeHeadId, plan, b.reason ?? null);
-    let seq = 0;
     for (const e of b.entries) {
         requireEmp(e.employeeHeadId);
         ensureNoOpenBill(e.employeeHeadId, 'Regular', plan, '转正单');
+    }
+    const first = createBill('Regular', b.entries[0].employeeHeadId, plan, b.reason ?? null);
+    let seq = 0;
+    for (const e of b.entries) {
         insertLine(first.id, ++seq, 'ExpectRegular', null, e.expectRegular ?? null, e.employeeHeadId);
         insertLine(first.id, ++seq, 'ActualRegular', null, e.actualRegular ?? plan, e.employeeHeadId);
     }
@@ -591,7 +594,7 @@ function getBill(id) {
         throw new BizError('CONFLICT', '单据不存在');
     return b;
 }
-function setStatus(id, status) {
+export function setStatus(id, status) {
     db.prepare(`UPDATE bill SET status = ?, updated_at = ? WHERE id = ?`).run(status, new Date().toISOString(), id);
 }
 const transit = (from, to) => wrap((req, res) => {
@@ -697,7 +700,7 @@ billsRouter.post('/hire-manual', wrap((req, res) => {
         service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
         formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
         remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
             .run(segId, headId, 1, name, str('enName'), b.gender === '男' ? 1 : b.gender === '女' ? 2 : null, str('birthDate'), idCard, str('idCardAddress'), str('idCardValidFrom'), str('idCardValidTo'), b.idCardLongTerm ? 1 : 0, str('idCardIssuer'), str('passportNo'), str('mobile'), str('email'), str('nativePlace'), str('residencePlace'), str('address'), str('householdTypeId'), str('ethnicityId'), str('politicalStatusId'), str('maritalStatusId'), str('nationalityId'), str('highestEducationId'), str('highestDegreeId'), str('healthId'), str('foreignLang'), str('bloodType'), b.height ? Number(b.height) : null, 1, 1, str('relationCode') || '001', plan, str('workStartDate') || plan, b.probationMonths ? Number(b.probationMonths) : null, str('formalTitle'), str('workKindType'), str('workKindCategory'), str('hireSourceId'), str('workPlace'), str('computerSkill'), str('recruiter'), str('remark'), str('emergencyContact'), str('emergencyContactPhone'), str('employeeType'), plan, OPEN_END, now);
         db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
         const positionId = str('positionId');
@@ -713,9 +716,85 @@ billsRouter.post('/hire-manual', wrap((req, res) => {
         const billNo = nextBillNo('Hire');
         db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
                 VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`)
-            .run(billId, billNo, 'Hire', '入职', headId, plan, str('reason') ?? null, now, positionId ?? null, now);
+            .run(billId, billNo, 'Hire', '入职', headId, plan, str('reason') ?? null, '管理员', now, positionId ?? null, now);
         if (positionId)
             db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
+        db.exec('COMMIT');
+        ok(res, { id: billId, billNo, billType: 'Hire', status: 4, planEffectiveDate: plan, employeeHeadId: headId });
+    }
+    catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+    }
+}));
+/* POST /hire — 池人员入职建单并生效(数据源=pre_entry_person 列+extra_json;镜像 hire-manual 建档结构) */
+billsRouter.post('/hire', wrap((req, res) => {
+    const b = req.body;
+    const poolFid = String(b.poolFid || '');
+    const pool = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(poolFid);
+    if (!pool)
+        throw new BizError('CONFLICT', '预入职池人员不存在');
+    if (pool.entered)
+        throw new BizError('CONFLICT', '该池人员已完成入职');
+    if (b.rehireHeadId)
+        throw new BizError('VALIDATION_FAILED', '再入职请先在池人员上完成延用编码选择(该流程暂未开放服务端)');
+    const positionId = String(b.toPositionHeadId || '');
+    const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
+    if (!pos)
+        throw new BizError('VALIDATION_FAILED', '入职职位不存在');
+    const plan = String(b.planEffectiveDate || today());
+    const stateCode = String(b.relationStateCode || '001');
+    const str = (k) => { const v = b[k]; return typeof v === 'string' && v.trim() ? v.trim() : null; };
+    let extra = {};
+    try {
+        extra = pool.extra_json ? JSON.parse(pool.extra_json) : {};
+    }
+    catch {
+        extra = {};
+    }
+    db.exec('BEGIN');
+    try {
+        let empCode = (typeof b.employeeCode === 'string' && b.employeeCode.trim()) ? b.employeeCode.trim() : null;
+        if (!empCode) {
+            const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+            let max = 0;
+            for (const { code: c } of rows) {
+                const n = parseInt(c, 10);
+                if (!Number.isNaN(n) && n > max)
+                    max = n;
+            }
+            empCode = String(max + 1).padStart(8, '0');
+        }
+        if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(empCode))
+            throw new BizError('CONFLICT', `员工编码 ${empCode} 已存在`);
+        if (pool.id_card_no && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(pool.id_card_no, OPEN_END))
+            throw new BizError('CONFLICT', '证件号已存在在职员工');
+        const g = (k) => (extra[k] == null || extra[k] === '') ? null : String(extra[k]);
+        const longTerm = (pool.id_card_long_term ?? g('idCardLongTerm')) === '是' ? 1 : 0;
+        const headId = uuid();
+        const segId = uuid();
+        const now = new Date().toISOString();
+        db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, empCode, segId, now);
+        db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
+        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
+        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
+        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
+        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
+        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
+        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+            .run(segId, headId, 1, pool.name ?? null, pool.en_name ?? null, pool.gender != null ? Number(pool.gender) : null, pool.birth_date ?? null, pool.id_card_no ?? null, pool.id_card_address ?? null, pool.id_card_begin ?? null, pool.id_card_end ?? null, longTerm, pool.id_card_org ?? null, pool.passport_no ?? null, pool.mobile ?? null, pool.email ?? null, pool.native_place ?? null, pool.homeplace ?? null, g('livingAddress'), pool.household_type ?? null, pool.folk_eas_id ?? null, pool.political_eas_id ?? null, pool.wed_eas_id ?? null, pool.nationality_eas_id ?? null, null, pool.degree_eas_id ?? null, pool.health_eas_id ?? null, g('foreignLang'), pool.blood_type != null ? Number(pool.blood_type) : null, pool.height != null ? Number(pool.height) : null, 1, 1, stateCode, plan, pool.work_start_date ?? plan, pool.probation_months != null ? Number(pool.probation_months) : null, g('title'), g('workType'), g('workCategory'), null, pool.work_place ?? null, g('computerLevel'), pool.recruiter ?? null, g('remark'), pool.emergency_contact ?? null, pool.emergency_phone ?? null, null, plan, OPEN_END, now);
+        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
+        db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                VALUES (?,?,?,?,1,1,?,?,?,?)`)
+            .run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
+        const billId = uuid();
+        const billNo = nextBillNo('Hire');
+        db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
+                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`)
+            .run(billId, billNo, 'Hire', '入职', headId, plan, str('reason') ?? null, now, pos.id, now);
+        db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
+        db.prepare(`UPDATE pre_entry_person SET entered = 1, updated_at = ? WHERE fid = ?`).run(now, poolFid);
         db.exec('COMMIT');
         ok(res, { id: billId, billNo, billType: 'Hire', status: 4, planEffectiveDate: plan, employeeHeadId: headId });
     }
@@ -786,25 +865,7 @@ function posShape(headId) {
     return { headId: r.id, code: r.code, name: r.name, orgName: org?.name ?? null };
 }
 /* ============ 详情 ============ */
-billsRouter.get('/:id', wrap((req, res) => {
-    const r = getBill(String(req.params.id));
-    const emp = r.employee_head_id ? db.prepare(`SELECT h.id, h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : undefined;
-    const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(String(r.id)).map(l => {
-        const eh = l.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, l.employee_head_id) : undefined;
-        return { id: l.id, fieldRef: l.field_ref, before: l.before_text, after: l.after_text, employeeHeadId: l.employee_head_id, entryEmpCode: eh?.code ?? null, entryEmpName: eh?.name ?? null };
-    });
-    ok(res, {
-        id: r.id, billNo: r.bill_no, billType: r.bill_type, title: r.title, status: r.status,
-        reason: r.reason, remark: r.remark,
-        employee: emp ? { headId: emp.id, code: emp.code, name: emp.name } : { headId: '', code: null, name: null },
-        applicantName: '个人版', createdAt: r.created_at, effectedAt: r.effected_at,
-        planEffectiveDate: r.plan_effective_date,
-        sourceRef: r.source_ref, sourceContractId: r.source_contract_id,
-        toPosition: r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null,
-        fromPosition: r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null,
-        lines,
-    });
-}));
+billsRouter.get('/history', billsHistoryHandler);
 /* ============ 流转端点 ============ */
 billsRouter.post('/:id/submit', transit([1], 2));
 billsRouter.post('/:id/approve', transit([2], 3));
@@ -872,20 +933,6 @@ billsRouter.get('/:id', wrap((req, res) => {
     });
 }));
 /* ============ 入职端点(手动建档,预入职池 M4 接入) ============ */
-billsRouter.get('/hire-next-code', wrap((req, res) => {
-    const count = Math.max(1, Math.min(50, parseInt(req.query.count || '1', 10) || 1));
-    const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-    let max = 0;
-    for (const { code } of rows) {
-        const n = parseInt(code, 10);
-        if (!Number.isNaN(n) && n > max)
-            max = n;
-    }
-    const codes = [];
-    for (let i = 1; i <= count; i++)
-        codes.push(String(max + i).padStart(8, '0'));
-    ok(res, { codes });
-}));
 billsRouter.post('/hire-manual', wrap((req, res) => {
     const b = req.body;
     const name = String(b.name || '').trim();
@@ -938,7 +985,7 @@ billsRouter.post('/hire-manual', wrap((req, res) => {
         const billNo = nextBillNo('Hire');
         db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
                 VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`)
-            .run(billId, billNo, 'Hire', '入职', headId, plan, str('reason') ?? null, now, positionId ?? null, now);
+            .run(billId, billNo, 'Hire', '入职', headId, plan, str('reason') ?? null, '管理员', now, positionId ?? null, now);
         if (positionId)
             db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
         db.exec('COMMIT');

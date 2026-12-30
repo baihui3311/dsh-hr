@@ -24,7 +24,7 @@ export function saveUpload(req, res, bizType, bizId) {
             const body = Buffer.concat(chunks);
             if (!bizId)
                 throw new BizError('VALIDATION_FAILED', 'bizId/rowId 必填');
-            if (!['contract', 'infoset'].includes(bizType))
+            if (!['contract', 'infoset', 'pool'].includes(bizType))
                 throw new BizError('VALIDATION_FAILED', '未知附件类型');
             /* 找第一个文件 part:headers 含 filename= */
             const parts = [];

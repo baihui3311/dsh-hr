@@ -63,13 +63,55 @@ function companyOf(longCode) {
     }
     return self.name;
 }
+/* 职位编码自动生成公共实现(自 dsh-hr bundle.mjs 移植;POST /positions 与 GET /positions/next-code 共用,防逻辑漂移):
+   code 为空→所属组织码+'-'+两位流水(同组织现行职位码 '-' 后尾段最小未占用——空缺回填,删除产生的空缺由下次
+   创建回填);组织码含 '.' 原样保留(如 01.01-02);组织不存在或无码 409。纯计算不写库。 */
+function nextPositionCode(orgUnitHeadId) {
+    const orgHead = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(orgUnitHeadId);
+    if (!orgHead?.code)
+        throw new BizError('CONFLICT', '所属组织不存在或无编码');
+    const peers = db.prepare(`SELECT code FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).all(orgUnitHeadId);
+    const usedTails = new Set();
+    for (const p of peers) {
+        const tail = parseInt(String(p.code ?? '').split('-').pop() ?? '', 10);
+        if (Number.isFinite(tail) && tail > 0)
+            usedTails.add(tail);
+    }
+    let posMin = 1;
+    while (usedTails.has(posMin))
+        posMin++;
+    return `${orgHead.code}-${String(posMin).padStart(2, '0')}`;
+}
+/* GET /api/org/positions/next-code?orgUnitHeadId=<id> — 职位编码预览(只读,不写库不占用流水;创建时才真正占用)。
+   组织缺失/无码/参数缺失 → code:null+message,前端灰字呈现。 */
+positionRouter.get('/positions/next-code', wrap((req, res) => {
+    const orgUnitHeadId = req.query.orgUnitHeadId || '';
+    if (!orgUnitHeadId) {
+        ok(res, { code: null, message: '请先选择所属组织' });
+        return;
+    }
+    try {
+        ok(res, { code: nextPositionCode(orgUnitHeadId) });
+    }
+    catch (e) {
+        if (e instanceof BizError) {
+            ok(res, { code: null, message: e.message });
+            return;
+        }
+        throw e;
+    }
+}));
 /* POST /api/org/positions {orgUnitHeadId, code, name, headcount?, parentHeadId?, effectiveFrom?} */
 positionRouter.post('/positions', wrap((req, res) => {
-    const { orgUnitHeadId, code, name, headcount, parentHeadId, effectiveFrom } = req.body;
-    if (!code?.trim() || !name?.trim())
-        throw new BizError('VALIDATION_FAILED', '职位编码与名称必填');
+    const { orgUnitHeadId, name, headcount, parentHeadId, effectiveFrom } = req.body;
+    let code = req.body.code ?? '';
+    if (!name?.trim())
+        throw new BizError('VALIDATION_FAILED', '职位名称必填');
     if (!orgUnitHeadId)
         throw new BizError('VALIDATION_FAILED', '所属部门必填');
+    if (!code?.trim())
+        code = nextPositionCode(orgUnitHeadId);
+    code = String(code).trim();
     if (db.prepare(`SELECT 1 FROM position_head WHERE code = ?`).get(code.trim()))
         throw new BizError('CONFLICT', `职位编码 ${code} 已存在`);
     if (parentHeadId && !current(parentHeadId))

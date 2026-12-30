@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import { db, uuid, ok, BizError, wrap, today } from '../db.js';
+import { chatOnce } from '../ai/chat-service.js';
+import { monthlyReport } from '../ai/report-service.js';
+import { resolveEmployee, prepareBill, submitBill } from '../ai/bill-service.js';
 export const aiRouter = Router();
-const getSetting = () => (db.prepare(`SELECT * FROM ai_setting WHERE id = 1`).get() ?? { enabled: 0 });
-const modelReady = () => {
+export const getSetting = () => (db.prepare(`SELECT * FROM ai_setting WHERE id = 1`).get() ?? { enabled: 0 });
+export const modelReady = () => {
     const s = getSetting();
     return !!(s.enabled && s.api_key && s.base_url && s.model);
 };
@@ -72,72 +75,8 @@ aiRouter.delete('/sessions/:id', wrap((req, res) => {
 /* POST /chat — OpenAI 兼容代理 + 记忆/知识挂载 */
 aiRouter.post('/chat', wrap(async (req, res) => {
     const b = req.body;
-    const content = (b.content || '').trim();
-    if (!content) {
-        ok(res, { sessionId: b.sessionId ?? null, reply: '', skillHit: null, citations: [] });
-        return;
-    }
-    let sessionId = b.sessionId ?? null;
-    const now = new Date().toISOString();
-    db.exec('BEGIN');
-    try {
-        if (!sessionId) {
-            sessionId = uuid();
-            db.prepare(`INSERT INTO ai_session (id, title, created_at, updated_at) VALUES (?,?,?,?)`)
-                .run(sessionId, content.slice(0, 20), now, now);
-        }
-        db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`)
-            .run(uuid(), sessionId, 'user', content, now);
-        db.prepare(`UPDATE ai_session SET updated_at = ? WHERE id = ?`).run(now, sessionId);
-        db.exec('COMMIT');
-    }
-    catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-    }
-    let reply;
-    if (!modelReady()) {
-        reply = '尚未配置大模型 Key。请点击右上角「模型配置」填写 BaseURL / API Key / 模型名(OpenAI 兼容协议);菜单直达与今日建议不依赖大模型,可正常使用。';
-    }
-    else {
-        const s = getSetting();
-        const ctx = [];
-        if (b.mountMemory !== false) {
-            const mems = db.prepare(`SELECT content FROM ai_memory WHERE is_enabled = 1 ORDER BY created_at DESC LIMIT 10`).all();
-            if (mems.length)
-                ctx.push({ role: 'system', content: '用户长期记忆:\n' + mems.map(m => `- ${m.content}`).join('\n') });
-        }
-        if (b.mountKnowledge !== false) {
-            const kw = content.slice(0, 20);
-            const docs = db.prepare(`SELECT name, content FROM ai_knowledge_doc WHERE is_enabled = 1 AND content LIKE ? LIMIT 3`).all(`%${kw}%`);
-            for (const d of docs) {
-                const i = d.content.indexOf(kw);
-                ctx.push({ role: 'system', content: `知识库[${d.name}]片段:${d.content.slice(Math.max(0, i - 200), i + 400)}` });
-            }
-        }
-        const history = db.prepare(`SELECT role, content FROM ai_message WHERE session_id = ? ORDER BY created_at DESC LIMIT 10`).all(sessionId).reverse();
-        ctx.push(...history);
-        try {
-            const r = await fetch(`${String(s.base_url).replace(/\/$/, '')}/chat/completions`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s.api_key}` },
-                body: JSON.stringify({ model: s.model, temperature: s.temperature ?? 0.3, messages: ctx }),
-            });
-            if (!r.ok) {
-                reply = `大模型调用失败(HTTP ${r.status}),请检查模型配置。`;
-            }
-            else {
-                const j = await r.json();
-                reply = j.choices?.[0]?.message?.content ?? '(空回复)';
-            }
-        }
-        catch (e) {
-            reply = `大模型连接失败: ${e.message}`;
-        }
-    }
-    db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`)
-        .run(uuid(), sessionId, 'assistant', reply, new Date().toISOString());
-    ok(res, { sessionId, reply, skillHit: null, citations: [] });
+    const r = await chatOnce(b);
+    ok(res, r);
 }));
 /* 记忆 CRUD */
 aiRouter.get('/memories', wrap((_req, res) => {
@@ -211,23 +150,7 @@ aiRouter.post('/knowledge/search', wrap((req, res) => {
 aiRouter.get('/report/monthly', wrap((req, res) => {
     const y = parseInt(req.query.year || String(new Date().getFullYear()), 10);
     const m = parseInt(req.query.month || String(new Date().getMonth() + 1), 10);
-    const monthStart = `${y}-${String(m).padStart(2, '0')}-01`;
-    const nm = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`;
-    const onDuty = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from <= ? AND effective_to > ? AND relation_code NOT IN ('008','009','010','011','012','013')`).get(nm, nm).n;
-    const hires = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
-    const leaves = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE relation_code IN ('009','010','011','012','013') AND effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
-    const contracts = db.prepare(`SELECT COUNT(*) AS n FROM contract WHERE sign_date >= ? AND sign_date < ?`).get(monthStart, nm).n;
-    const dist = db.prepare(`SELECT rs.name AS state, COUNT(*) AS count FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code WHERE e.effective_from <= ? AND e.effective_to > ? GROUP BY rs.name ORDER BY count DESC`).all(nm, nm);
-    ok(res, {
-        rows: [
-            { metric: `期末在职(${y}-${String(m).padStart(2, '0')})`, value: String(onDuty) },
-            { metric: '本月入职', value: String(hires) },
-            { metric: '本月离职(含退休)', value: String(leaves) },
-            { metric: '本月新签合同', value: String(contracts) },
-        ],
-        dist: dist.map(d => ({ state: d.state ?? '未知', count: d.count })),
-        year: y, month: m,
-    });
+    ok(res, monthlyReport(y, m));
 }));
 /* ============ 简历解析(OpenAI 兼容主路径+启发式降级)与转池 ============ */
 function heuristicParse(text) {
@@ -342,4 +265,17 @@ aiRouter.post('/resume/topool', wrap((req, res) => {
               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`)
         .run(fid, number, name, gender, fields['手机号'] ?? null, fields['邮箱'] ?? null, fields['身份证号'] ?? null, degree, folk, political, wed, fields['到岗时间'] ?? today(), new Date().toISOString(), new Date().toISOString());
     ok(res, { fid, number });
+}));
+/* ============ F4 缺口补齐:办单三端点(实现抽 ai/bill-service.ts 单一事实源;前端 AiWorkbench 与 wxbridge/exec 共用,防逻辑漂移) ============ */
+aiRouter.post('/bill/resolve-employee', wrap((req, res) => {
+    const kw = String(req.body.keyword ?? '');
+    ok(res, resolveEmployee(kw));
+}));
+aiRouter.post('/bill/prepare', wrap((req, res) => {
+    const b = req.body;
+    ok(res, prepareBill(String(b.kind ?? ''), String(b.employeeHeadId ?? '')));
+}));
+aiRouter.post('/bill/submit', wrap(async (req, res) => {
+    const b = req.body;
+    ok(res, await submitBill(String(b.kind ?? ''), String(b.employeeHeadId ?? ''), b.fields ?? {}, (b.mode ?? 'draft')));
 }));

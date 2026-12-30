@@ -1,5 +1,8 @@
 import { Router } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
 import { db, uuid, ok, BizError, wrap } from '../db.js';
+import { ATT_DIR, saveUpload } from './attachments.js';
 export const preentryRouter = Router();
 /* PreEntryPerson FE 字段 → 池列 */
 const FIELDMAP = {
@@ -109,6 +112,105 @@ preentryRouter.put('/preentry/:fid', wrap((req, res) => {
 /* DELETE */
 preentryRouter.delete('/preentry/:fid', wrap((req, res) => {
     db.prepare(`DELETE FROM pre_entry_person WHERE fid = ?`).run(req.params.fid);
+    ok(res, { fid: req.params.fid, deleted: true });
+}));
+/* GET /api/emp/preentry/:fid/subs — 池子表明细(家庭1/教育2/工作3, 与候选人侧共用 pre_entry_sub) */
+preentryRouter.get('/preentry/:fid/subs', wrap((req, res) => {
+    if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+        throw new BizError('CONFLICT', '池人员不存在');
+    const rows = db.prepare(`SELECT kind, order_no, data FROM pre_entry_sub WHERE fid = ? ORDER BY kind, order_no`).all(req.params.fid);
+    ok(res, rows.map(r => ({ kind: r.kind, order: r.order_no, data: r.data })));
+}));
+/* PUT /api/emp/preentry/:fid/subs — 整体替换 */
+preentryRouter.put('/preentry/:fid/subs', wrap((req, res) => {
+    if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+        throw new BizError('CONFLICT', '池人员不存在');
+    const rows = Array.isArray(req.body) ? req.body : [];
+    const now = new Date().toISOString();
+    db.prepare(`DELETE FROM pre_entry_sub WHERE fid = ?`).run(req.params.fid);
+    let saved = 0;
+    rows.forEach((r, i) => {
+        const kind = Number(r.kind);
+        if (!Number.isInteger(kind) || kind < 1 || kind > 9)
+            return;
+        const data = typeof r.data === 'string' ? r.data : JSON.stringify(r.data ?? {});
+        db.prepare(`INSERT INTO pre_entry_sub (id, fid, kind, order_no, data, created_at) VALUES (?,?,?,?,?,?)`)
+            .run(uuid(), req.params.fid, kind, i, data, now);
+        saved++;
+    });
+    ok(res, { fid: req.params.fid, saved });
+}));
+/* GET /api/emp/preentry/:fid/salary — P213 定薪明细 */
+const SALARY_MAP = { base: 'salary_base', age: 'salary_age', skill: 'salary_skill', perf: 'salary_perf', monthly: 'salary_monthly', subsidy: 'salary_subsidy', total: 'salary_total' };
+preentryRouter.get('/preentry/:fid/salary', wrap((req, res) => {
+    const r = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(req.params.fid);
+    if (!r)
+        throw new BizError('CONFLICT', '池人员不存在');
+    const out = {};
+    for (const [api, col] of Object.entries(SALARY_MAP))
+        out[api] = r[col] == null ? null : Number(r[col]);
+    ok(res, out);
+}));
+/* PUT /api/emp/preentry/:fid/salary */
+preentryRouter.put('/preentry/:fid/salary', wrap((req, res) => {
+    if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+        throw new BizError('CONFLICT', '池人员不存在');
+    const b = req.body;
+    const sets = [];
+    const args = [];
+    for (const [api, col] of Object.entries(SALARY_MAP)) {
+        if (!(api in b))
+            continue;
+        const v = b[api];
+        const n = v == null || v === '' ? null : Number(v);
+        if (n != null && Number.isNaN(n))
+            throw new BizError('VALIDATION_FAILED', '定薪明细须为数字');
+        sets.push(`${col} = ?`);
+        args.push(n);
+    }
+    if (sets.length) {
+        db.prepare(`UPDATE pre_entry_person SET ${sets.join(', ')}, updated_at = ? WHERE fid = ?`).run(...args, new Date().toISOString(), req.params.fid);
+    }
+    ok(res, { fid: req.params.fid, saved: true });
+}));
+/* GET /api/emp/preentry/:fid/attachments — 池附件列表(手工上传 pool + 候选人签字确认书 pool-sign) */
+preentryRouter.get('/preentry/:fid/attachments', wrap((req, res) => {
+    if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+        throw new BizError('CONFLICT', '池人员不存在');
+    const rows = db.prepare(`SELECT * FROM attachment WHERE biz_id = ? AND biz_type IN ('pool','pool-sign') ORDER BY created_at`).all(req.params.fid);
+    ok(res, rows.map(r => ({ id: r.id, fileName: r.file_name, contentType: r.content_type, sizeBytes: r.size_bytes, createdAt: r.created_at })));
+}));
+/* POST /api/emp/preentry/:fid/attachments — multipart 上传(类型 pool) */
+preentryRouter.post('/preentry/:fid/attachments', wrap((req, res) => {
+    if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+        throw new BizError('CONFLICT', '池人员不存在');
+    saveUpload(req, res, 'pool', req.params.fid);
+}));
+/* GET /api/emp/preentry/:fid/attachments/:attId/content — 下载 */
+preentryRouter.get('/preentry/:fid/attachments/:attId/content', wrap((req, res) => {
+    const r = db.prepare(`SELECT * FROM attachment WHERE id = ? AND biz_id = ? AND biz_type IN ('pool','pool-sign')`).get(req.params.attId, req.params.fid);
+    if (!r) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: '附件不存在' } });
+        return;
+    }
+    const file = path.join(ATT_DIR, String(r.stored_name));
+    if (!fs.existsSync(file)) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: '附件文件缺失' } });
+        return;
+    }
+    res.setHeader('Content-Type', String(r.content_type || 'application/octet-stream'));
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(String(r.file_name))}`);
+    fs.createReadStream(file).pipe(res);
+}));
+/* DELETE /api/emp/preentry/:fid/attachments/:attId */
+preentryRouter.delete('/preentry/:fid/attachments/:attId', wrap((req, res) => {
+    const r = db.prepare(`SELECT stored_name FROM attachment WHERE id = ? AND biz_id = ? AND biz_type IN ('pool','pool-sign')`).get(req.params.attId, req.params.fid);
+    if (r) {
+        db.prepare(`DELETE FROM attachment WHERE id = ?`).run(req.params.attId);
+        const file = path.join(ATT_DIR, String(r.stored_name));
+        if (fs.existsSync(file))
+            fs.unlinkSync(file);
+    }
     ok(res, { fid: req.params.fid, deleted: true });
 }));
 /* GET /api/emp/bills/rehire-check?poolFid= — 再入职检测(个人版:查同证件号离职员工) */

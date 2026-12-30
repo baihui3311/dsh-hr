@@ -104,6 +104,16 @@ recRouter.put('/screen/:id', wrap((req, res) => {
     }
     ok(res, { id: req.params.id, updatedAt: new Date().toISOString() });
 }));
+/* PUT /:id/tags — 标签写入(解析评级/人工) */
+recRouter.put('/screen/:id/tags', wrap((req, res) => {
+    const r = db.prepare(`SELECT id FROM rec_resume WHERE id = ?`).get(req.params.id);
+    if (!r)
+        throw new BizError('CONFLICT', '简历不存在');
+    const b = req.body;
+    const tags = Array.isArray(b.tags) ? b.tags.filter(Boolean).map(String).join(',') : String(b.tags ?? '').trim();
+    db.prepare(`UPDATE rec_resume SET tags = ?, updated_at = ? WHERE id = ?`).run(tags || null, new Date().toISOString(), req.params.id);
+    ok(res, { id: req.params.id, tags: tags || null });
+}));
 /* POST /:id/pass — 筛选通过(可转预入职) */
 recRouter.post('/screen/:id/pass', wrap((req, res) => {
     const r = db.prepare(`SELECT * FROM rec_resume WHERE id = ?`).get(req.params.id);

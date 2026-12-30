@@ -162,9 +162,10 @@ infosetsRouter.post('/:kind', wrap((req, res) => {
     const cols = pairs.map(([, col]) => col);
     const args = pairs.map(([api]) => val(api));
     const ph = cols.map(() => '?').join(', ');
+    const rowId = uuid();
     db.prepare(`INSERT INTO ${cfg.table} (id, employee_head_id, ${cols.join(', ')}, created_at) VALUES (?, ?, ${ph}, ?)`)
-        .run(uuid(), headId, ...args, new Date().toISOString());
-    ok(res, { message: '已保存' });
+        .run(rowId, headId, ...args, new Date().toISOString());
+    ok(res, { id: rowId, message: '已保存' });
 }));
 /* PUT 修改 */
 infosetsRouter.put('/:kind/:id', wrap((req, res) => {

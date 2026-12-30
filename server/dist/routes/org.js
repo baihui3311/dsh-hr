@@ -28,6 +28,24 @@ orgRouter.get('/units', wrap((req, res) => {
     }
     const headType = new Map(db.prepare(`SELECT h.id AS id, t.name AS name FROM org_unit_head h LEFT JOIN org_type t ON t.id = h.org_type_id`).all().map(r => [r.id, r.name]));
     const parentInfo = new Map(db.prepare(`SELECT head_id, name, long_code FROM org_unit WHERE ${inWindow}`).all().map(r => [r.head_id, r]));
+    /* 在任人数:现行主任职成员按组织直属计数,父组织累计下级(设计稿树徽标「N 人」口径) */
+    const allHeads = db.prepare(`SELECT head_id, parent_head_id, long_code FROM org_unit WHERE ${inWindow}`).all();
+    const memberCount = new Map(db.prepare(`SELECT oh.id AS oid, COUNT(*) AS n
+      FROM position_member pm JOIN position_head ph ON ph.id = pm.position_head_id
+      JOIN org_unit_head oh ON oh.id = ph.org_unit_head_id
+      WHERE pm.end_date > ? GROUP BY oh.id`).all(date).map(r => [r.oid, r.n]));
+    const cumByHead = new Map();
+    const cumOf = (headId) => {
+        if (cumByHead.has(headId))
+            return cumByHead.get(headId);
+        const own = memberCount.get(headId) ?? 0;
+        let sum = own;
+        for (const ch of allHeads)
+            if (ch.parent_head_id === headId && ch.head_id !== headId)
+                sum += cumOf(ch.head_id);
+        cumByHead.set(headId, sum);
+        return sum;
+    };
     const data = rows.map(r => {
         const p = r.parent_head_id ? parentInfo.get(r.parent_head_id) : undefined;
         const tn = headType.get(r.head_id);
@@ -42,7 +60,7 @@ orgRouter.get('/units', wrap((req, res) => {
             parentCode: p?.long_code ? parentCodeOf(p.long_code) : null,
             parentName: p?.name ?? null,
             principalName: null, sealedOff: !!(headRow?.sealed),
-            headcount: 0,
+            headcount: cumOf(r.head_id),
         };
     });
     ok(res, data, { asOf: date, count: data.length });
@@ -55,11 +73,58 @@ function parentLongOf(longCode) {
     const idx = longCode.lastIndexOf('/');
     return idx > 0 ? longCode.slice(0, idx) : longCode;
 }
+/* 组织编码自动生成公共实现(方案 v3,自 dsh-hr bundle.mjs 移植;POST /units 与 GET /next-code 共用,防逻辑漂移):
+   code 为空时按规则生成;非空沿用手工编码。规则:根=JT(全树唯一,已存在根则拒绝);子=父码+'.'+两位流水
+   (同父现行子码尾段最小未占用——最小空缺回填,删除产生的空缺由下次创建回填,不允许空号;满 99 自然扩位);
+   父=JT 时子码为纯流水(01、02…)。纯计算不写库。 */
+function nextOrgCode(parentHeadId) {
+    if (parentHeadId) {
+        const autoParent = current(parentHeadId);
+        if (!autoParent)
+            throw new BizError('CONFLICT', '上级组织不存在');
+        const parentCode = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(parentHeadId)?.code ?? '';
+        const isRootParent = parentCode === 'JT';
+        const autoSiblings = db.prepare(`SELECT h.code AS code FROM org_unit_head h JOIN org_unit u ON u.head_id = h.id WHERE u.parent_head_id = ? AND u.effective_to = ?`).all(parentHeadId, OPEN_END);
+        const usedTails = new Set();
+        for (const sib of autoSiblings) {
+            const tail = parseInt(String(sib.code ?? '').split('.').pop() ?? '', 10);
+            if (Number.isFinite(tail) && tail > 0)
+                usedTails.add(tail);
+        }
+        let autoMin = 1;
+        while (usedTails.has(autoMin))
+            autoMin++;
+        return isRootParent ? String(autoMin).padStart(2, '0') : `${parentCode}.${String(autoMin).padStart(2, '0')}`;
+    }
+    const existsRoot = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id IS NULL AND effective_to = ?`).get(OPEN_END);
+    if (existsRoot)
+        throw new BizError('CONFLICT', '已存在根组织，不能重复创建');
+    return 'JT';
+}
+/* GET /api/org/next-code?parentHeadId=<id> — 编码预览(只读,不写库不占用流水;创建时才真正占用)。
+   无 parent 或 parent 不存在 → 根逻辑:返回 JT 或已存在提示(BizError 转为 code:null+message,前端灰字呈现)。 */
+orgRouter.get('/next-code', wrap((req, res) => {
+    const parentHeadId = req.query.parentHeadId || undefined;
+    try {
+        ok(res, { code: nextOrgCode(parentHeadId) });
+    }
+    catch (e) {
+        if (e instanceof BizError) {
+            ok(res, { code: null, message: e.message });
+            return;
+        }
+        throw e;
+    }
+}));
 /* POST /api/org/units {parentHeadId, code, name, effectiveFrom?, orgTypeId?} */
 orgRouter.post('/units', wrap((req, res) => {
-    const { parentHeadId, code, name, effectiveFrom, orgTypeId } = req.body;
-    if (!code?.trim() || !name?.trim())
-        throw new BizError('VALIDATION_FAILED', '组织编码与名称必填');
+    const { parentHeadId, name, effectiveFrom, orgTypeId } = req.body;
+    let code = req.body.code ?? '';
+    if (!name?.trim())
+        throw new BizError('VALIDATION_FAILED', '组织名称必填');
+    if (!code?.trim())
+        code = nextOrgCode(parentHeadId);
+    code = String(code).trim();
     const dup = db.prepare(`SELECT 1 FROM org_unit_head WHERE code = ?`).get(code.trim());
     if (dup)
         throw new BizError('CONFLICT', `组织编码 ${code} 已存在`);
@@ -243,6 +308,72 @@ orgRouter.put('/units/:headId/seal', wrap((req, res) => {
     }
     db.prepare(`UPDATE org_unit_head SET sealed = ?, updated_at = ? WHERE id = ?`).run(sealed ? 1 : 0, new Date().toISOString(), headId);
     ok(res, { id: headId, sealed });
+}));
+/* GET /api/org/units/:headId/profile — 组织画像(P53 详情抽屉:职责/业务组织维度/授权)
+   DEMO 口径:scopes 经安全与权限屏配置,本版恒返回空数组;group_names 存 "A/B/C" 文本,返回按 / 拆分数组 */
+orgRouter.get('/units/:headId/profile', wrap((req, res) => {
+    const { headId } = req.params;
+    const h = db.prepare(`SELECT base_duty, company_name, hr_delegate_name, cost_center_code, group_names FROM org_unit_head WHERE id = ?`).get(headId);
+    if (!h)
+        throw new BizError('CONFLICT', '组织不存在');
+    ok(res, {
+        baseDuty: h.base_duty,
+        companyName: h.company_name,
+        hrDelegateName: h.hr_delegate_name,
+        costCenterCode: h.cost_center_code,
+        groupNames: (h.group_names ?? '').split('/').map(s => s.trim()).filter(Boolean),
+        scopes: [],
+    });
+}));
+/* PUT /api/org/units/:headId/duty {baseDuty} — 组织职责保存(P53 职责与授权页签),写 write_journal 留痕 */
+orgRouter.put('/units/:headId/duty', wrap((req, res) => {
+    const { headId } = req.params;
+    const { baseDuty } = req.body;
+    const head = db.prepare(`SELECT id, base_duty, sealed FROM org_unit_head WHERE id = ?`).get(headId);
+    if (!head)
+        throw new BizError('CONFLICT', '组织不存在');
+    if (head.sealed)
+        throw new BizError('ORG_SEALED', '组织已封存,不可修改职责(请先启用)');
+    const val = baseDuty !== undefined ? (baseDuty.trim() || null) : head.base_duty;
+    const journalId = uuid();
+    db.prepare(`UPDATE org_unit_head SET base_duty = ?, updated_at = ? WHERE id = ?`).run(val, new Date().toISOString(), headId);
+    db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+              VALUES (?,?,?,?,?,?,?,?,?)`)
+        .run(journalId, 'org_unit_head', 'id', headId, 'update', 'ORG-DUTY-' + headId, JSON.stringify({ baseDuty: head.base_duty }), JSON.stringify({ baseDuty: val }), new Date().toISOString());
+    ok(res, { headId, saved: 1, journalId });
+}));
+/* PUT /api/org/units/:headId/profile {companyName?,hrDelegateName?,costCenterCode?,groupNames?} — 业务组织维度保存(P53 维度页签编辑态) */
+orgRouter.put('/units/:headId/profile', wrap((req, res) => {
+    const { headId } = req.params;
+    const b = req.body;
+    const head = db.prepare(`SELECT id, company_name, hr_delegate_name, cost_center_code, group_names, sealed FROM org_unit_head WHERE id = ?`).get(headId);
+    if (!head)
+        throw new BizError('CONFLICT', '组织不存在');
+    if (head.sealed)
+        throw new BizError('ORG_SEALED', '组织已封存,不可修改业务组织维度(请先启用)');
+    const val = (s, cur) => (s !== undefined ? (s.trim() || null) : cur);
+    const next = {
+        company_name: val(b.companyName, head.company_name),
+        hr_delegate_name: val(b.hrDelegateName, head.hr_delegate_name),
+        cost_center_code: val(b.costCenterCode, head.cost_center_code),
+        group_names: val(b.groupNames, head.group_names),
+    };
+    const journalId = uuid();
+    db.prepare(`UPDATE org_unit_head SET company_name = ?, hr_delegate_name = ?, cost_center_code = ?, group_names = ?, updated_at = ? WHERE id = ?`)
+        .run(next.company_name, next.hr_delegate_name, next.cost_center_code, next.group_names, new Date().toISOString(), headId);
+    db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+              VALUES (?,?,?,?,?,?,?,?,?)`)
+        .run(journalId, 'org_unit_head', 'id', headId, 'update', 'ORG-DIMS-' + headId, JSON.stringify({ companyName: head.company_name, hrDelegateName: head.hr_delegate_name, costCenterCode: head.cost_center_code, groupNames: head.group_names }), JSON.stringify({ companyName: next.company_name, hrDelegateName: next.hr_delegate_name, costCenterCode: next.cost_center_code, groupNames: next.group_names }), new Date().toISOString());
+    ok(res, { headId, saved: 1, journalId });
+}));
+/* GET /api/org/units/:headId/versions — 历史版本段列表(P53 基本信息·历史版本),现行段=effective_to 为 OPEN_END */
+orgRouter.get('/units/:headId/versions', wrap((req, res) => {
+    const { headId } = req.params;
+    const head = db.prepare(`SELECT id FROM org_unit_head WHERE id = ?`).get(headId);
+    if (!head)
+        throw new BizError('CONFLICT', '组织不存在');
+    const rows = db.prepare(`SELECT id, name, effective_from, effective_to FROM org_unit WHERE head_id = ? ORDER BY effective_from DESC, created_at DESC`).all(headId);
+    ok(res, rows.map(r => ({ id: r.id, name: r.name, effectiveFrom: r.effective_from, effectiveTo: r.effective_to, isCurrent: r.effective_to === OPEN_END })));
 }));
 /* GET /api/org/types */
 orgRouter.get('/types', wrap((_req, res) => {

@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db, ok, wrap, today, OPEN_END } from '../db.js';
 export const historyRouter = Router();
 /* GET /api/emp/bills/history?employeeHeadId= — M2 范围:posts=任职行(初始行),grades=[](M3 单据引擎后补) */
-historyRouter.get('/bills/history', wrap((req, res) => {
+export const billsHistoryHandler = wrap((req, res) => {
     const employeeHeadId = req.query.employeeHeadId;
     const date = today();
     const members = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? ORDER BY start_date`).all(employeeHeadId);
@@ -62,4 +62,4 @@ historyRouter.get('/bills/history', wrap((req, res) => {
         };
     });
     ok(res, { posts, grades: [] });
-}));
+});

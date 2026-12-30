@@ -11,8 +11,15 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
 var __commonJS = (cb, mod) => function __require2() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -30,6 +37,70 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
+
+// dist/db.js
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+function migrate() {
+  const dir = path.resolve(__dirname, "..", "src", "migrations");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+  const current3 = db.prepare("PRAGMA user_version").get().user_version;
+  for (const file of files) {
+    const ver = parseInt(file.split("-")[0], 10);
+    if (Number.isNaN(ver) || ver <= current3)
+      continue;
+    const sql = fs.readFileSync(path.join(dir, file), "utf-8");
+    db.exec(sql);
+    db.exec(`PRAGMA user_version = ${ver}`);
+    console.log(`[db] migration ${file} applied (v${ver})`);
+  }
+}
+function ok(res, data, meta) {
+  res.json(meta ? { data, meta } : { data });
+}
+function fail(res, status, code, message) {
+  res.status(status).json({ error: { code, message, traceId: `local-${Date.now()}` } });
+}
+function wrap(fn) {
+  return async (req, res) => {
+    try {
+      await fn(req, res);
+    } catch (e) {
+      if (e instanceof BizError)
+        fail(res, e.code === "VALIDATION_FAILED" ? 400 : 409, e.code, e.message);
+      else {
+        console.error(e);
+        fail(res, 500, "INTERNAL", "\u670D\u52A1\u5668\u5185\u90E8\u9519\u8BEF");
+      }
+    }
+  };
+}
+var __dirname, DATA_DIR, DB_PATH, db, uuid, today, OPEN_END, BizError;
+var init_db = __esm({
+  "dist/db.js"() {
+    __dirname = path.dirname(fileURLToPath(import.meta.url));
+    DATA_DIR = path.resolve(__dirname, "..", "data");
+    DB_PATH = process.env.HRNEXT_DB ?? path.join(DATA_DIR, "hrnext.db");
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+    db = new DatabaseSync(DB_PATH);
+    db.exec("PRAGMA journal_mode = WAL");
+    db.exec("PRAGMA foreign_keys = ON");
+    db.exec("PRAGMA busy_timeout = 5000");
+    migrate();
+    uuid = () => crypto.randomUUID();
+    today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    OPEN_END = "2199-12-31";
+    BizError = class extends Error {
+      code;
+      constructor(code, message) {
+        super(message);
+        this.code = code;
+      }
+    };
+  }
+});
 
 // ../../../shrgr/server/node_modules/depd/index.js
 var require_depd = __commonJS({
@@ -1291,8 +1362,8 @@ var require_node = __commonJS({
           }
           break;
         case "FILE":
-          var fs6 = __require("fs");
-          stream2 = new fs6.SyncWriteStream(fd2, { autoClose: false });
+          var fs8 = __require("fs");
+          stream2 = new fs8.SyncWriteStream(fd2, { autoClose: false });
           stream2._type = "fs";
           break;
         case "PIPE":
@@ -14094,11 +14165,11 @@ var require_mime_types = __commonJS({
       }
       return exts[0];
     }
-    function lookup(path6) {
-      if (!path6 || typeof path6 !== "string") {
+    function lookup(path8) {
+      if (!path8 || typeof path8 !== "string") {
         return false;
       }
-      var extension2 = extname("x." + path6).toLowerCase().substr(1);
+      var extension2 = extname("x." + path8).toLowerCase().substr(1);
       if (!extension2) {
         return false;
       }
@@ -18493,7 +18564,7 @@ var require_path_to_regexp = __commonJS({
   "../../../shrgr/server/node_modules/path-to-regexp/index.js"(exports, module) {
     module.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
-    function pathToRegexp(path6, keys, options) {
+    function pathToRegexp(path8, keys, options) {
       options = options || {};
       keys = keys || [];
       var strict = options.strict;
@@ -18507,8 +18578,8 @@ var require_path_to_regexp = __commonJS({
       var pos = 0;
       var backtrack = "";
       var m;
-      if (path6 instanceof RegExp) {
-        while (m = MATCHING_GROUP_REGEXP.exec(path6.source)) {
+      if (path8 instanceof RegExp) {
+        while (m = MATCHING_GROUP_REGEXP.exec(path8.source)) {
           if (m[0][0] === "\\") continue;
           keys.push({
             name: m[1] || name++,
@@ -18516,18 +18587,18 @@ var require_path_to_regexp = __commonJS({
             offset: m.index
           });
         }
-        return path6;
+        return path8;
       }
-      if (Array.isArray(path6)) {
-        path6 = path6.map(function(value) {
+      if (Array.isArray(path8)) {
+        path8 = path8.map(function(value) {
           return pathToRegexp(value, keys, options).source;
         });
-        return new RegExp(path6.join("|"), flags);
+        return new RegExp(path8.join("|"), flags);
       }
-      if (typeof path6 !== "string") {
+      if (typeof path8 !== "string") {
         throw new TypeError("path must be a string, array of strings, or regular expression");
       }
-      path6 = path6.replace(
+      path8 = path8.replace(
         /\\.|(\/)?(\.)?:(\w+)(\(.*?\))?(\*)?(\?)?|[.*]|\/\(/g,
         function(match, slash, format, key, capture, star, optional, offset) {
           if (match[0] === "\\") {
@@ -18544,7 +18615,7 @@ var require_path_to_regexp = __commonJS({
           if (slash || format) {
             backtrack = "";
           } else {
-            backtrack += path6.slice(pos, offset);
+            backtrack += path8.slice(pos, offset);
           }
           pos = offset + match.length;
           if (match === "*") {
@@ -18574,7 +18645,7 @@ var require_path_to_regexp = __commonJS({
           return result;
         }
       );
-      while (m = MATCHING_GROUP_REGEXP.exec(path6)) {
+      while (m = MATCHING_GROUP_REGEXP.exec(path8)) {
         if (m[0][0] === "\\") continue;
         if (keysOffset + i === keys.length || keys[keysOffset + i].offset > m.index) {
           keys.splice(keysOffset + i, 0, {
@@ -18586,13 +18657,13 @@ var require_path_to_regexp = __commonJS({
         }
         i++;
       }
-      path6 += strict ? "" : path6[path6.length - 1] === "/" ? "?" : "/?";
+      path8 += strict ? "" : path8[path8.length - 1] === "/" ? "?" : "/?";
       if (end) {
-        path6 += "$";
-      } else if (path6[path6.length - 1] !== "/") {
-        path6 += lookahead ? "(?=/|$)" : "(?:/|$)";
+        path8 += "$";
+      } else if (path8[path8.length - 1] !== "/") {
+        path8 += lookahead ? "(?=/|$)" : "(?:/|$)";
       }
-      return new RegExp("^" + path6, flags);
+      return new RegExp("^" + path8, flags);
     }
   }
 });
@@ -18605,19 +18676,19 @@ var require_layer = __commonJS({
     var debug = require_src()("express:router:layer");
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     module.exports = Layer;
-    function Layer(path6, options, fn) {
+    function Layer(path8, options, fn) {
       if (!(this instanceof Layer)) {
-        return new Layer(path6, options, fn);
+        return new Layer(path8, options, fn);
       }
-      debug("new %o", path6);
+      debug("new %o", path8);
       var opts = options || {};
       this.handle = fn;
       this.name = fn.name || "<anonymous>";
       this.params = void 0;
       this.path = void 0;
-      this.regexp = pathRegexp(path6, this.keys = [], opts);
-      this.regexp.fast_star = path6 === "*";
-      this.regexp.fast_slash = path6 === "/" && opts.end === false;
+      this.regexp = pathRegexp(path8, this.keys = [], opts);
+      this.regexp.fast_star = path8 === "*";
+      this.regexp.fast_slash = path8 === "/" && opts.end === false;
     }
     Layer.prototype.handle_error = function handle_error(error, req, res, next) {
       var fn = this.handle;
@@ -18641,20 +18712,20 @@ var require_layer = __commonJS({
         next(err);
       }
     };
-    Layer.prototype.match = function match(path6) {
+    Layer.prototype.match = function match(path8) {
       var match2;
-      if (path6 != null) {
+      if (path8 != null) {
         if (this.regexp.fast_slash) {
           this.params = {};
           this.path = "";
           return true;
         }
         if (this.regexp.fast_star) {
-          this.params = { "0": decode_param(path6) };
-          this.path = path6;
+          this.params = { "0": decode_param(path8) };
+          this.path = path8;
           return true;
         }
-        match2 = this.regexp.exec(path6);
+        match2 = this.regexp.exec(path8);
       }
       if (!match2) {
         this.params = void 0;
@@ -18747,10 +18818,10 @@ var require_route = __commonJS({
     var slice = Array.prototype.slice;
     var toString = Object.prototype.toString;
     module.exports = Route;
-    function Route(path6) {
-      this.path = path6;
+    function Route(path8) {
+      this.path = path8;
       this.stack = [];
-      debug("new %o", path6);
+      debug("new %o", path8);
       this.methods = {};
     }
     Route.prototype._handles_method = function _handles_method(method) {
@@ -18962,8 +19033,8 @@ var require_router = __commonJS({
         if (++sync > 100) {
           return setImmediate(next, err);
         }
-        var path6 = getPathname(req);
-        if (path6 == null) {
+        var path8 = getPathname(req);
+        if (path8 == null) {
           return done(layerError);
         }
         var layer;
@@ -18971,7 +19042,7 @@ var require_router = __commonJS({
         var route;
         while (match !== true && idx < stack.length) {
           layer = stack[idx++];
-          match = matchLayer(layer, path6);
+          match = matchLayer(layer, path8);
           route = layer.route;
           if (typeof match !== "boolean") {
             layerError = layerError || match;
@@ -19009,18 +19080,18 @@ var require_router = __commonJS({
           } else if (route) {
             layer.handle_request(req, res, next);
           } else {
-            trim_prefix(layer, layerError, layerPath, path6);
+            trim_prefix(layer, layerError, layerPath, path8);
           }
           sync = 0;
         });
       }
-      function trim_prefix(layer, layerError, layerPath, path6) {
+      function trim_prefix(layer, layerError, layerPath, path8) {
         if (layerPath.length !== 0) {
-          if (layerPath !== path6.slice(0, layerPath.length)) {
+          if (layerPath !== path8.slice(0, layerPath.length)) {
             next(layerError);
             return;
           }
-          var c = path6[layerPath.length];
+          var c = path8[layerPath.length];
           if (c && c !== "/" && c !== ".") return next(layerError);
           debug("trim prefix (%s) from url %s", layerPath, req.url);
           removed = layerPath;
@@ -19098,7 +19169,7 @@ var require_router = __commonJS({
     };
     proto.use = function use(fn) {
       var offset = 0;
-      var path6 = "/";
+      var path8 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -19106,7 +19177,7 @@ var require_router = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path6 = fn;
+          path8 = fn;
         }
       }
       var callbacks = flatten(slice.call(arguments, offset));
@@ -19118,8 +19189,8 @@ var require_router = __commonJS({
         if (typeof fn !== "function") {
           throw new TypeError("Router.use() requires a middleware function but got a " + gettype(fn));
         }
-        debug("use %o %s", path6, fn.name || "<anonymous>");
-        var layer = new Layer(path6, {
+        debug("use %o %s", path8, fn.name || "<anonymous>");
+        var layer = new Layer(path8, {
           sensitive: this.caseSensitive,
           strict: false,
           end: false
@@ -19129,9 +19200,9 @@ var require_router = __commonJS({
       }
       return this;
     };
-    proto.route = function route(path6) {
-      var route2 = new Route(path6);
-      var layer = new Layer(path6, {
+    proto.route = function route(path8) {
+      var route2 = new Route(path8);
+      var layer = new Layer(path8, {
         sensitive: this.caseSensitive,
         strict: this.strict,
         end: true
@@ -19141,8 +19212,8 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      proto[method] = function(path6) {
-        var route = this.route(path6);
+      proto[method] = function(path8) {
+        var route = this.route(path8);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
@@ -19178,9 +19249,9 @@ var require_router = __commonJS({
       }
       return toString.call(obj).replace(objectRegExp, "$1");
     }
-    function matchLayer(layer, path6) {
+    function matchLayer(layer, path8) {
       try {
-        return layer.match(path6);
+        return layer.match(path8);
       } catch (err) {
         return err;
       }
@@ -19298,13 +19369,13 @@ var require_view = __commonJS({
   "../../../shrgr/server/node_modules/express/lib/view.js"(exports, module) {
     "use strict";
     var debug = require_src()("express:view");
-    var path6 = __require("path");
-    var fs6 = __require("fs");
-    var dirname = path6.dirname;
-    var basename = path6.basename;
-    var extname = path6.extname;
-    var join = path6.join;
-    var resolve = path6.resolve;
+    var path8 = __require("path");
+    var fs8 = __require("fs");
+    var dirname = path8.dirname;
+    var basename = path8.basename;
+    var extname = path8.extname;
+    var join = path8.join;
+    var resolve = path8.resolve;
     module.exports = View;
     function View(name, options) {
       var opts = options || {};
@@ -19333,17 +19404,17 @@ var require_view = __commonJS({
       this.path = this.lookup(fileName);
     }
     View.prototype.lookup = function lookup(name) {
-      var path7;
+      var path9;
       var roots = [].concat(this.root);
       debug('lookup "%s"', name);
-      for (var i = 0; i < roots.length && !path7; i++) {
+      for (var i = 0; i < roots.length && !path9; i++) {
         var root = roots[i];
         var loc = resolve(root, name);
         var dir = dirname(loc);
         var file = basename(loc);
-        path7 = this.resolve(dir, file);
+        path9 = this.resolve(dir, file);
       }
-      return path7;
+      return path9;
     };
     View.prototype.render = function render(options, callback) {
       debug('render "%s"', this.path);
@@ -19351,21 +19422,21 @@ var require_view = __commonJS({
     };
     View.prototype.resolve = function resolve2(dir, file) {
       var ext = this.ext;
-      var path7 = join(dir, file);
-      var stat = tryStat(path7);
+      var path9 = join(dir, file);
+      var stat = tryStat(path9);
       if (stat && stat.isFile()) {
-        return path7;
+        return path9;
       }
-      path7 = join(dir, basename(file, ext), "index" + ext);
-      stat = tryStat(path7);
+      path9 = join(dir, basename(file, ext), "index" + ext);
+      stat = tryStat(path9);
       if (stat && stat.isFile()) {
-        return path7;
+        return path9;
       }
     };
-    function tryStat(path7) {
-      debug('stat "%s"', path7);
+    function tryStat(path9) {
+      debug('stat "%s"', path9);
       try {
-        return fs6.statSync(path7);
+        return fs8.statSync(path9);
       } catch (e) {
         return void 0;
       }
@@ -19599,14 +19670,14 @@ var require_etag = __commonJS({
   "../../../shrgr/server/node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
-    var crypto2 = __require("crypto");
+    var crypto3 = __require("crypto");
     var Stats = __require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash = crypto2.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash = crypto3.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash + '"';
     }
@@ -19719,8 +19790,8 @@ var require_types = __commonJS({
 // ../../../shrgr/server/node_modules/mime/mime.js
 var require_mime = __commonJS({
   "../../../shrgr/server/node_modules/mime/mime.js"(exports, module) {
-    var path6 = __require("path");
-    var fs6 = __require("fs");
+    var path8 = __require("path");
+    var fs8 = __require("fs");
     function Mime() {
       this.types = /* @__PURE__ */ Object.create(null);
       this.extensions = /* @__PURE__ */ Object.create(null);
@@ -19741,7 +19812,7 @@ var require_mime = __commonJS({
     };
     Mime.prototype.load = function(file) {
       this._loading = file;
-      var map = {}, content = fs6.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
+      var map = {}, content = fs8.readFileSync(file, "ascii"), lines = content.split(/[\r\n]+/);
       lines.forEach(function(line) {
         var fields = line.replace(/\s*#.*|^\s*|\s*$/g, "").split(/\s+/);
         map[fields.shift()] = fields;
@@ -19749,8 +19820,8 @@ var require_mime = __commonJS({
       this.define(map);
       this._loading = null;
     };
-    Mime.prototype.lookup = function(path7, fallback) {
-      var ext = path7.replace(/^.*[\.\/\\]/, "").toLowerCase();
+    Mime.prototype.lookup = function(path9, fallback) {
+      var ext = path9.replace(/^.*[\.\/\\]/, "").toLowerCase();
       return this.types[ext] || fallback || this.default_type;
     };
     Mime.prototype.extension = function(mimeType) {
@@ -19979,33 +20050,33 @@ var require_send = __commonJS({
     var escapeHtml = require_escape_html();
     var etag = require_etag();
     var fresh = require_fresh();
-    var fs6 = __require("fs");
+    var fs8 = __require("fs");
     var mime = require_mime();
     var ms = require_ms2();
     var onFinished = require_on_finished();
     var parseRange = require_range_parser();
-    var path6 = __require("path");
+    var path8 = __require("path");
     var statuses = require_statuses();
     var Stream = __require("stream");
     var util = __require("util");
-    var extname = path6.extname;
-    var join = path6.join;
-    var normalize = path6.normalize;
-    var resolve = path6.resolve;
-    var sep = path6.sep;
+    var extname = path8.extname;
+    var join = path8.join;
+    var normalize = path8.normalize;
+    var resolve = path8.resolve;
+    var sep = path8.sep;
     var BYTES_RANGE_REGEXP = /^ *bytes=/;
     var MAX_MAXAGE = 60 * 60 * 24 * 365 * 1e3;
     var UP_PATH_REGEXP = /(?:^|[\\/])\.\.(?:[\\/]|$)/;
     module.exports = send;
     module.exports.mime = mime;
-    function send(req, path7, options) {
-      return new SendStream(req, path7, options);
+    function send(req, path9, options) {
+      return new SendStream(req, path9, options);
     }
-    function SendStream(req, path7, options) {
+    function SendStream(req, path9, options) {
       Stream.call(this);
       var opts = options || {};
       this.options = opts;
-      this.path = path7;
+      this.path = path9;
       this.req = req;
       this._acceptRanges = opts.acceptRanges !== void 0 ? Boolean(opts.acceptRanges) : true;
       this._cacheControl = opts.cacheControl !== void 0 ? Boolean(opts.cacheControl) : true;
@@ -20051,8 +20122,8 @@ var require_send = __commonJS({
       this._index = index2;
       return this;
     }, "send.index: pass index as option");
-    SendStream.prototype.root = function root(path7) {
-      this._root = resolve(String(path7));
+    SendStream.prototype.root = function root(path9) {
+      this._root = resolve(String(path9));
       debug("root %s", this._root);
       return this;
     };
@@ -20165,10 +20236,10 @@ var require_send = __commonJS({
       var lastModified = this.res.getHeader("Last-Modified");
       return parseHttpDate(lastModified) <= parseHttpDate(ifRange);
     };
-    SendStream.prototype.redirect = function redirect(path7) {
+    SendStream.prototype.redirect = function redirect(path9) {
       var res = this.res;
       if (hasListeners(this, "directory")) {
-        this.emit("directory", res, path7);
+        this.emit("directory", res, path9);
         return;
       }
       if (this.hasTrailingSlash()) {
@@ -20188,42 +20259,42 @@ var require_send = __commonJS({
     SendStream.prototype.pipe = function pipe(res) {
       var root = this._root;
       this.res = res;
-      var path7 = decode(this.path);
-      if (path7 === -1) {
+      var path9 = decode(this.path);
+      if (path9 === -1) {
         this.error(400);
         return res;
       }
-      if (~path7.indexOf("\0")) {
+      if (~path9.indexOf("\0")) {
         this.error(400);
         return res;
       }
       var parts;
       if (root !== null) {
-        if (path7) {
-          path7 = normalize("." + sep + path7);
+        if (path9) {
+          path9 = normalize("." + sep + path9);
         }
-        if (UP_PATH_REGEXP.test(path7)) {
-          debug('malicious path "%s"', path7);
+        if (UP_PATH_REGEXP.test(path9)) {
+          debug('malicious path "%s"', path9);
           this.error(403);
           return res;
         }
-        parts = path7.split(sep);
-        path7 = normalize(join(root, path7));
+        parts = path9.split(sep);
+        path9 = normalize(join(root, path9));
       } else {
-        if (UP_PATH_REGEXP.test(path7)) {
-          debug('malicious path "%s"', path7);
+        if (UP_PATH_REGEXP.test(path9)) {
+          debug('malicious path "%s"', path9);
           this.error(403);
           return res;
         }
-        parts = normalize(path7).split(sep);
-        path7 = resolve(path7);
+        parts = normalize(path9).split(sep);
+        path9 = resolve(path9);
       }
       if (containsDotFile(parts)) {
         var access = this._dotfiles;
         if (access === void 0) {
           access = parts[parts.length - 1][0] === "." ? this._hidden ? "allow" : "ignore" : "allow";
         }
-        debug('%s dotfile "%s"', access, path7);
+        debug('%s dotfile "%s"', access, path9);
         switch (access) {
           case "allow":
             break;
@@ -20237,13 +20308,13 @@ var require_send = __commonJS({
         }
       }
       if (this._index.length && this.hasTrailingSlash()) {
-        this.sendIndex(path7);
+        this.sendIndex(path9);
         return res;
       }
-      this.sendFile(path7);
+      this.sendFile(path9);
       return res;
     };
-    SendStream.prototype.send = function send2(path7, stat) {
+    SendStream.prototype.send = function send2(path9, stat) {
       var len = stat.size;
       var options = this.options;
       var opts = {};
@@ -20255,9 +20326,9 @@ var require_send = __commonJS({
         this.headersAlreadySent();
         return;
       }
-      debug('pipe "%s"', path7);
-      this.setHeader(path7, stat);
-      this.type(path7);
+      debug('pipe "%s"', path9);
+      this.setHeader(path9, stat);
+      this.type(path9);
       if (this.isConditionalGET()) {
         if (this.isPreconditionFailure()) {
           this.error(412);
@@ -20306,28 +20377,28 @@ var require_send = __commonJS({
         res.end();
         return;
       }
-      this.stream(path7, opts);
+      this.stream(path9, opts);
     };
-    SendStream.prototype.sendFile = function sendFile(path7) {
+    SendStream.prototype.sendFile = function sendFile(path9) {
       var i = 0;
       var self = this;
-      debug('stat "%s"', path7);
-      fs6.stat(path7, function onstat(err, stat) {
-        if (err && err.code === "ENOENT" && !extname(path7) && path7[path7.length - 1] !== sep) {
+      debug('stat "%s"', path9);
+      fs8.stat(path9, function onstat(err, stat) {
+        if (err && err.code === "ENOENT" && !extname(path9) && path9[path9.length - 1] !== sep) {
           return next(err);
         }
         if (err) return self.onStatError(err);
-        if (stat.isDirectory()) return self.redirect(path7);
-        self.emit("file", path7, stat);
-        self.send(path7, stat);
+        if (stat.isDirectory()) return self.redirect(path9);
+        self.emit("file", path9, stat);
+        self.send(path9, stat);
       });
       function next(err) {
         if (self._extensions.length <= i) {
           return err ? self.onStatError(err) : self.error(404);
         }
-        var p = path7 + "." + self._extensions[i++];
+        var p = path9 + "." + self._extensions[i++];
         debug('stat "%s"', p);
-        fs6.stat(p, function(err2, stat) {
+        fs8.stat(p, function(err2, stat) {
           if (err2) return next(err2);
           if (stat.isDirectory()) return next();
           self.emit("file", p, stat);
@@ -20335,7 +20406,7 @@ var require_send = __commonJS({
         });
       }
     };
-    SendStream.prototype.sendIndex = function sendIndex(path7) {
+    SendStream.prototype.sendIndex = function sendIndex(path9) {
       var i = -1;
       var self = this;
       function next(err) {
@@ -20343,9 +20414,9 @@ var require_send = __commonJS({
           if (err) return self.onStatError(err);
           return self.error(404);
         }
-        var p = join(path7, self._index[i]);
+        var p = join(path9, self._index[i]);
         debug('stat "%s"', p);
-        fs6.stat(p, function(err2, stat) {
+        fs8.stat(p, function(err2, stat) {
           if (err2) return next(err2);
           if (stat.isDirectory()) return next();
           self.emit("file", p, stat);
@@ -20354,10 +20425,10 @@ var require_send = __commonJS({
       }
       next();
     };
-    SendStream.prototype.stream = function stream(path7, options) {
+    SendStream.prototype.stream = function stream(path9, options) {
       var self = this;
       var res = this.res;
-      var stream2 = fs6.createReadStream(path7, options);
+      var stream2 = fs8.createReadStream(path9, options);
       this.emit("stream", stream2);
       stream2.pipe(res);
       function cleanup() {
@@ -20372,10 +20443,10 @@ var require_send = __commonJS({
         self.emit("end");
       });
     };
-    SendStream.prototype.type = function type(path7) {
+    SendStream.prototype.type = function type(path9) {
       var res = this.res;
       if (res.getHeader("Content-Type")) return;
-      var type2 = mime.lookup(path7);
+      var type2 = mime.lookup(path9);
       if (!type2) {
         debug("no content-type");
         return;
@@ -20384,9 +20455,9 @@ var require_send = __commonJS({
       debug("content-type %s", type2);
       res.setHeader("Content-Type", type2 + (charset ? "; charset=" + charset : ""));
     };
-    SendStream.prototype.setHeader = function setHeader(path7, stat) {
+    SendStream.prototype.setHeader = function setHeader(path9, stat) {
       var res = this.res;
-      this.emit("headers", res, path7, stat);
+      this.emit("headers", res, path9, stat);
       if (this._acceptRanges && !res.getHeader("Accept-Ranges")) {
         debug("accept ranges");
         res.setHeader("Accept-Ranges", "bytes");
@@ -20445,9 +20516,9 @@ var require_send = __commonJS({
       }
       return err instanceof Error ? createError(status, err, { expose: false }) : createError(status, err);
     }
-    function decode(path7) {
+    function decode(path9) {
       try {
-        return decodeURIComponent(path7);
+        return decodeURIComponent(path9);
       } catch (err) {
         return -1;
       }
@@ -21372,10 +21443,10 @@ var require_utils2 = __commonJS({
     var querystring = __require("querystring");
     exports.etag = createETagGenerator({ weak: false });
     exports.wetag = createETagGenerator({ weak: true });
-    exports.isAbsolute = function(path6) {
-      if ("/" === path6[0]) return true;
-      if (":" === path6[1] && ("\\" === path6[2] || "/" === path6[2])) return true;
-      if ("\\\\" === path6.substring(0, 2)) return true;
+    exports.isAbsolute = function(path8) {
+      if ("/" === path8[0]) return true;
+      if (":" === path8[1] && ("\\" === path8[2] || "/" === path8[2])) return true;
+      if ("\\\\" === path8.substring(0, 2)) return true;
     };
     exports.flatten = deprecate.function(
       flatten,
@@ -21499,7 +21570,7 @@ var require_application = __commonJS({
   "../../../shrgr/server/node_modules/express/lib/application.js"(exports, module) {
     "use strict";
     var finalhandler = require_finalhandler();
-    var Router16 = require_router();
+    var Router20 = require_router();
     var methods = require_methods();
     var middleware = require_init();
     var query = require_query();
@@ -21564,7 +21635,7 @@ var require_application = __commonJS({
     };
     app.lazyrouter = function lazyrouter() {
       if (!this._router) {
-        this._router = new Router16({
+        this._router = new Router20({
           caseSensitive: this.enabled("case sensitive routing"),
           strict: this.enabled("strict routing")
         });
@@ -21587,7 +21658,7 @@ var require_application = __commonJS({
     };
     app.use = function use(fn) {
       var offset = 0;
-      var path6 = "/";
+      var path8 = "/";
       if (typeof fn !== "function") {
         var arg = fn;
         while (Array.isArray(arg) && arg.length !== 0) {
@@ -21595,7 +21666,7 @@ var require_application = __commonJS({
         }
         if (typeof arg !== "function") {
           offset = 1;
-          path6 = fn;
+          path8 = fn;
         }
       }
       var fns = flatten(slice.call(arguments, offset));
@@ -21606,12 +21677,12 @@ var require_application = __commonJS({
       var router = this._router;
       fns.forEach(function(fn2) {
         if (!fn2 || !fn2.handle || !fn2.set) {
-          return router.use(path6, fn2);
+          return router.use(path8, fn2);
         }
-        debug(".use app under %s", path6);
-        fn2.mountpath = path6;
+        debug(".use app under %s", path8);
+        fn2.mountpath = path8;
         fn2.parent = this;
-        router.use(path6, function mounted_app(req, res, next) {
+        router.use(path8, function mounted_app(req, res, next) {
           var orig = req.app;
           fn2.handle(req, res, function(err) {
             setPrototypeOf(req, orig.request);
@@ -21623,9 +21694,9 @@ var require_application = __commonJS({
       }, this);
       return this;
     };
-    app.route = function route(path6) {
+    app.route = function route(path8) {
       this.lazyrouter();
-      return this._router.route(path6);
+      return this._router.route(path8);
     };
     app.engine = function engine(ext, fn) {
       if (typeof fn !== "function") {
@@ -21676,7 +21747,7 @@ var require_application = __commonJS({
       }
       return this;
     };
-    app.path = function path6() {
+    app.path = function path8() {
       return this.parent ? this.parent.path() + this.mountpath : "";
     };
     app.enabled = function enabled(setting) {
@@ -21692,19 +21763,19 @@ var require_application = __commonJS({
       return this.set(setting, false);
     };
     methods.forEach(function(method) {
-      app[method] = function(path6) {
+      app[method] = function(path8) {
         if (method === "get" && arguments.length === 1) {
-          return this.set(path6);
+          return this.set(path8);
         }
         this.lazyrouter();
-        var route = this._router.route(path6);
+        var route = this._router.route(path8);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
       };
     });
-    app.all = function all(path6) {
+    app.all = function all(path8) {
       this.lazyrouter();
-      var route = this._router.route(path6);
+      var route = this._router.route(path8);
       var args = slice.call(arguments, 1);
       for (var i = 0; i < methods.length; i++) {
         route[methods[i]].apply(route, args);
@@ -22472,7 +22543,7 @@ var require_request = __commonJS({
       var subdomains2 = !isIP(hostname) ? hostname.split(".").reverse() : [hostname];
       return subdomains2.slice(offset);
     });
-    defineGetter(req, "path", function path6() {
+    defineGetter(req, "path", function path8() {
       return parse(this).pathname;
     });
     defineGetter(req, "hostname", function hostname() {
@@ -22524,11 +22595,11 @@ var require_request = __commonJS({
 // ../../../shrgr/server/node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "../../../shrgr/server/node_modules/cookie-signature/index.js"(exports) {
-    var crypto2 = __require("crypto");
+    var crypto3 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto2.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto3.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports.unsign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -22537,7 +22608,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto2.createHash("sha1").update(str).digest("hex");
+      return crypto3.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -22794,7 +22865,7 @@ var require_response = __commonJS({
     var http = __require("http");
     var isAbsolute = require_utils2().isAbsolute;
     var onFinished = require_on_finished();
-    var path6 = __require("path");
+    var path8 = __require("path");
     var statuses = require_statuses();
     var merge = require_utils_merge();
     var sign = require_cookie_signature().sign;
@@ -22803,9 +22874,9 @@ var require_response = __commonJS({
     var setCharset = require_utils2().setCharset;
     var cookie = require_cookie();
     var send = require_send();
-    var extname = path6.extname;
+    var extname = path8.extname;
     var mime = send.mime;
-    var resolve = path6.resolve;
+    var resolve = path8.resolve;
     var vary = require_vary();
     var res = Object.create(http.ServerResponse.prototype);
     module.exports = res;
@@ -22981,26 +23052,26 @@ var require_response = __commonJS({
       this.type("txt");
       return this.send(body);
     };
-    res.sendFile = function sendFile(path7, options, callback) {
+    res.sendFile = function sendFile(path9, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
       var next = req.next;
       var opts = options || {};
-      if (!path7) {
+      if (!path9) {
         throw new TypeError("path argument is required to res.sendFile");
       }
-      if (typeof path7 !== "string") {
+      if (typeof path9 !== "string") {
         throw new TypeError("path must be a string to res.sendFile");
       }
       if (typeof options === "function") {
         done = options;
         opts = {};
       }
-      if (!opts.root && !isAbsolute(path7)) {
+      if (!opts.root && !isAbsolute(path9)) {
         throw new TypeError("path must be absolute or specify root to res.sendFile");
       }
-      var pathname = encodeURI(path7);
+      var pathname = encodeURI(path9);
       var file = send(req, pathname, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
@@ -23010,7 +23081,7 @@ var require_response = __commonJS({
         }
       });
     };
-    res.sendfile = function(path7, options, callback) {
+    res.sendfile = function(path9, options, callback) {
       var done = callback;
       var req = this.req;
       var res2 = this;
@@ -23020,7 +23091,7 @@ var require_response = __commonJS({
         done = options;
         opts = {};
       }
-      var file = send(req, path7, opts);
+      var file = send(req, path9, opts);
       sendfile(res2, file, opts, function(err) {
         if (done) return done(err);
         if (err && err.code === "EISDIR") return next();
@@ -23033,7 +23104,7 @@ var require_response = __commonJS({
       res.sendfile,
       "res.sendfile: Use res.sendFile instead"
     );
-    res.download = function download(path7, filename, options, callback) {
+    res.download = function download(path9, filename, options, callback) {
       var done = callback;
       var name = filename;
       var opts = options || null;
@@ -23050,7 +23121,7 @@ var require_response = __commonJS({
         opts = filename;
       }
       var headers = {
-        "Content-Disposition": contentDisposition(name || path7)
+        "Content-Disposition": contentDisposition(name || path9)
       };
       if (opts && opts.headers) {
         var keys = Object.keys(opts.headers);
@@ -23063,7 +23134,7 @@ var require_response = __commonJS({
       }
       opts = Object.create(opts);
       opts.headers = headers;
-      var fullPath = !opts.root ? resolve(path7) : path7;
+      var fullPath = !opts.root ? resolve(path9) : path9;
       return this.sendFile(fullPath, opts, done);
     };
     res.contentType = res.type = function contentType(type) {
@@ -23363,11 +23434,11 @@ var require_serve_static = __commonJS({
         }
         var forwardError = !fallthrough;
         var originalUrl = parseUrl.original(req);
-        var path6 = parseUrl(req).pathname;
-        if (path6 === "/" && originalUrl.pathname.substr(-1) !== "/") {
-          path6 = "";
+        var path8 = parseUrl(req).pathname;
+        if (path8 === "/" && originalUrl.pathname.substr(-1) !== "/") {
+          path8 = "";
         }
-        var stream = send(req, path6, opts);
+        var stream = send(req, path8, opts);
         stream.on("directory", onDirectory);
         if (setHeaders) {
           stream.on("headers", setHeaders);
@@ -23435,7 +23506,7 @@ var require_express = __commonJS({
     var mixin = require_merge_descriptors();
     var proto = require_application();
     var Route = require_route();
-    var Router16 = require_router();
+    var Router20 = require_router();
     var req = require_request();
     var res = require_response();
     exports = module.exports = createApplication;
@@ -23458,7 +23529,7 @@ var require_express = __commonJS({
     exports.request = req;
     exports.response = res;
     exports.Route = Route;
-    exports.Router = Router16;
+    exports.Router = Router20;
     exports.json = bodyParser.json;
     exports.query = require_query();
     exports.raw = bodyParser.raw;
@@ -23503,73 +23574,1180 @@ var require_express2 = __commonJS({
   }
 });
 
-// dist/db.js
-import { DatabaseSync } from "node:sqlite";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-var __dirname = path.dirname(fileURLToPath(import.meta.url));
-var DATA_DIR = path.resolve(__dirname, "..", "data");
-var DB_PATH = process.env.HRNEXT_DB ?? path.join(DATA_DIR, "hrnext.db");
-fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-var db = new DatabaseSync(DB_PATH);
-db.exec("PRAGMA journal_mode = WAL");
-db.exec("PRAGMA foreign_keys = ON");
-db.exec("PRAGMA busy_timeout = 5000");
-migrate();
-function migrate() {
-  const dir = path.resolve(__dirname, "..", "src", "migrations");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
-  const current3 = db.prepare("PRAGMA user_version").get().user_version;
-  for (const file of files) {
-    const ver = parseInt(file.split("-")[0], 10);
-    if (Number.isNaN(ver) || ver <= current3)
-      continue;
-    const sql = fs.readFileSync(path.join(dir, file), "utf-8");
-    db.exec(sql);
-    db.exec(`PRAGMA user_version = ${ver}`);
-    console.log(`[db] migration ${file} applied (v${ver})`);
-  }
-}
-var uuid = () => crypto.randomUUID();
-var today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-var OPEN_END = "2199-12-31";
-function ok(res, data, meta) {
-  res.json(meta ? { data, meta } : { data });
-}
-function fail(res, status, code, message) {
-  res.status(status).json({ error: { code, message, traceId: `local-${Date.now()}` } });
-}
-var BizError = class extends Error {
-  code;
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-};
-function wrap(fn) {
-  return async (req, res) => {
-    try {
-      await fn(req, res);
-    } catch (e) {
-      if (e instanceof BizError)
-        fail(res, e.code === "VALIDATION_FAILED" ? 400 : 409, e.code, e.message);
-      else {
-        console.error(e);
-        fail(res, 500, "INTERNAL", "\u670D\u52A1\u5668\u5185\u90E8\u9519\u8BEF");
+// dist/routes/history.js
+var import_express7, historyRouter, billsHistoryHandler;
+var init_history = __esm({
+  "dist/routes/history.js"() {
+    import_express7 = __toESM(require_express2(), 1);
+    init_db();
+    historyRouter = (0, import_express7.Router)();
+    billsHistoryHandler = wrap((req, res) => {
+      const employeeHeadId = req.query.employeeHeadId;
+      const date = today();
+      const members = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? ORDER BY start_date`).all(employeeHeadId);
+      const primIdx = members.map((m, i) => m.is_primary ? i : -1).filter((i) => i >= 0);
+      const dispEnd = /* @__PURE__ */ new Map();
+      for (let k = 0; k + 1 < primIdx.length; k++) {
+        const curEnd = members[primIdx[k]].end_date;
+        const nextStart = members[primIdx[k + 1]].start_date;
+        if (curEnd >= nextStart) {
+          const d = new Date(nextStart);
+          d.setDate(d.getDate() - 1);
+          dispEnd.set(primIdx[k], d.toISOString().slice(0, 10));
+        }
       }
-    }
-  };
+      const segs = db.prepare(`SELECT rs.name AS rel_name, e.effective_from, e.effective_to FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code WHERE e.head_id = ? ORDER BY e.seq_no`).all(employeeHeadId);
+      const stateAt = (d) => {
+        const hit = segs.filter((s) => s.effective_from <= d).sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0];
+        return hit?.rel_name ?? null;
+      };
+      const orgCur = db.prepare(`SELECT head_id, name, long_code, hierarchy_level FROM org_unit WHERE effective_from <= ? AND effective_to > ?`).all(date, date);
+      const companyOf3 = (longCode, level) => {
+        if (!longCode)
+          return null;
+        const self = orgCur.find((o) => o.long_code === longCode);
+        if (!self)
+          return null;
+        if (level != null && level <= 2)
+          return self.name;
+        const parts = longCode.split("/");
+        for (let i = parts.length - 2; i >= 1; i--) {
+          const anc = orgCur.find((o) => o.long_code === parts.slice(0, i + 1).join("/"));
+          if (anc && anc.hierarchy_level <= 2)
+            return anc.name;
+        }
+        return self.name;
+      };
+      const posts = members.map((m, i) => {
+        const pos = db.prepare(`SELECT p.name AS pname, h.code AS pcode, h.org_unit_head_id FROM position p JOIN position_head h ON h.id = p.head_id WHERE p.head_id = ? AND p.effective_to = ?`).get(m.position_head_id, OPEN_END);
+        const org = pos?.org_unit_head_id ? db.prepare(`SELECT name, long_code, hierarchy_level FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(pos.org_unit_head_id, OPEN_END) : void 0;
+        const end = dispEnd.has(i) ? dispEnd.get(i) : m.end_date >= OPEN_END ? null : m.end_date;
+        return {
+          billNo: null,
+          start: m.start_date,
+          end,
+          position: pos ? `${pos.pcode} ${pos.pname}`.trim() : null,
+          dept: org?.name ?? null,
+          company: companyOf3(org?.long_code ?? null, org?.hierarchy_level ?? null),
+          relationState: end ? stateAt(end) : stateAt(today()),
+          isPrimary: !!m.is_primary,
+          assignmentType: m.assignment_type,
+          positionType: m.assignment_type === 2 || m.assignment_type === 3 ? "\u517C\u804C\u4EFB\u804C" : "\u4E3B\u804C\u4EFB\u804C",
+          changeType: "\u521D\u59CB",
+          changeReason: "\u521D\u59CB\u5316",
+          remark: m.remark
+        };
+      });
+      ok(res, { posts, grades: [] });
+    });
+  }
+});
+
+// dist/routes/bills.js
+var bills_exports = {};
+__export(bills_exports, {
+  billsRouter: () => billsRouter,
+  createBill: () => createBill,
+  ensureNoOpenBill: () => ensureNoOpenBill,
+  insertLine: () => insertLine,
+  journal: () => journal,
+  requireEmp: () => requireEmp,
+  setStatus: () => setStatus
+});
+function nextBillNo(billType) {
+  const prefix = PREFIX[billType] ?? "XX";
+  const scope = today().replace(/-/g, "");
+  const rows = db.prepare(`SELECT bill_no FROM bill WHERE bill_no LIKE ?`).all(`${prefix}${scope}%`);
+  let max = 0;
+  for (const { bill_no } of rows) {
+    const m = /(\d{4})$/.exec(bill_no);
+    if (m)
+      max = Math.max(max, parseInt(m[1], 10));
+  }
+  return `${prefix}${scope}-${String(max + 1).padStart(4, "0")}`;
 }
+function insertLine(billId, seq, fieldRef, before, after, headId) {
+  db.prepare(`INSERT INTO bill_line (id, bill_id, seq, field_ref, before_text, after_text, employee_head_id, created_at)
+              VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), billId, seq, fieldRef, before, after, headId, (/* @__PURE__ */ new Date()).toISOString());
+}
+function journal(tableName, keyColumn, keyValue, billFid) {
+  const row = db.prepare(`SELECT * FROM ${tableName} WHERE ${keyColumn} = ?`).get(keyValue);
+  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, created_at)
+              VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), tableName, keyColumn, keyValue, "U", billFid, row ? JSON.stringify(row) : null, (/* @__PURE__ */ new Date()).toISOString());
+}
+function insertLce(headId, billType, occurredOn, billId) {
+  db.prepare(`INSERT INTO lifecycle_event (id, employee_head_id, event_type, occurred_on, bill_id, created_at)
+              SELECT ?,?,?,?,?,'x' WHERE NOT EXISTS (SELECT 1 FROM lifecycle_event WHERE employee_head_id = ? AND event_type = ? AND occurred_on = ? AND bill_id = ?)`).run(uuid(), headId, billType, occurredOn, billId, headId, billType, occurredOn, billId);
+}
+function openSeg2(headId) {
+  return db.prepare(`SELECT * FROM employee WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
+}
+function coveringMember(headId, plan) {
+  return db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND start_date <= ? AND end_date > ? ORDER BY start_date DESC LIMIT 1`).get(headId, plan, plan);
+}
+function shiftDate2(d, days) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + days);
+  return x.toISOString().slice(0, 10);
+}
+function segSwap(headId, billId, plan, overrides, segIdOut) {
+  const cur = openSeg2(headId);
+  if (!cur)
+    throw new BizError("CONFLICT", "\u5458\u5DE5\u73B0\u884C\u6BB5\u7F3A\u5931,\u62D2\u7EDD\u751F\u6548");
+  if (shiftDate2(plan, -1) <= String(cur.effective_from))
+    throw new BizError("CONFLICT", `\u751F\u6548\u65E5\u8FC7\u8FD1:\u73B0\u884C\u6BB5\u8D77\u59CB ${cur.effective_from},\u6700\u65E9\u53EF\u751F\u6548\u65E5 ${shiftDate2(String(cur.effective_from), 2)}`);
+  journal("employee", "id", String(cur.id), billId);
+  db.prepare(`UPDATE employee SET effective_to = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
+  const cols = Object.keys(cur).filter((k) => !["id", "effective_to", "seq_no", "prev_version_id"].includes(k));
+  const newId = uuid();
+  const nextSeq = db.prepare(`SELECT MAX(seq_no) AS m FROM employee WHERE head_id = ?`).get(headId).m ?? 0;
+  const vals = cols.map((k) => k in overrides ? overrides[k] : cur[k]);
+  db.prepare(`INSERT INTO employee (id, head_id, seq_no, prev_version_id, effective_from, effective_to, ${cols.join(", ")})
+              VALUES (?, ?, ?, ?, ?, ?, ${cols.map(() => "?").join(", ")})`).run(newId, headId, nextSeq + 1, String(cur.id), plan, OPEN_END, ...vals);
+  db.prepare(`UPDATE employee_head SET current_version_id = ?, updated_at = ? WHERE id = ?`).run(newId, (/* @__PURE__ */ new Date()).toISOString(), headId);
+  if (segIdOut)
+    segIdOut.v = newId;
+}
+function segRollback(headId, billId) {
+  const cur = openSeg2(headId);
+  if (!cur)
+    return;
+  db.prepare(`DELETE FROM employee WHERE id = ?`).run(String(cur.id));
+  const prev = db.prepare(`SELECT * FROM employee WHERE head_id = ? AND effective_to < ? ORDER BY seq_no DESC LIMIT 1`).get(headId, OPEN_END);
+  if (prev) {
+    db.prepare(`UPDATE employee SET effective_to = ? WHERE id = ?`).run(OPEN_END, String(prev.id));
+    db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(String(prev.id), headId);
+  }
+}
+function memberMoveCore(billId, headId, toPositionHeadId, plan) {
+  const cur = coveringMember(headId, plan);
+  if (!cur)
+    throw new BizError("CONFLICT", "\u751F\u6548\u65E5\u5F53\u5929\u5458\u5DE5\u65E0\u5728\u4EFB\u4E3B\u4EFB\u804C,\u72B6\u6001\u5DF2\u6F02\u79FB,\u62D2\u7EDD\u751F\u6548");
+  if (plan <= shiftDate2(String(cur.start_date), 1))
+    throw new BizError("CONFLICT", `\u8BA1\u5212\u751F\u6548\u65E5\u8FC7\u8FD1:\u6700\u65E9 ${shiftDate2(String(cur.start_date), 2)}(\u65E7\u4EFB\u804C\u884C\u533A\u95F4\u4E0D\u53EF\u4E3A\u96F6\u957F\u5EA6)`);
+  journal("position_member", "id", String(cur.id), billId);
+  db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
+  const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(toPositionHeadId);
+  if (!pos)
+    throw new BizError("CONFLICT", "\u8C03\u5165\u804C\u4F4D\u4E0D\u5B58\u5728");
+  db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+              VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
+}
+function memberTerminalCore(billId, headId, plan) {
+  const open = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).all(headId, OPEN_END);
+  for (const m of open) {
+    journal("position_member", "id", String(m.id), billId);
+    db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
+  }
+  const last = open[open.length - 1];
+  if (last && !db.prepare(`SELECT 1 FROM position_member WHERE employee_head_id = ? AND source_bill_id = ?`).get(headId, billId)) {
+    db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, remark, source_bill_id, created_at)
+                VALUES (?,?,?,?,1,1,?,?,?,?,?)`).run(uuid(), String(last.position_head_id), headId, last.org_unit_head_id ?? null, plan, OPEN_END, last.remark ?? null, billId, (/* @__PURE__ */ new Date()).toISOString());
+  }
+}
+function ensureNoOpenBill(headId, billType, plan, label) {
+  const dup = db.prepare(`SELECT bill_no FROM bill WHERE employee_head_id = ? AND bill_type = ? AND plan_effective_date = ? AND status IN (1,2,3,4)`).get(headId, billType, plan);
+  if (dup)
+    throw new BizError("CONFLICT", `\u8BE5\u5458\u5DE5\u5728\u6B64\u751F\u6548\u65E5\u5DF2\u6709\u8FDB\u884C\u4E2D\u7684${label}\uFF08\u5355\u53F7 ${dup.bill_no}\uFF09`);
+  const open = db.prepare(`SELECT bill_no FROM bill WHERE employee_head_id = ? AND bill_type = ? AND status IN (1,2,3)`).get(headId, billType);
+  if (open)
+    throw new BizError("CONFLICT", `\u8BE5\u5458\u5DE5\u5DF2\u6709\u5728\u9014\u7684${label}\uFF08\u5355\u53F7 ${open.bill_no}\uFF09,\u8BF7\u5148\u5904\u7406\u540E\u518D\u53D1\u8D77\u65B0\u5355`);
+}
+function createBill(billType, headId, plan, reason, extra = {}) {
+  const id = uuid();
+  const billNo = nextBillNo(billType);
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, source_contract_id)
+              VALUES (?,?,?,?,1,?,?,?,?,?,?,?)`).run(id, billNo, billType, TITLE[billType] ?? billType, headId, plan, reason, "local", now, extra.toPositionHeadId ?? null, extra.sourceContractId ?? null);
+  return { id, billNo };
+}
+function requireEmp(headId) {
+  if (!db.prepare(`SELECT 1 FROM employee_head WHERE id = ? AND is_deleted = 0`).get(headId))
+    throw new BizError("CONFLICT", "\u5458\u5DE5\u4E0D\u5B58\u5728");
+}
+function effectByType(bill) {
+  const billId = String(bill.id), billType = String(bill.bill_type), plan = String(bill.plan_effective_date);
+  const headId = bill.employee_head_id ? String(bill.employee_head_id) : "";
+  const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(billId);
+  const lineOf = (ref, eh) => (lines.find((l) => l.field_ref === ref && (eh ? l.employee_head_id === eh : !l.employee_head_id)) ?? lines.find((l) => l.field_ref === ref))?.after_text ?? null;
+  switch (billType) {
+    case "Fluctuation": {
+      const entryHeads = [...new Set(lines.filter((l) => l.employee_head_id).map((l) => l.employee_head_id))];
+      const toPos = String(bill.to_position_head_id);
+      for (const eh of entryHeads.length ? entryHeads : [headId])
+        memberMoveCore(billId, eh, toPos, plan);
+      insertLce(headId || entryHeads[0], billType, plan, billId);
+      break;
+    }
+    case "Resign":
+    case "Retire": {
+      const target = lineOf("TargetRelation") || (billType === "Retire" ? "\u9000\u4F11" : "\u8F9E\u804C");
+      const targetCode = target === "\u9000\u4F11" ? "008" : "009";
+      const segId = { v: "" };
+      segSwap(headId, billId, plan, { relation_code: targetCode, left_on: plan, service_state: 2, lifecycle_status: 3 }, segId);
+      memberTerminalCore(billId, headId, plan);
+      insertLce(headId, billType, plan, billId);
+      if (billType === "Resign" && lineOf("Blacklist")) {
+      }
+      break;
+    }
+    case "Regular": {
+      segSwap(headId, billId, plan, { relation_code: "002", actual_regular_date: lineOf("ActualRegular") || plan });
+      const cur = coveringMember(headId, plan);
+      if (cur) {
+        journal("position_member", "id", String(cur.id), billId);
+        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
+        db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                    VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), String(cur.position_head_id), headId, cur.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
+      }
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "Reinvite": {
+      const toPos = String(bill.to_position_head_id);
+      segSwap(headId, billId, plan, { relation_code: "004", rehire_date: plan, service_state: 1, lifecycle_status: 1, left_on: null });
+      const cur = coveringMember(headId, plan);
+      if (cur) {
+        journal("position_member", "id", String(cur.id), billId);
+        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
+      }
+      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(toPos);
+      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
+      const gText = lineOf("ReinviteGrade");
+      const lText = lineOf("ReinviteLevel");
+      const gid = gText ? db.prepare(`SELECT id FROM job_grade WHERE code = ? OR name = ?`).get(gText.trim().split(" ")[0], gText.trim())?.id : null;
+      const lid = lText ? db.prepare(`SELECT id FROM job_level WHERE code = ? OR name = ?`).get(lText.trim().split(" ")[0], lText.trim())?.id : null;
+      if (gid || lid) {
+        const pv = db.prepare(`SELECT id, grade_id, level_id FROM position WHERE head_id = ? AND effective_to = ?`).get(toPos, OPEN_END);
+        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(gid ?? pv.grade_id, lid ?? pv.level_id, pv.id);
+      }
+      db.prepare(`UPDATE position_member SET remark = (SELECT remark FROM bill WHERE id = ?) WHERE source_bill_id = ?`).run(billId, billId);
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "ReinviteFire": {
+      const target = lineOf("TargetRelation") || "\u8F9E\u804C";
+      const targetCode = target === "\u9000\u4F11" ? "008" : "009";
+      const boundary = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date = ?`).all(headId, OPEN_END, shiftDate2(plan, -1));
+      for (const m of boundary) {
+        journal("position_member", "id", String(m.id), billId);
+        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
+      }
+      const zero = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date >= ?`).all(headId, OPEN_END, plan);
+      for (const m of zero)
+        db.prepare(`DELETE FROM position_member WHERE id = ?`).run(String(m.id));
+      const open = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).all(headId, OPEN_END);
+      for (const m of open) {
+        journal("position_member", "id", String(m.id), billId);
+        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(m.id));
+      }
+      const contracts = db.prepare(`SELECT id, end_date FROM contract WHERE employee_head_id = ? AND status = 1 AND (end_date IS NULL OR end_date > ?)`).all(headId, plan);
+      for (const c of contracts) {
+        journal("contract", "id", c.id, billId);
+        db.prepare(`UPDATE contract SET end_date = ?, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), c.id);
+      }
+      const cur = openSeg2(headId);
+      if (cur && shiftDate2(plan, -1) <= String(cur.effective_from)) {
+        journal("employee", "id", String(cur.id), billId);
+        db.prepare(`DELETE FROM employee WHERE id = ?`).run(String(cur.id));
+        const prev = db.prepare(`SELECT * FROM employee WHERE head_id = ? AND id <> ? AND seq_no < ? ORDER BY seq_no DESC LIMIT 1`).get(headId, String(cur.id), Number(cur.seq_no));
+        const base = prev ?? cur;
+        const cols = Object.keys(base).filter((k) => !["id", "effective_to", "seq_no", "prev_version_id"].includes(k));
+        const newId = uuid();
+        const nextSeq = db.prepare(`SELECT MAX(seq_no) AS m FROM employee WHERE head_id = ?`).get(headId).m ?? 0;
+        const vals = cols.map((k) => k === "relation_code" ? targetCode : k === "service_state" ? 2 : k === "lifecycle_status" ? 3 : k === "left_on" ? plan : base[k]);
+        db.prepare(`INSERT INTO employee (id, head_id, seq_no, prev_version_id, effective_from, effective_to, ${cols.join(", ")})
+                    VALUES (?, ?, ?, ?, ?, ?, ${cols.map(() => "?").join(", ")})`).run(newId, headId, nextSeq + 1, String(base.id), plan, OPEN_END, ...vals);
+        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(newId, headId);
+      } else {
+        segSwap(headId, billId, plan, { relation_code: targetCode, service_state: 2, lifecycle_status: 3, left_on: plan });
+      }
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "GradeAdjust": {
+      for (const eh of new Set(lines.filter((l) => l.employee_head_id).map((l) => l.employee_head_id))) {
+        const gid = lineOf("GradeId", eh);
+        const lid = lineOf("LevelId", eh);
+        const mem = coveringMember(eh, plan) ?? db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? ORDER BY start_date DESC LIMIT 1`).get(eh, OPEN_END);
+        if (!mem)
+          continue;
+        const pv = db.prepare(`SELECT id, grade_id, level_id FROM position WHERE head_id = ? AND effective_to = ?`).get(String(mem.position_head_id), OPEN_END);
+        journal("position", "id", pv.id, billId);
+        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(gid ?? pv.grade_id, lid ?? pv.level_id, pv.id);
+      }
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "PluralityAdd":
+    case "LoanOut": {
+      const at = billType === "LoanOut" ? 3 : 2;
+      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(String(bill.to_position_head_id));
+      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                  VALUES (?,?,?,?,0,?,?,'2199-12-31',?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, at, plan, billId, (/* @__PURE__ */ new Date()).toISOString());
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "PluralityDel":
+    case "LoanBack": {
+      const at = billType === "LoanBack" ? 3 : 2;
+      const rows = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND assignment_type = ? AND end_date = ?`).all(headId, at, OPEN_END);
+      for (const m of rows) {
+        journal("position_member", "id", String(m.id), billId);
+        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
+      }
+      insertLce(headId, billType, plan, billId);
+      break;
+    }
+    case "ContractSign":
+    case "ContractRenew":
+    case "OtherContractSign": {
+      const contractNo = lineOf("ContractNo") || `${bill.bill_no}`;
+      const cat = lineOf("Category");
+      const periodKind = lineOf("PeriodKind");
+      db.prepare(`INSERT INTO contract (id, employee_head_id, contract_no, category, period_kind, start_date, sign_date, end_date, party_a, party_rep, party_addr, addr_b, remark, status, source_bill_id, scope, created_at)
+                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)`).run(uuid(), headId, contractNo, cat, periodKind, lineOf("StartDate") || plan, lineOf("SignDate") || today(), lineOf("EndDate") || null, lineOf("PartyA"), lineOf("PartyRep"), lineOf("PartyAddr"), lineOf("AddrB"), lineOf("Remark"), billId, billType === "OtherContractSign" ? "other" : "labor", (/* @__PURE__ */ new Date()).toISOString());
+      break;
+    }
+    case "ContractRenew2":
+      break;
+    case "ContractChange": {
+      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
+      const scResolved = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
+      if (scResolved) {
+        journal("contract", "id", scResolved ?? "", billId);
+        const sets = [];
+        const vals = [];
+        const map = [["Category", "category"], ["PeriodKind", "period_kind"], ["StartDate", "start_date"], ["EndDate", "end_date"], ["PartyA", "party_a"], ["PartyRep", "party_rep"], ["PartyAddr", "party_addr"], ["AddrB", "addr_b"], ["Remark", "remark"]];
+        for (const [ref, col] of map) {
+          const v = lineOf(ref);
+          if (v !== null) {
+            sets.push(`${col} = ?`);
+            vals.push(v);
+          }
+        }
+        if (sets.length) {
+          db.prepare(`UPDATE contract SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`).run(...vals, (/* @__PURE__ */ new Date()).toISOString(), scResolved);
+        }
+      }
+      break;
+    }
+    case "ContractEnd": {
+      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
+      const scEnd = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
+      if (scEnd) {
+        journal("contract", "id", scEnd, billId);
+        db.prepare(`UPDATE contract SET terminate_date = ?, status = 3, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), scEnd);
+      }
+      break;
+    }
+    case "ContractFree": {
+      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
+      const scFree = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
+      if (scFree) {
+        journal("contract", "id", scFree, billId);
+        db.prepare(`UPDATE contract SET free_date = ?, status = 2, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), scFree);
+      }
+      break;
+    }
+    default:
+      throw new BizError("CONFLICT", `\u5355\u636E\u7C7B\u578B ${billType} \u7684\u751F\u6548\u903B\u8F91\u672A\u5B9E\u73B0`);
+  }
+}
+function unapplyByType(bill) {
+  const billId = String(bill.id), billType = String(bill.bill_type), plan = String(bill.plan_effective_date);
+  const headId = bill.employee_head_id ? String(bill.employee_head_id) : "";
+  db.prepare(`DELETE FROM position_member WHERE source_bill_id = ?`).run(billId);
+  switch (billType) {
+    case "Fluctuation": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND (source_bill_id IS NULL OR source_bill_id <> ?)`).run(OPEN_END, headId, shiftDate2(plan, -1), billId);
+      break;
+    }
+    case "Resign":
+    case "Retire": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(OPEN_END, headId, plan);
+      segRollback(headId, billId);
+      break;
+    }
+    case "Regular": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date < ?`).run(OPEN_END, headId, shiftDate2(plan, -1), shiftDate2(plan, -1));
+      segRollback(headId, billId);
+      break;
+    }
+    case "Reinvite": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND (source_bill_id IS NULL OR source_bill_id <> ?)`).run(OPEN_END, headId, shiftDate2(plan, -1), billId);
+      segRollback(headId, billId);
+      break;
+    }
+    case "ReinviteFire": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(OPEN_END, headId, plan);
+      db.prepare(`UPDATE contract SET end_date = (SELECT before_json IS NOT NULL AND 1), updated_at = ? WHERE id IN (SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract')`).run((/* @__PURE__ */ new Date()).toISOString(), billId);
+      segRollback(headId, billId);
+      break;
+    }
+    case "GradeAdjust": {
+      const js = db.prepare(`SELECT key_value, before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'position'`).all(billId);
+      for (const j of js) {
+        if (!j.before_json)
+          continue;
+        const before = JSON.parse(j.before_json);
+        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(before.grade_id, before.level_id, j.key_value);
+      }
+      break;
+    }
+    case "PluralityAdd":
+    case "LoanOut":
+      break;
+    case "PluralityDel":
+    case "LoanBack": {
+      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND assignment_type IN (2,3) AND end_date = ?`).run(OPEN_END, headId, plan);
+      break;
+    }
+    case "ContractSign":
+    case "OtherContractSign":
+    case "ContractRenew": {
+      db.prepare(`DELETE FROM contract WHERE source_bill_id = ?`).run(billId);
+      break;
+    }
+    case "ContractChange": {
+      const scCh = db.prepare(`SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId)?.key_value ?? null;
+      if (scCh) {
+        const j = db.prepare(`SELECT before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId);
+        if (j?.before_json) {
+          const before = JSON.parse(j.before_json);
+          db.prepare(`UPDATE contract SET category = ?, period_kind = ?, start_date = ?, end_date = ?, party_a = ?, party_rep = ?, party_addr = ?, addr_b = ?, remark = ?, updated_at = ? WHERE id = ?`).run(before.category, before.period_kind, before.start_date, before.end_date, before.party_a, before.party_rep, before.party_addr, before.addr_b, before.remark, (/* @__PURE__ */ new Date()).toISOString(), scCh);
+        }
+      }
+      break;
+    }
+    case "ContractEnd":
+    case "ContractFree": {
+      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
+      const scU = db.prepare(`SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId)?.key_value ?? null;
+      if (scU) {
+        const j = db.prepare(`SELECT before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId);
+        if (j?.before_json) {
+          const before = JSON.parse(j.before_json);
+          db.prepare(`UPDATE contract SET terminate_date = ?, free_date = ?, status = ?, updated_at = ? WHERE id = ?`).run(before.terminate_date, before.free_date, before.status, (/* @__PURE__ */ new Date()).toISOString(), scU);
+        }
+      }
+      break;
+    }
+  }
+  db.prepare(`DELETE FROM lifecycle_event WHERE bill_id = ?`).run(billId);
+}
+function getBill(id) {
+  const b = db.prepare(`SELECT * FROM bill WHERE id = ?`).get(id);
+  if (!b)
+    throw new BizError("CONFLICT", "\u5355\u636E\u4E0D\u5B58\u5728");
+  return b;
+}
+function setStatus(id, status) {
+  db.prepare(`UPDATE bill SET status = ?, updated_at = ? WHERE id = ?`).run(status, (/* @__PURE__ */ new Date()).toISOString(), id);
+}
+function posShape(headId) {
+  const r = db.prepare(`SELECT h.id, h.code, p.name FROM position_head h JOIN position p ON p.head_id = h.id AND p.effective_to = ? WHERE h.id = ?`).get(OPEN_END, headId);
+  if (!r)
+    return null;
+  const head = db.prepare(`SELECT org_unit_head_id FROM position_head WHERE id = ?`).get(headId);
+  const org = head?.org_unit_head_id ? db.prepare(`SELECT name FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(head.org_unit_head_id, OPEN_END) : void 0;
+  return { headId: r.id, code: r.code, name: r.name, orgName: org?.name ?? null };
+}
+var import_express9, billsRouter, PREFIX, TITLE, transit;
+var init_bills = __esm({
+  "dist/routes/bills.js"() {
+    import_express9 = __toESM(require_express2(), 1);
+    init_db();
+    init_history();
+    billsRouter = (0, import_express9.Router)();
+    PREFIX = {
+      Fluctuation: "DD",
+      Regular: "ZZ",
+      Resign: "CZ",
+      Retire: "TX",
+      Reinvite: "ZP",
+      ReinviteFire: "ZPZ",
+      GradeAdjust: "GA",
+      PluralityAdd: "JZ",
+      PluralityDel: "JZZ",
+      LoanOut: "JC",
+      LoanBack: "JCZ",
+      ContractSign: "Q",
+      ContractRenew: "Q",
+      ContractChange: "Q",
+      ContractEnd: "Q",
+      ContractFree: "Q",
+      OtherContractSign: "Q",
+      Hire: "RZ"
+    };
+    TITLE = {
+      Fluctuation: "\u516C\u53F8\u5185\u90E8\u8C03\u52A8",
+      Regular: "\u8F6C\u6B63\u7533\u8BF7",
+      Resign: "\u79BB\u804C\u7533\u8BF7",
+      Retire: "\u9000\u4F11\u7533\u8BF7",
+      Reinvite: "\u8FD4\u8058\u7533\u8BF7",
+      ReinviteFire: "\u8FD4\u8058\u7EC8\u6B62\u7533\u8BF7",
+      GradeAdjust: "\u804C\u7EA7\u8C03\u6574",
+      PluralityAdd: "\u517C\u804C\u65B0\u589E",
+      PluralityDel: "\u517C\u804C\u7EC8\u6B62",
+      LoanOut: "\u501F\u51FA",
+      LoanBack: "\u501F\u8C03\u7EC8\u6B62",
+      ContractSign: "\u5408\u540C\u65B0\u7B7E",
+      ContractRenew: "\u5408\u540C\u7EED\u7B7E",
+      ContractChange: "\u5408\u540C\u53D8\u66F4",
+      ContractEnd: "\u5408\u540C\u7EC8\u6B62",
+      ContractFree: "\u5408\u540C\u89E3\u9664",
+      OtherContractSign: "\u5176\u4ED6\u5408\u540C\u7B7E\u8BA2",
+      Hire: "\u5165\u804C"
+    };
+    billsRouter.post("/transfer-multi", wrap((req, res) => {
+      const b = req.body;
+      if (!b.employeeHeadIds?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
+      const plan = b.planEffectiveDate;
+      const pos = db.prepare(`SELECT id FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId);
+      if (!pos)
+        throw new BizError("CONFLICT", "\u76EE\u6807\u804C\u4F4D\u4E0D\u5B58\u5728");
+      const first = createBill("Fluctuation", b.employeeHeadIds[0], plan, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
+      let seq = 0;
+      for (const eh of b.employeeHeadIds) {
+        requireEmp(eh);
+        ensureNoOpenBill(eh, "Fluctuation", plan, "\u8C03\u52A8\u5355");
+        const cur = coveringMember(eh, plan);
+        const posCur = cur ? db.prepare(`SELECT code FROM position_head WHERE id = ?`).get(cur.position_head_id) : void 0;
+        const posNew = db.prepare(`SELECT code FROM position_head WHERE id = ?`).get(b.toPositionHeadId);
+        insertLine(first.id, ++seq, "Position", posCur?.code ?? null, posNew.code, eh);
+      }
+      ok(res, { id: first.id, billNo: first.billNo, billType: "Fluctuation", status: 1, planEffectiveDate: plan, entryCount: b.employeeHeadIds.length });
+    }));
+    billsRouter.post("/regular-multi", wrap((req, res) => {
+      const b = req.body;
+      if (!b.entries?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
+      const plan = b.planEffectiveDate;
+      for (const e of b.entries) {
+        requireEmp(e.employeeHeadId);
+        ensureNoOpenBill(e.employeeHeadId, "Regular", plan, "\u8F6C\u6B63\u5355");
+      }
+      const first = createBill("Regular", b.entries[0].employeeHeadId, plan, b.reason ?? null);
+      let seq = 0;
+      for (const e of b.entries) {
+        insertLine(first.id, ++seq, "ExpectRegular", null, e.expectRegular ?? null, e.employeeHeadId);
+        insertLine(first.id, ++seq, "ActualRegular", null, e.actualRegular ?? plan, e.employeeHeadId);
+      }
+      ok(res, { id: first.id, billNo: first.billNo, billType: "Regular", status: 1, planEffectiveDate: plan });
+    }));
+    billsRouter.post("/secondary-add-multi", wrap((req, res) => {
+      const b = req.body;
+      const billType = b.billType || "PluralityAdd";
+      const label = billType === "LoanOut" ? "\u501F\u8C03\u5355" : "\u517C\u804C\u5355";
+      if (!b.employeeHeadIds?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
+      if (!db.prepare(`SELECT 1 FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId))
+        throw new BizError("CONFLICT", "\u76EE\u6807\u804C\u4F4D\u4E0D\u5B58\u5728");
+      const first = createBill(billType, b.employeeHeadIds[0], b.planEffectiveDate, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
+      for (const eh of b.employeeHeadIds) {
+        requireEmp(eh);
+        ensureNoOpenBill(eh, billType, b.planEffectiveDate, label);
+      }
+      if (b.expectedBackDate)
+        insertLine(first.id, 1, "ExpectedBack", null, b.expectedBackDate, null);
+      ok(res, { id: first.id, billNo: first.billNo, billType, status: 1, planEffectiveDate: b.planEffectiveDate, entryCount: b.employeeHeadIds.length });
+    }));
+    billsRouter.post("/secondary-end-multi", wrap((req, res) => {
+      const b = req.body;
+      const billType = b.billType || "PluralityDel";
+      if (!b.employeeHeadIds?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
+      const first = createBill(billType, b.employeeHeadIds[0], b.planEffectiveDate, b.reason ?? null);
+      for (const eh of b.employeeHeadIds) {
+        requireEmp(eh);
+        ensureNoOpenBill(eh, billType, b.planEffectiveDate, "\u7EC8\u6B62\u5355");
+      }
+      ok(res, { id: first.id, billNo: first.billNo, billType, status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/grade-adjust-multi", wrap((req, res) => {
+      const b = req.body;
+      if (!b.entries?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
+      const first = createBill("GradeAdjust", b.entries[0].employeeHeadId, b.planEffectiveDate, b.reason ?? null);
+      let seq = 0;
+      for (const e of b.entries) {
+        requireEmp(e.employeeHeadId);
+        const g = e.newGradeId ? db.prepare(`SELECT code, name FROM job_grade WHERE id = ?`).get(e.newGradeId) : null;
+        const l = e.newLevelId ? db.prepare(`SELECT code, name FROM job_level WHERE id = ?`).get(e.newLevelId) : null;
+        insertLine(first.id, ++seq, "Grade", null, g ? `${g.code} ${g.name}` : null, e.employeeHeadId);
+        insertLine(first.id, ++seq, "Level", null, l ? `${l.code} ${l.name}` : null, e.employeeHeadId);
+        if (e.newGradeId)
+          insertLine(first.id, ++seq, "GradeId", null, e.newGradeId, e.employeeHeadId);
+        if (e.newLevelId)
+          insertLine(first.id, ++seq, "LevelId", null, e.newLevelId, e.employeeHeadId);
+        if (e.remark)
+          insertLine(first.id, ++seq, "Remark", null, e.remark, e.employeeHeadId);
+      }
+      ok(res, { id: first.id, billNo: first.billNo, billType: "GradeAdjust", status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/resign", wrap((req, res) => {
+      const b = req.body;
+      requireEmp(b.employeeHeadId);
+      ensureNoOpenBill(b.employeeHeadId, "Resign", b.planEffectiveDate, "\u79BB\u804C\u5355");
+      const f = createBill("Resign", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
+      insertLine(f.id, 1, "TargetRelation", null, "\u8F9E\u804C", b.employeeHeadId);
+      insertLine(f.id, 2, "LastWorkDate", null, b.planEffectiveDate, b.employeeHeadId);
+      ok(res, { id: f.id, billNo: f.billNo, billType: "Resign", status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/retire", wrap((req, res) => {
+      const b = req.body;
+      requireEmp(b.employeeHeadId);
+      ensureNoOpenBill(b.employeeHeadId, "Retire", b.planEffectiveDate, "\u9000\u4F11\u5355");
+      const f = createBill("Retire", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
+      insertLine(f.id, 1, "TargetRelation", null, "\u9000\u4F11", b.employeeHeadId);
+      insertLine(f.id, 2, "LastWorkDate", null, b.planEffectiveDate, b.employeeHeadId);
+      ok(res, { id: f.id, billNo: f.billNo, billType: "Retire", status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/reinvite", wrap((req, res) => {
+      const b = req.body;
+      requireEmp(b.employeeHeadId);
+      ensureNoOpenBill(b.employeeHeadId, "Reinvite", b.planEffectiveDate, "\u8FD4\u8058\u5355");
+      const seg = openSeg2(b.employeeHeadId);
+      if (!seg || !["008", "009", "010", "011", "012"].includes(String(seg.relation_code)))
+        throw new BizError("CONFLICT", "\u73B0\u884C\u5173\u7CFB\u72B6\u6001\u975E\u7EC8\u6001,\u62D2\u7EDD\u53D1\u8D77\u8FD4\u8058");
+      const f = createBill("Reinvite", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
+      insertLine(f.id, 1, "RelationState", String(seg.relation_code ?? ""), "004 \u9000\u4F11\u8FD4\u8058", b.employeeHeadId);
+      const g = b.gradeId ? db.prepare(`SELECT code, name FROM job_grade WHERE id = ? COLLATE NOCASE`).get(b.gradeId) : null;
+      const l = b.levelId ? db.prepare(`SELECT code, name FROM job_level WHERE id = ? COLLATE NOCASE`).get(b.levelId) : null;
+      if (g)
+        insertLine(f.id, 2, "ReinviteGrade", null, `${g.code} ${g.name}`, b.employeeHeadId);
+      if (l)
+        insertLine(f.id, 3, "ReinviteLevel", null, `${l.code} ${l.name}`, b.employeeHeadId);
+      ok(res, { id: f.id, billNo: f.billNo, billType: "Reinvite", status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/reinvite-fire", wrap((req, res) => {
+      const b = req.body;
+      requireEmp(b.employeeHeadId);
+      ensureNoOpenBill(b.employeeHeadId, "ReinviteFire", b.planEffectiveDate, "\u8FD4\u8058\u7EC8\u6B62\u5355");
+      const seg = openSeg2(b.employeeHeadId);
+      if (!seg || String(seg.relation_code) !== "004")
+        throw new BizError("CONFLICT", "\u73B0\u884C\u5173\u7CFB\u72B6\u6001\u975E 004 \u9000\u4F11\u8FD4\u8058,\u72B6\u6001\u5DF2\u6F02\u79FB,\u62D2\u7EDD\u53D1\u8D77");
+      const f = createBill("ReinviteFire", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
+      insertLine(f.id, 1, "RelationState", "004 \u9000\u4F11\u8FD4\u8058", "13 \u8FD4\u8058\u7EC8\u6B62", b.employeeHeadId);
+      insertLine(f.id, 2, "TargetRelation", null, b.targetRelationState || "\u8F9E\u804C", b.employeeHeadId);
+      ok(res, { id: f.id, billNo: f.billNo, billType: "ReinviteFire", status: 1, planEffectiveDate: b.planEffectiveDate });
+    }));
+    billsRouter.post("/contract", wrap((req, res) => {
+      const b = req.body;
+      const billType = String(b.billType || "ContractSign");
+      const headId = b.employeeHeadId || b.employeeHeadIds?.[0] || "";
+      requireEmp(headId);
+      const plan = String(b.planEffectiveDate || today());
+      const f = createBill(billType, headId, plan, b.reason ?? null, { sourceContractId: b.sourceContractId ?? null });
+      const lines = [
+        ["ContractNo", b.contractNo],
+        ["Category", b.category],
+        ["PartyA", b.partyA],
+        ["PartyRep", b.partyRep],
+        ["PartyAddr", b.partyAddr],
+        ["AddrB", b.addrB],
+        ["PeriodKind", b.periodKind],
+        ["StartDate", b.startDate],
+        ["SignDate", b.signDate],
+        ["EndDate", b.endDate],
+        ["Remark", b.remark]
+      ];
+      let seq = 0;
+      for (const [ref, v] of lines)
+        if (v)
+          insertLine(f.id, ++seq, ref, null, v, headId);
+      ok(res, { id: f.id, billNo: f.billNo, billType, status: 1, planEffectiveDate: plan });
+    }));
+    transit = (from, to) => wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (!from.includes(Number(b.status)))
+        throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u8BE5\u64CD\u4F5C\uFF08\u5F53\u524D ${b.status}\uFF09`);
+      setStatus(String(b.id), to);
+      ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: to, planEffectiveDate: b.plan_effective_date });
+    });
+    billsRouter.post("/:id/submit", transit([1], 2));
+    billsRouter.post("/:id/approve", transit([2], 3));
+    billsRouter.post("/:id/withdraw", transit([2], 1));
+    billsRouter.post("/:id/reject", transit([2], 5));
+    billsRouter.post("/:id/void", transit([1], 6));
+    billsRouter.post("/:id/effect", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (![2, 3].includes(Number(b.status)))
+        throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u751F\u6548\uFF08\u5F53\u524D ${b.status},\u4E2A\u4EBA\u7248\u6D41\u7A0B:\u8349\u7A3F\u2192\u63D0\u4EA4\u2192\u751F\u6548\uFF09`);
+      db.exec("BEGIN");
+      try {
+        effectByType(b);
+        db.prepare(`UPDATE bill SET status = 4, effected_at = ?, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString(), String(b.id));
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 4, planEffectiveDate: b.plan_effective_date });
+    }));
+    billsRouter.post("/:id/unapprove", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (Number(b.status) !== 4)
+        throw new BizError("CONFLICT", "\u53EA\u6709\u5DF2\u751F\u6548\u7684\u5355\u636E\u53EF\u53CD\u5BA1\u6279");
+      db.exec("BEGIN");
+      try {
+        unapplyByType(b);
+        db.prepare(`UPDATE bill SET status = 1, approver_name = NULL, effected_at = NULL, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), String(b.id));
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 1, planEffectiveDate: b.plan_effective_date });
+    }));
+    billsRouter.delete("/:id/draft", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (Number(b.status) !== 1)
+        throw new BizError("CONFLICT", "\u4EC5\u8349\u7A3F\u53EF\u5220\u9664");
+      db.prepare(`DELETE FROM bill_line WHERE bill_id = ?`).run(String(b.id));
+      db.prepare(`DELETE FROM bill WHERE id = ?`).run(String(b.id));
+      ok(res, { id: String(b.id), deleted: true });
+    }));
+    billsRouter.get("/hire-next-code", wrap((req, res) => {
+      const count = Math.max(1, Math.min(50, parseInt(req.query.count || "1", 10) || 1));
+      const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+      let max = 0;
+      for (const { code } of rows) {
+        const n = parseInt(code, 10);
+        if (!Number.isNaN(n) && n > max)
+          max = n;
+      }
+      const codes = [];
+      for (let i = 1; i <= count; i++)
+        codes.push(String(max + i).padStart(8, "0"));
+      ok(res, { codes });
+    }));
+    billsRouter.post("/hire-manual", wrap((req, res) => {
+      const b = req.body;
+      const name = String(b.name || "").trim();
+      if (!name)
+        throw new BizError("VALIDATION_FAILED", "\u59D3\u540D\u5FC5\u586B");
+      const plan = String(b.planEffectiveDate || b.hiredOn || today());
+      const str = (k) => {
+        const v = b[k];
+        return typeof v === "string" && v.trim() ? v.trim() : null;
+      };
+      const headId = uuid();
+      const segId = uuid();
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      db.exec("BEGIN");
+      try {
+        let code = str("employeeCode") || str("code");
+        if (!code) {
+          const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+          let max = 0;
+          for (const { code: c } of rows) {
+            const n = parseInt(c, 10);
+            if (!Number.isNaN(n) && n > max)
+              max = n;
+          }
+          code = String(max + 1).padStart(8, "0");
+        }
+        if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
+          throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
+        const idCard = str("idCardNo");
+        if (idCard && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(idCard, OPEN_END))
+          throw new BizError("CONFLICT", "\u8BC1\u4EF6\u53F7\u5DF2\u5B58\u5728");
+        db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
+        db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
+        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
+        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
+        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
+        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
+        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
+        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, name, str("enName"), b.gender === "\u7537" ? 1 : b.gender === "\u5973" ? 2 : null, str("birthDate"), idCard, str("idCardAddress"), str("idCardValidFrom"), str("idCardValidTo"), b.idCardLongTerm ? 1 : 0, str("idCardIssuer"), str("passportNo"), str("mobile"), str("email"), str("nativePlace"), str("residencePlace"), str("address"), str("householdTypeId"), str("ethnicityId"), str("politicalStatusId"), str("maritalStatusId"), str("nationalityId"), str("highestEducationId"), str("highestDegreeId"), str("healthId"), str("foreignLang"), str("bloodType"), b.height ? Number(b.height) : null, 1, 1, str("relationCode") || "001", plan, str("workStartDate") || plan, b.probationMonths ? Number(b.probationMonths) : null, str("formalTitle"), str("workKindType"), str("workKindCategory"), str("hireSourceId"), str("workPlace"), str("computerSkill"), str("recruiter"), str("remark"), str("emergencyContact"), str("emergencyContactPhone"), str("employeeType"), plan, OPEN_END, now);
+        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
+        const positionId = str("positionId");
+        if (positionId) {
+          const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
+          if (!pos)
+            throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
+          db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
+        }
+        const billId = uuid();
+        const billNo = nextBillNo("Hire");
+        db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
+                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, str("reason") ?? null, "\u7BA1\u7406\u5458", now, positionId ?? null, now);
+        if (positionId)
+          db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
+        db.exec("COMMIT");
+        ok(res, { id: billId, billNo, billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: headId });
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    }));
+    billsRouter.post("/hire", wrap((req, res) => {
+      const b = req.body;
+      const poolFid = String(b.poolFid || "");
+      const pool = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(poolFid);
+      if (!pool)
+        throw new BizError("CONFLICT", "\u9884\u5165\u804C\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+      if (pool.entered)
+        throw new BizError("CONFLICT", "\u8BE5\u6C60\u4EBA\u5458\u5DF2\u5B8C\u6210\u5165\u804C");
+      if (b.rehireHeadId)
+        throw new BizError("VALIDATION_FAILED", "\u518D\u5165\u804C\u8BF7\u5148\u5728\u6C60\u4EBA\u5458\u4E0A\u5B8C\u6210\u5EF6\u7528\u7F16\u7801\u9009\u62E9(\u8BE5\u6D41\u7A0B\u6682\u672A\u5F00\u653E\u670D\u52A1\u7AEF)");
+      const positionId = String(b.toPositionHeadId || "");
+      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
+      if (!pos)
+        throw new BizError("VALIDATION_FAILED", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
+      const plan = String(b.planEffectiveDate || today());
+      const stateCode = String(b.relationStateCode || "001");
+      const str = (k) => {
+        const v = b[k];
+        return typeof v === "string" && v.trim() ? v.trim() : null;
+      };
+      let extra = {};
+      try {
+        extra = pool.extra_json ? JSON.parse(pool.extra_json) : {};
+      } catch {
+        extra = {};
+      }
+      db.exec("BEGIN");
+      try {
+        let empCode = typeof b.employeeCode === "string" && b.employeeCode.trim() ? b.employeeCode.trim() : null;
+        if (!empCode) {
+          const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+          let max = 0;
+          for (const { code: c } of rows) {
+            const n = parseInt(c, 10);
+            if (!Number.isNaN(n) && n > max)
+              max = n;
+          }
+          empCode = String(max + 1).padStart(8, "0");
+        }
+        if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(empCode))
+          throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${empCode} \u5DF2\u5B58\u5728`);
+        if (pool.id_card_no && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(pool.id_card_no, OPEN_END))
+          throw new BizError("CONFLICT", "\u8BC1\u4EF6\u53F7\u5DF2\u5B58\u5728\u5728\u804C\u5458\u5DE5");
+        const g = (k) => extra[k] == null || extra[k] === "" ? null : String(extra[k]);
+        const longTerm = (pool.id_card_long_term ?? g("idCardLongTerm")) === "\u662F" ? 1 : 0;
+        const headId = uuid();
+        const segId = uuid();
+        const now = (/* @__PURE__ */ new Date()).toISOString();
+        db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, empCode, segId, now);
+        db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
+        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
+        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
+        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
+        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
+        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
+        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, pool.name ?? null, pool.en_name ?? null, pool.gender != null ? Number(pool.gender) : null, pool.birth_date ?? null, pool.id_card_no ?? null, pool.id_card_address ?? null, pool.id_card_begin ?? null, pool.id_card_end ?? null, longTerm, pool.id_card_org ?? null, pool.passport_no ?? null, pool.mobile ?? null, pool.email ?? null, pool.native_place ?? null, pool.homeplace ?? null, g("livingAddress"), pool.household_type ?? null, pool.folk_eas_id ?? null, pool.political_eas_id ?? null, pool.wed_eas_id ?? null, pool.nationality_eas_id ?? null, null, pool.degree_eas_id ?? null, pool.health_eas_id ?? null, g("foreignLang"), pool.blood_type != null ? Number(pool.blood_type) : null, pool.height != null ? Number(pool.height) : null, 1, 1, stateCode, plan, pool.work_start_date ?? plan, pool.probation_months != null ? Number(pool.probation_months) : null, g("title"), g("workType"), g("workCategory"), null, pool.work_place ?? null, g("computerLevel"), pool.recruiter ?? null, g("remark"), pool.emergency_contact ?? null, pool.emergency_phone ?? null, null, plan, OPEN_END, now);
+        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
+        db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
+        const billId = uuid();
+        const billNo = nextBillNo("Hire");
+        db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
+                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, str("reason") ?? null, now, pos.id, now);
+        db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
+        db.prepare(`UPDATE pre_entry_person SET entered = 1, updated_at = ? WHERE fid = ?`).run(now, poolFid);
+        db.exec("COMMIT");
+        ok(res, { id: billId, billNo, billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: headId });
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    }));
+    billsRouter.get("/", wrap((req, res) => {
+      const q = req.query;
+      const page = Math.max(1, parseInt(q.page || "1", 10) || 1);
+      const size = Math.min(200, Math.max(1, parseInt(q.size || "20", 10) || 20));
+      const conds = ["1=1"];
+      const args = [];
+      if (q.status) {
+        conds.push("status = ?");
+        args.push(parseInt(q.status, 10));
+      }
+      if (q.billType) {
+        conds.push("bill_type = ?");
+        args.push(q.billType);
+      }
+      if (q.group) {
+        const groups = {
+          contract: ["ContractSign", "ContractRenew", "ContractChange", "ContractEnd", "ContractFree", "OtherContractSign"],
+          fluctuation: ["Fluctuation"]
+        };
+        const list = groups[q.group];
+        if (list) {
+          conds.push(`bill_type IN (${list.map(() => "?").join(",")})`);
+          args.push(...list);
+        }
+      }
+      if (q.employeeHeadId) {
+        conds.push("(employee_head_id = ? OR id IN (SELECT bill_id FROM bill_line WHERE employee_head_id = ?))");
+        args.push(q.employeeHeadId, q.employeeHeadId);
+      }
+      if (q.submittedOnly === "true")
+        conds.push("status IN (2,3,4,5)");
+      const where = conds.join(" AND ");
+      const total = db.prepare(`SELECT COUNT(*) AS n FROM bill WHERE ${where}`).get(...args).n;
+      const rows = db.prepare(`SELECT * FROM bill WHERE ${where} ORDER BY created_at DESC, bill_no DESC LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
+      const data = rows.map((r) => {
+        const emp = r.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : void 0;
+        const fromPos = r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null;
+        const toPos = r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null;
+        const deptOrg = toPos?.headId ?? fromPos?.headId ? db.prepare(`SELECT org_unit_head_id FROM position_head WHERE id = ?`).get(toPos?.headId ?? fromPos?.headId ?? "") : void 0;
+        const org = deptOrg?.org_unit_head_id ? db.prepare(`SELECT name FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(deptOrg.org_unit_head_id ?? "", OPEN_END) : void 0;
+        return {
+          id: r.id,
+          billNo: r.bill_no,
+          billType: r.bill_type,
+          title: r.title,
+          status: r.status,
+          reason: r.reason,
+          remark: r.remark,
+          employee: { headId: r.employee_head_id, code: emp?.code ?? null, name: emp?.name ?? null },
+          fromPosition: fromPos,
+          toPosition: toPos,
+          planEffectiveDate: r.plan_effective_date,
+          approvedAt: null,
+          effectedAt: r.effected_at,
+          createdAt: r.created_at,
+          approverName: r.approver_name,
+          deptName: org?.name ?? null,
+          companyName: null
+        };
+      });
+      ok(res, data, { total, page, size });
+    }));
+    billsRouter.get("/history", billsHistoryHandler);
+    billsRouter.post("/:id/submit", transit([1], 2));
+    billsRouter.post("/:id/approve", transit([2], 3));
+    billsRouter.post("/:id/withdraw", transit([2], 1));
+    billsRouter.post("/:id/reject", transit([2], 5));
+    billsRouter.post("/:id/void", transit([1], 6));
+    billsRouter.post("/:id/effect", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (![2, 3].includes(Number(b.status)))
+        throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u751F\u6548\uFF08\u5F53\u524D ${b.status},\u4E2A\u4EBA\u7248\u6D41\u7A0B:\u8349\u7A3F\u2192\u63D0\u4EA4\u2192\u751F\u6548\uFF09`);
+      db.exec("BEGIN");
+      try {
+        effectByType(b);
+        db.prepare(`UPDATE bill SET status = 4, effected_at = ?, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString(), String(b.id));
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 4, planEffectiveDate: b.plan_effective_date });
+    }));
+    billsRouter.post("/:id/unapprove", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (Number(b.status) !== 4)
+        throw new BizError("CONFLICT", "\u53EA\u6709\u5DF2\u751F\u6548\u7684\u5355\u636E\u53EF\u53CD\u5BA1\u6279");
+      db.exec("BEGIN");
+      try {
+        unapplyByType(b);
+        db.prepare(`UPDATE bill SET status = 1, approver_name = NULL, effected_at = NULL, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), String(b.id));
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 1, planEffectiveDate: b.plan_effective_date });
+    }));
+    billsRouter.delete("/:id/draft", wrap((req, res) => {
+      const b = getBill(String(req.params.id));
+      if (Number(b.status) !== 1)
+        throw new BizError("CONFLICT", "\u4EC5\u8349\u7A3F\u53EF\u5220\u9664");
+      db.prepare(`DELETE FROM bill_line WHERE bill_id = ?`).run(String(b.id));
+      db.prepare(`DELETE FROM bill WHERE id = ?`).run(String(b.id));
+      ok(res, { id: String(b.id), deleted: true });
+    }));
+    billsRouter.get("/:id", wrap((req, res) => {
+      const r = getBill(String(req.params.id));
+      const emp = r.employee_head_id ? db.prepare(`SELECT h.id, h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : void 0;
+      const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(String(r.id)).map((l) => {
+        const eh = l.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, l.employee_head_id) : void 0;
+        return { id: l.id, fieldRef: l.field_ref, before: l.before_text, after: l.after_text, employeeHeadId: l.employee_head_id, entryEmpCode: eh?.code ?? null, entryEmpName: eh?.name ?? null };
+      });
+      ok(res, {
+        id: r.id,
+        billNo: r.bill_no,
+        billType: r.bill_type,
+        title: r.title,
+        status: r.status,
+        reason: r.reason,
+        remark: r.remark,
+        employee: emp ? { headId: emp.id, code: emp.code, name: emp.name } : { headId: "", code: null, name: null },
+        applicantName: "\u4E2A\u4EBA\u7248",
+        createdAt: r.created_at,
+        effectedAt: r.effected_at,
+        planEffectiveDate: r.plan_effective_date,
+        sourceRef: r.source_ref,
+        sourceContractId: r.source_contract_id,
+        toPosition: r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null,
+        fromPosition: r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null,
+        lines
+      });
+    }));
+    billsRouter.post("/hire-manual", wrap((req, res) => {
+      const b = req.body;
+      const name = String(b.name || "").trim();
+      if (!name)
+        throw new BizError("VALIDATION_FAILED", "\u59D3\u540D\u5FC5\u586B");
+      const plan = String(b.planEffectiveDate || b.hiredOn || today());
+      const str = (k) => {
+        const v = b[k];
+        return typeof v === "string" && v.trim() ? v.trim() : null;
+      };
+      const headId = uuid();
+      const segId = uuid();
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      db.exec("BEGIN");
+      try {
+        let code = str("employeeCode") || str("code");
+        if (!code) {
+          const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+          let max = 0;
+          for (const { code: c } of rows) {
+            const n = parseInt(c, 10);
+            if (!Number.isNaN(n) && n > max)
+              max = n;
+          }
+          code = String(max + 1).padStart(8, "0");
+        }
+        if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
+          throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
+        const idCard = str("idCardNo");
+        if (idCard && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(idCard, OPEN_END))
+          throw new BizError("CONFLICT", "\u8BC1\u4EF6\u53F7\u5DF2\u5B58\u5728");
+        db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
+        db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
+        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
+        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
+        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
+        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
+        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
+        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, name, str("enName"), b.gender === "\u7537" ? 1 : b.gender === "\u5973" ? 2 : null, str("birthDate"), idCard, str("idCardAddress"), str("idCardValidFrom"), str("idCardValidTo"), b.idCardLongTerm ? 1 : 0, str("idCardIssuer"), str("passportNo"), str("mobile"), str("email"), str("nativePlace"), str("residencePlace"), str("address"), str("householdTypeId"), str("ethnicityId"), str("politicalStatusId"), str("maritalStatusId"), str("nationalityId"), str("highestEducationId"), str("highestDegreeId"), str("healthId"), str("foreignLang"), str("bloodType"), b.height ? Number(b.height) : null, 1, 1, str("relationCode") || "001", plan, str("workStartDate") || plan, b.probationMonths ? Number(b.probationMonths) : null, str("formalTitle"), str("workKindType"), str("workKindCategory"), str("hireSourceId"), str("workPlace"), str("computerSkill"), str("recruiter"), str("remark"), str("emergencyContact"), str("emergencyContactPhone"), str("employeeType"), plan, OPEN_END, now);
+        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
+        const positionId = str("positionId");
+        if (positionId) {
+          const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
+          if (!pos)
+            throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
+          db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
+        }
+        const billId = uuid();
+        const billNo = nextBillNo("Hire");
+        db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
+                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, str("reason") ?? null, "\u7BA1\u7406\u5458", now, positionId ?? null, now);
+        if (positionId)
+          db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
+        db.exec("COMMIT");
+        ok(res, { id: billId, billNo, billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: headId });
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+    }));
+    billsRouter.post("/hire-multi", wrap((req, res) => {
+      const b = req.body;
+      if (!b.poolFids?.length)
+        throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u540D\u6C60\u4EBA\u5458");
+      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId);
+      if (!pos)
+        throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
+      const plan = b.planEffectiveDate || today();
+      const results = [];
+      db.exec("BEGIN");
+      try {
+        for (let i = 0; i < b.poolFids.length; i++) {
+          const fid = b.poolFids[i];
+          const p = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(fid);
+          if (!p)
+            throw new BizError("CONFLICT", `\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728: ${fid}`);
+          if (p.entered)
+            throw new BizError("CONFLICT", `\u7F16\u53F7 ${p.number} \u5DF2\u5165\u804C`);
+          const poolStr = (col) => {
+            const v = p[col];
+            return v === null || v === void 0 || v === "" ? null : String(v);
+          };
+          const headId = uuid();
+          const segId = uuid();
+          const now = (/* @__PURE__ */ new Date()).toISOString();
+          let code = b.employeeCodes?.[i] ?? "";
+          if (!code) {
+            const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
+            let max = 0;
+            for (const { code: c } of rows) {
+              const n = parseInt(c, 10);
+              if (!Number.isNaN(n) && n > max)
+                max = n;
+            }
+            code = String(max + 1).padStart(8, "0");
+          }
+          if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
+            throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
+          const genderNum = Number(p.gender) || 1;
+          db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
+          db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
+          id_card_valid_from, id_card_valid_to, id_card_issuer, passport_no, mobile, email, native_place,
+          household_type_id, ethnicity_id, political_status_id, marital_status_id, nationality_id,
+          highest_education_id, health_id, blood_type, height, service_state, lifecycle_status, relation_code,
+          hired_on, work_start_date, probation_months, recruiter, criminal_record, work_place,
+          detention_record, dismissal_record, drug_record, family_history, credit_issue, company_understanding,
+          emergency_contact, emergency_contact_phone, effective_from, effective_to, created_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, p.name ?? "", poolStr("en_name"), genderNum, poolStr("birth_date"), poolStr("id_card_no"), poolStr("id_card_address"), poolStr("id_card_begin"), poolStr("id_card_end"), poolStr("id_card_org"), poolStr("passport_no"), poolStr("mobile"), poolStr("email"), poolStr("native_place"), poolStr("household_type"), poolStr("folk_eas_id"), poolStr("political_eas_id"), poolStr("wed_eas_id"), poolStr("nationality_eas_id"), poolStr("degree_eas_id"), poolStr("health_eas_id"), p.blood_type ? Number(p.blood_type) : null, p.height ? Number(p.height) : null, 1, 1, b.relationStateCode || "001", plan, poolStr("work_start_date") || plan, p.probation_months ? Number(p.probation_months) : null, poolStr("recruiter"), poolStr("criminal_record"), poolStr("work_place"), poolStr("detention_record"), poolStr("dismissal_record"), poolStr("drug_record"), poolStr("family_history"), poolStr("credit_issue"), poolStr("company_understanding"), poolStr("emergency_contact"), poolStr("emergency_phone"), plan, "2199-12-31", now);
+          db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
+          db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
+                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, "2199-12-31", null, now);
+          const billId = uuid();
+          const billNo = nextBillNo("Hire");
+          db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
+                  VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, b.reason ?? null, now, pos.id, now);
+          db.prepare(`UPDATE pre_entry_person SET entered = 1, updated_at = ? WHERE fid = ?`).run(now, fid);
+          results.push({ billNo, headId, number: String(p.number) });
+        }
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      ok(res, { id: results[0]?.billNo ?? "", billNo: results[0]?.billNo ?? "", billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: results[0]?.headId });
+    }));
+    billsRouter.get("/rehire-check", wrap((req, res) => {
+      const poolFid = String(req.query.poolFid || "");
+      const pool = db.prepare(`SELECT id_card_no FROM pre_entry_person WHERE fid = ?`).get(poolFid);
+      if (!pool?.id_card_no) {
+        ok(res, null);
+        return;
+      }
+      const hit = db.prepare(`SELECT h.id, h.code, e.name, rs.name AS state_name FROM employee e
+      JOIN employee_head h ON h.id = e.head_id LEFT JOIN relation_state rs ON rs.code = e.relation_code
+      WHERE e.id_card_no = ? AND e.effective_to = ?`).get(pool.id_card_no, "2199-12-31");
+      ok(res, hit ? { headId: hit.id, code: hit.code, name: hit.name, stateName: hit.state_name } : null);
+    }));
+  }
+});
+
+// bundle-entry.mjs
+init_db();
 
 // dist/hr-app.js
-var import_express16 = __toESM(require_express2(), 1);
-import fs5 from "node:fs";
-import path5 from "node:path";
+var import_express20 = __toESM(require_express2(), 1);
+init_db();
+import fs7 from "node:fs";
+import path7 from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 
 // dist/routes/org.js
 var import_express = __toESM(require_express2(), 1);
+init_db();
 var orgRouter = (0, import_express.Router)();
 var current = (headId) => db.prepare(`SELECT * FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
 orgRouter.get("/units", wrap((req, res) => {
@@ -23588,6 +24766,23 @@ orgRouter.get("/units", wrap((req, res) => {
   }
   const headType = new Map(db.prepare(`SELECT h.id AS id, t.name AS name FROM org_unit_head h LEFT JOIN org_type t ON t.id = h.org_type_id`).all().map((r) => [r.id, r.name]));
   const parentInfo = new Map(db.prepare(`SELECT head_id, name, long_code FROM org_unit WHERE ${inWindow}`).all().map((r) => [r.head_id, r]));
+  const allHeads = db.prepare(`SELECT head_id, parent_head_id, long_code FROM org_unit WHERE ${inWindow}`).all();
+  const memberCount = new Map(db.prepare(`SELECT oh.id AS oid, COUNT(*) AS n
+      FROM position_member pm JOIN position_head ph ON ph.id = pm.position_head_id
+      JOIN org_unit_head oh ON oh.id = ph.org_unit_head_id
+      WHERE pm.end_date > ? GROUP BY oh.id`).all(date).map((r) => [r.oid, r.n]));
+  const cumByHead = /* @__PURE__ */ new Map();
+  const cumOf = (headId) => {
+    if (cumByHead.has(headId))
+      return cumByHead.get(headId);
+    const own = memberCount.get(headId) ?? 0;
+    let sum = own;
+    for (const ch of allHeads)
+      if (ch.parent_head_id === headId && ch.head_id !== headId)
+        sum += cumOf(ch.head_id);
+    cumByHead.set(headId, sum);
+    return sum;
+  };
   const data = rows.map((r) => {
     const p = r.parent_head_id ? parentInfo.get(r.parent_head_id) : void 0;
     const tn = headType.get(r.head_id);
@@ -23610,7 +24805,7 @@ orgRouter.get("/units", wrap((req, res) => {
       parentName: p?.name ?? null,
       principalName: null,
       sealedOff: !!headRow?.sealed,
-      headcount: 0
+      headcount: cumOf(r.head_id)
     };
   });
   ok(res, data, { asOf: date, count: data.length });
@@ -23623,38 +24818,49 @@ function parentLongOf(longCode) {
   const idx = longCode.lastIndexOf("/");
   return idx > 0 ? longCode.slice(0, idx) : longCode;
 }
+function nextOrgCode(parentHeadId) {
+  if (parentHeadId) {
+    const autoParent = current(parentHeadId);
+    if (!autoParent)
+      throw new BizError("CONFLICT", "\u4E0A\u7EA7\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+    const parentCode = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(parentHeadId)?.code ?? "";
+    const isRootParent = parentCode === "JT";
+    const autoSiblings = db.prepare(`SELECT h.code AS code FROM org_unit_head h JOIN org_unit u ON u.head_id = h.id WHERE u.parent_head_id = ? AND u.effective_to = ?`).all(parentHeadId, OPEN_END);
+    const usedTails = /* @__PURE__ */ new Set();
+    for (const sib of autoSiblings) {
+      const tail = parseInt(String(sib.code ?? "").split(".").pop() ?? "", 10);
+      if (Number.isFinite(tail) && tail > 0)
+        usedTails.add(tail);
+    }
+    let autoMin = 1;
+    while (usedTails.has(autoMin))
+      autoMin++;
+    return isRootParent ? String(autoMin).padStart(2, "0") : `${parentCode}.${String(autoMin).padStart(2, "0")}`;
+  }
+  const existsRoot = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id IS NULL AND effective_to = ?`).get(OPEN_END);
+  if (existsRoot)
+    throw new BizError("CONFLICT", "\u5DF2\u5B58\u5728\u6839\u7EC4\u7EC7\uFF0C\u4E0D\u80FD\u91CD\u590D\u521B\u5EFA");
+  return "JT";
+}
+orgRouter.get("/next-code", wrap((req, res) => {
+  const parentHeadId = req.query.parentHeadId || void 0;
+  try {
+    ok(res, { code: nextOrgCode(parentHeadId) });
+  } catch (e) {
+    if (e instanceof BizError) {
+      ok(res, { code: null, message: e.message });
+      return;
+    }
+    throw e;
+  }
+}));
 orgRouter.post("/units", wrap((req, res) => {
   const { parentHeadId, name, effectiveFrom, orgTypeId } = req.body;
-  let code = req.body.code;
+  let code = req.body.code ?? "";
   if (!name?.trim())
     throw new BizError("VALIDATION_FAILED", "\u7EC4\u7EC7\u540D\u79F0\u5FC5\u586B");
-  /* \u7EC4\u7EC7\u7F16\u7801\u81EA\u52A8\u751F\u6210(\u65B9\u6848 v3):code \u4E3A\u7A7A\u65F6\u6309\u89C4\u5219\u751F\u6210;\u975E\u7A7A\u6CBF\u7528\u624B\u5DE5\u7F16\u7801\u3002\u89C4\u5219:\u6839=JT(\u5168\u6811\u552F\u4E00,\u5DF2\u5B58\u5728\u6839\u5219\u62D2\u7EDD);\u5B50=\u7236\u7801+'.'+\u4E24\u4F4D\u6D41\u6C34(\u540C\u7236\u73B0\u6709\u5B50\u5C3E\u6BB5\u6700\u5927+1,\u6EE1 99 \u81EA\u7136\u6269\u4F4D);\u5220\u9664\u540E\u6D41\u6C34\u4E0D\u590D\u7528(max+1 \u5929\u7136\u6EE1\u8DB3) */
-  if (!code || !code.trim()) {
-    if (parentHeadId) {
-      const autoParent = current(parentHeadId);
-      if (!autoParent)
-        throw new BizError("CONFLICT", "\u4E0A\u7EA7\u7EC4\u7EC7\u4E0D\u5B58\u5728");
-      const parentCode = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(parentHeadId)?.code ?? "";
-      const isRootParent = parentCode === "JT";
-      const autoSiblings = db.prepare(`SELECT h.code AS code FROM org_unit_head h JOIN org_unit u ON u.head_id = h.id WHERE u.parent_head_id = ? AND u.effective_to = ?`).all(parentHeadId, OPEN_END);
-      /* 最小空缺回填(用户口径):同父现行子码尾段整数集合,从 1 起取最小未占用 n——删除产生的空缺由下次创建回填,不允许空号 */
-      const usedTails = /* @__PURE__ */ new Set();
-      for (const s of autoSiblings) {
-        const tail = parseInt(String(s.code).split(".").pop(), 10);
-        if (Number.isFinite(tail) && tail > 0)
-          usedTails.add(tail);
-      }
-      let autoMin = 1;
-      while (usedTails.has(autoMin))
-        autoMin++;
-      code = isRootParent ? String(autoMin).padStart(2, "0") : `${parentCode}.${String(autoMin).padStart(2, "0")}`;
-    } else {
-      const existsRoot = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id IS NULL AND effective_to = ?`).get(OPEN_END);
-      if (existsRoot)
-        throw new BizError("CONFLICT", "\u5DF2\u5B58\u5728\u6839\u7EC4\u7EC7\uFF0C\u4E0D\u80FD\u91CD\u590D\u521B\u5EFA");
-      code = "JT";
-    }
-  }
+  if (!code?.trim())
+    code = nextOrgCode(parentHeadId);
   code = String(code).trim();
   const dup = db.prepare(`SELECT 1 FROM org_unit_head WHERE code = ?`).get(code.trim());
   if (dup)
@@ -23813,6 +25019,64 @@ orgRouter.put("/units/:headId/seal", wrap((req, res) => {
   db.prepare(`UPDATE org_unit_head SET sealed = ?, updated_at = ? WHERE id = ?`).run(sealed ? 1 : 0, (/* @__PURE__ */ new Date()).toISOString(), headId);
   ok(res, { id: headId, sealed });
 }));
+orgRouter.get("/units/:headId/profile", wrap((req, res) => {
+  const { headId } = req.params;
+  const h = db.prepare(`SELECT base_duty, company_name, hr_delegate_name, cost_center_code, group_names FROM org_unit_head WHERE id = ?`).get(headId);
+  if (!h)
+    throw new BizError("CONFLICT", "\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+  ok(res, {
+    baseDuty: h.base_duty,
+    companyName: h.company_name,
+    hrDelegateName: h.hr_delegate_name,
+    costCenterCode: h.cost_center_code,
+    groupNames: (h.group_names ?? "").split("/").map((s) => s.trim()).filter(Boolean),
+    scopes: []
+  });
+}));
+orgRouter.put("/units/:headId/duty", wrap((req, res) => {
+  const { headId } = req.params;
+  const { baseDuty } = req.body;
+  const head = db.prepare(`SELECT id, base_duty, sealed FROM org_unit_head WHERE id = ?`).get(headId);
+  if (!head)
+    throw new BizError("CONFLICT", "\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+  if (head.sealed)
+    throw new BizError("ORG_SEALED", "\u7EC4\u7EC7\u5DF2\u5C01\u5B58,\u4E0D\u53EF\u4FEE\u6539\u804C\u8D23(\u8BF7\u5148\u542F\u7528)");
+  const val = baseDuty !== void 0 ? baseDuty.trim() || null : head.base_duty;
+  const journalId = uuid();
+  db.prepare(`UPDATE org_unit_head SET base_duty = ?, updated_at = ? WHERE id = ?`).run(val, (/* @__PURE__ */ new Date()).toISOString(), headId);
+  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+              VALUES (?,?,?,?,?,?,?,?,?)`).run(journalId, "org_unit_head", "id", headId, "update", "ORG-DUTY-" + headId, JSON.stringify({ baseDuty: head.base_duty }), JSON.stringify({ baseDuty: val }), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { headId, saved: 1, journalId });
+}));
+orgRouter.put("/units/:headId/profile", wrap((req, res) => {
+  const { headId } = req.params;
+  const b = req.body;
+  const head = db.prepare(`SELECT id, company_name, hr_delegate_name, cost_center_code, group_names, sealed FROM org_unit_head WHERE id = ?`).get(headId);
+  if (!head)
+    throw new BizError("CONFLICT", "\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+  if (head.sealed)
+    throw new BizError("ORG_SEALED", "\u7EC4\u7EC7\u5DF2\u5C01\u5B58,\u4E0D\u53EF\u4FEE\u6539\u4E1A\u52A1\u7EC4\u7EC7\u7EF4\u5EA6(\u8BF7\u5148\u542F\u7528)");
+  const val = (s, cur) => s !== void 0 ? s.trim() || null : cur;
+  const next = {
+    company_name: val(b.companyName, head.company_name),
+    hr_delegate_name: val(b.hrDelegateName, head.hr_delegate_name),
+    cost_center_code: val(b.costCenterCode, head.cost_center_code),
+    group_names: val(b.groupNames, head.group_names)
+  };
+  const journalId = uuid();
+  db.prepare(`UPDATE org_unit_head SET company_name = ?, hr_delegate_name = ?, cost_center_code = ?, group_names = ?, updated_at = ? WHERE id = ?`).run(next.company_name, next.hr_delegate_name, next.cost_center_code, next.group_names, (/* @__PURE__ */ new Date()).toISOString(), headId);
+  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+              VALUES (?,?,?,?,?,?,?,?,?)`).run(journalId, "org_unit_head", "id", headId, "update", "ORG-DIMS-" + headId, JSON.stringify({ companyName: head.company_name, hrDelegateName: head.hr_delegate_name, costCenterCode: head.cost_center_code, groupNames: head.group_names }), JSON.stringify({ companyName: next.company_name, hrDelegateName: next.hr_delegate_name, costCenterCode: next.cost_center_code, groupNames: next.group_names }), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { headId, saved: 1, journalId });
+}));
+orgRouter.get("/units/:headId/versions", wrap((req, res) => {
+  const { headId } = req.params;
+  const head = db.prepare(`SELECT id FROM org_unit_head WHERE id = ?`).get(headId);
+  if (!head)
+    throw new BizError("CONFLICT", "\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+  const rows = db.prepare(`SELECT id, name, effective_from, effective_to FROM org_unit WHERE head_id = ? ORDER BY effective_from DESC, created_at DESC`).all(headId);
+  ok(res, rows.map((r) => ({ id: r.id, name: r.name, effectiveFrom: r.effective_from, effectiveTo: r.effective_to, isCurrent: r.effective_to === OPEN_END })));
+}));
 orgRouter.get("/types", wrap((_req, res) => {
   const rows = db.prepare(`SELECT id, code, name FROM org_type ORDER BY category`).all();
   ok(res, rows);
@@ -23874,6 +25138,7 @@ orgRouter.put("/gradeplan/:kind/:id", wrap((req, res) => {
 
 // dist/routes/positions.js
 var import_express2 = __toESM(require_express2(), 1);
+init_db();
 var positionRouter = (0, import_express2.Router)();
 var current2 = (headId) => db.prepare(`SELECT * FROM position WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
 positionRouter.get("/positions", wrap((req, res) => {
@@ -23948,30 +25213,47 @@ function companyOf(longCode) {
   }
   return self.name;
 }
+function nextPositionCode(orgUnitHeadId) {
+  const orgHead = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(orgUnitHeadId);
+  if (!orgHead?.code)
+    throw new BizError("CONFLICT", "\u6240\u5C5E\u7EC4\u7EC7\u4E0D\u5B58\u5728\u6216\u65E0\u7F16\u7801");
+  const peers = db.prepare(`SELECT code FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).all(orgUnitHeadId);
+  const usedTails = /* @__PURE__ */ new Set();
+  for (const p of peers) {
+    const tail = parseInt(String(p.code ?? "").split("-").pop() ?? "", 10);
+    if (Number.isFinite(tail) && tail > 0)
+      usedTails.add(tail);
+  }
+  let posMin = 1;
+  while (usedTails.has(posMin))
+    posMin++;
+  return `${orgHead.code}-${String(posMin).padStart(2, "0")}`;
+}
+positionRouter.get("/positions/next-code", wrap((req, res) => {
+  const orgUnitHeadId = req.query.orgUnitHeadId || "";
+  if (!orgUnitHeadId) {
+    ok(res, { code: null, message: "\u8BF7\u5148\u9009\u62E9\u6240\u5C5E\u7EC4\u7EC7" });
+    return;
+  }
+  try {
+    ok(res, { code: nextPositionCode(orgUnitHeadId) });
+  } catch (e) {
+    if (e instanceof BizError) {
+      ok(res, { code: null, message: e.message });
+      return;
+    }
+    throw e;
+  }
+}));
 positionRouter.post("/positions", wrap((req, res) => {
   const { orgUnitHeadId, name, headcount, parentHeadId, effectiveFrom } = req.body;
-  let code = req.body.code;
+  let code = req.body.code ?? "";
   if (!name?.trim())
     throw new BizError("VALIDATION_FAILED", "\u804C\u4F4D\u540D\u79F0\u5FC5\u586B");
   if (!orgUnitHeadId)
     throw new BizError("VALIDATION_FAILED", "\u6240\u5C5E\u90E8\u95E8\u5FC5\u586B");
-  /* \u804C\u4F4D\u7F16\u7801\u81EA\u52A8\u751F\u6210(\u7528\u6237\u53E3\u5F84):code \u4E3A\u7A7A\u2192\u6240\u5C5E\u7EC4\u7EC7\u7801+'-'+\u4E24\u4F4D\u6D41\u6C34(\u540C\u7EC4\u7EC7\u73B0\u884C\u804C\u4F4D\u7801 '-' \u540E\u5C3E\u6BB5\u6700\u5C0F\u672A\u5360\u7528 n,\u5220\u9664\u7A7A\u7F3A\u56DE\u586B);\u7EC4\u7EC7\u7801\u542B '.' \u539F\u6837\u4FDD\u7559;\u975E\u7A7A\u6CBF\u7528\u624B\u5DE5\u7F16\u7801 */
-  if (!code || !code.trim()) {
-    const orgHead = db.prepare(`SELECT code FROM org_unit_head WHERE id = ?`).get(orgUnitHeadId);
-    if (!orgHead?.code)
-      throw new BizError("CONFLICT", "\u6240\u5C5E\u7EC4\u7EC7\u4E0D\u5B58\u5728\u6216\u65E0\u7F16\u7801");
-    const peers = db.prepare(`SELECT code FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).all(orgUnitHeadId);
-    const usedTails = /* @__PURE__ */ new Set();
-    for (const p of peers) {
-      const tail = parseInt(String(p.code).split("-").pop(), 10);
-      if (Number.isFinite(tail) && tail > 0)
-        usedTails.add(tail);
-    }
-    let posMin = 1;
-    while (usedTails.has(posMin))
-      posMin++;
-    code = `${orgHead.code}-${String(posMin).padStart(2, "0")}`;
-  }
+  if (!code?.trim())
+    code = nextPositionCode(orgUnitHeadId);
   code = String(code).trim();
   if (db.prepare(`SELECT 1 FROM position_head WHERE code = ?`).get(code.trim()))
     throw new BizError("CONFLICT", `\u804C\u4F4D\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
@@ -24002,6 +25284,76 @@ positionRouter.put("/positions/:headId", wrap((req, res) => {
 
 // dist/routes/sys.js
 var import_express3 = __toESM(require_express2(), 1);
+init_db();
+
+// dist/roster.js
+init_db();
+var EXPORT_FIELD_DEFS = [
+  { key: "Code", label: "\u5DE5\u53F7", sensitive: false },
+  { key: "Name", label: "\u59D3\u540D", sensitive: false },
+  { key: "Gender", label: "\u6027\u522B", sensitive: false },
+  { key: "RelationState", label: "\u7528\u5DE5\u72B6\u6001", sensitive: false },
+  { key: "HiredOn", label: "\u5230\u804C\u65E5", sensitive: false },
+  { key: "LeftOn", label: "\u79BB\u804C\u65E5", sensitive: false },
+  { key: "OrgPath", label: "\u7EC4\u7EC7\u8DEF\u5F84", sensitive: false },
+  { key: "Position", label: "\u4EFB\u804C\u804C\u4F4D", sensitive: false },
+  { key: "Mobile", label: "\u624B\u673A", sensitive: true },
+  { key: "Email", label: "\u90AE\u7BB1", sensitive: true },
+  { key: "BirthDate", label: "\u51FA\u751F\u65E5\u671F", sensitive: true }
+];
+function todayStr() {
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+}
+var exportRosterRows = () => db.prepare(`
+  SELECT h.code AS code, e.name AS name, e.gender AS gender, rs.name AS relation_state,
+         e.hired_on AS hired_on, e.left_on AS left_on, e.mobile AS mobile, e.email AS email, e.birth_date AS birth_date,
+         (SELECT o.long_code FROM position_member m JOIN org_unit o ON o.head_id = m.org_unit_head_id AND o.effective_to = ?
+          WHERE m.employee_head_id = e.head_id AND m.is_primary = 1 AND m.end_date >= ? LIMIT 1) AS org_path,
+         (SELECT p.name FROM position_member m JOIN position p ON p.head_id = m.position_head_id AND p.effective_to = ?
+          WHERE m.employee_head_id = e.head_id AND m.is_primary = 1 AND m.end_date >= ? LIMIT 1) AS position_name
+  FROM employee e
+  JOIN employee_head h ON h.id = e.head_id
+  LEFT JOIN relation_state rs ON rs.code = e.relation_code
+  WHERE e.effective_from <= ? AND e.effective_to > ?`).all(todayStr(), todayStr(), todayStr(), todayStr(), todayStr(), todayStr());
+var exportFieldValues = (f, r) => {
+  switch (f.key) {
+    case "Code":
+      return r.code ?? "";
+    case "Name":
+      return r.name ?? "";
+    case "Gender":
+      return r.gender ?? "";
+    case "RelationState":
+      return r.relation_state ?? "";
+    case "HiredOn":
+      return (r.hired_on ?? "").slice(0, 10);
+    case "LeftOn":
+      return (r.left_on ?? "").slice(0, 10);
+    case "OrgPath":
+      return r.org_path ?? "";
+    case "Position":
+      return r.position_name ?? "";
+    case "Mobile":
+      return r.mobile ?? "";
+    case "Email":
+      return r.email ?? "";
+    case "BirthDate":
+      return (r.birth_date ?? "").slice(0, 10);
+    default:
+      return "";
+  }
+};
+var buildRosterCsv = (fields) => {
+  const rows = exportRosterRows();
+  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const lines = [fields.map((f) => q(f.label)).join(",")];
+  for (const row of rows)
+    lines.push(fields.map((f) => q(exportFieldValues(f, row))).join(","));
+  return "\uFEFF" + lines.join("\r\n");
+};
+
+// dist/routes/sys.js
+import { createHash } from "node:crypto";
 var sysRouter = (0, import_express3.Router)();
 sysRouter.get("/dictionaries", (req, res) => {
   const raw = req.query.types || "";
@@ -24140,14 +25492,110 @@ sysRouter.post("/fielddefs/:id/toggle", (req, res) => {
   db.prepare(`UPDATE sys_fielddef SET is_active = ? WHERE id = ?`).run(row.is_active ? 0 : 1, id);
   ok(res, fdView(id));
 });
+var EXPORT_REQUESTER = "\u4E2A\u4EBA\u7248";
+var exportRowView = (r) => ({
+  id: r.id,
+  requestNo: r.request_no,
+  entityType: r.entity_type,
+  fieldList: r.field_list.split(",").map((k) => EXPORT_FIELD_DEFS.find((d) => d.key === k)?.label ?? k).join(","),
+  rowEstimate: r.row_estimate,
+  containsSensitive: !!r.contains_sensitive,
+  status: r.status,
+  reason: r.reason,
+  approvedAt: r.approved_at,
+  rejectReason: r.reject_reason,
+  fileHash: r.file_hash,
+  completedAt: r.completed_at,
+  createdAt: r.created_at,
+  requester: r.requester ?? EXPORT_REQUESTER,
+  mine: true
+});
+sysRouter.post("/exports", (req, res) => {
+  const b = req.body || {};
+  if ((b.entityType ?? "") !== "emp.Employee")
+    return fail(res, 400, "VALIDATION_FAILED", "\u6682\u4EC5\u652F\u6301 emp.Employee \u5BFC\u51FA");
+  const reason = String(b.reason ?? "").trim();
+  if (!reason)
+    return fail(res, 400, "VALIDATION_FAILED", "\u4E8B\u7531\u4E0D\u80FD\u4E3A\u7A7A");
+  const fields = Array.from(new Set(b.fieldList ?? []));
+  if (!fields.length)
+    return fail(res, 400, "VALIDATION_FAILED", "\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u5BFC\u51FA\u5B57\u6BB5");
+  const unknown = fields.filter((k) => !EXPORT_FIELD_DEFS.some((d) => d.key === k));
+  if (unknown.length)
+    return fail(res, 400, "VALIDATION_FAILED", `\u672A\u77E5\u5B57\u6BB5:${unknown.join(",")}`);
+  const rows = exportRosterRows();
+  const containsSensitive = fields.some((k) => EXPORT_FIELD_DEFS.find((d) => d.key === k)?.sensitive) ? 1 : 0;
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const day = now.slice(0, 10).replace(/-/g, "");
+  const seq = db.prepare(`SELECT COUNT(*) AS c FROM sys_export_request WHERE created_at >= ?`).get(`${now.slice(0, 10)}T00:00:00`).c + 1;
+  const requestNo = `EX${day}${String(seq).padStart(4, "0")}`;
+  const id = uuid();
+  db.prepare(`INSERT INTO sys_export_request (id, request_no, entity_type, field_list, reason, status, contains_sensitive, row_estimate, requester, created_at, updated_at)
+              VALUES (?,?,?,?,?,1,?,?,?,?,?)`).run(id, requestNo, b.entityType, fields.join(","), reason, containsSensitive, rows.length, EXPORT_REQUESTER, now, now);
+  ok(res, { requestNo, rowEstimate: rows.length, containsSensitive: !!containsSensitive });
+});
+sysRouter.get("/exports", (_req, res) => {
+  const rows = db.prepare(`SELECT * FROM sys_export_request ORDER BY created_at DESC, request_no DESC`).all();
+  ok(res, rows.map(exportRowView));
+});
+sysRouter.post("/exports/:id/approve", (req, res) => {
+  const id = String(req.params.id || "");
+  const r = db.prepare(`SELECT id, status FROM sys_export_request WHERE id = ?`).get(id);
+  if (!r)
+    return fail(res, 404, "NOT_FOUND", "\u5BFC\u51FA\u7533\u8BF7\u4E0D\u5B58\u5728");
+  if (r.status !== 1)
+    return fail(res, 409, "CONFLICT", "\u4EC5\u5F85\u5BA1\u7533\u8BF7\u53EF\u6279\u51C6");
+  db.prepare(`UPDATE sys_export_request SET status = 2, approved_at = ?, decided_by = ?, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), EXPORT_REQUESTER, (/* @__PURE__ */ new Date()).toISOString(), id);
+  ok(res, { id, status: 2 });
+});
+sysRouter.post("/exports/:id/reject", (req, res) => {
+  const id = String(req.params.id || "");
+  const reason = String((req.body || {}).reason ?? "").trim();
+  if (!reason)
+    return fail(res, 400, "VALIDATION_FAILED", "\u9A73\u56DE\u4E8B\u7531\u4E0D\u80FD\u4E3A\u7A7A");
+  const r = db.prepare(`SELECT id, status FROM sys_export_request WHERE id = ?`).get(id);
+  if (!r)
+    return fail(res, 404, "NOT_FOUND", "\u5BFC\u51FA\u7533\u8BF7\u4E0D\u5B58\u5728");
+  if (r.status !== 1)
+    return fail(res, 409, "CONFLICT", "\u4EC5\u5F85\u5BA1\u7533\u8BF7\u53EF\u9A73\u56DE");
+  db.prepare(`UPDATE sys_export_request SET status = 3, reject_reason = ?, decided_by = ?, updated_at = ? WHERE id = ?`).run(reason, EXPORT_REQUESTER, (/* @__PURE__ */ new Date()).toISOString(), id);
+  ok(res, { id, status: 3 });
+});
+sysRouter.get("/exports/:id/download", (req, res) => {
+  const id = String(req.params.id || "");
+  const r = db.prepare(`SELECT * FROM sys_export_request WHERE id = ?`).get(id);
+  if (!r)
+    return fail(res, 404, "NOT_FOUND", "\u5BFC\u51FA\u7533\u8BF7\u4E0D\u5B58\u5728");
+  if (r.status === 4)
+    return fail(res, 409, "CONFLICT", "\u8BE5\u7533\u8BF7\u5DF2\u4E0B\u8F7D\u8FC7(\u4E00\u6B21\u6709\u6548),\u5982\u9700\u518D\u5BFC\u8BF7\u91CD\u65B0\u7533\u8BF7");
+  if (r.status !== 2)
+    return fail(res, 409, "CONFLICT", "\u4EC5\u5DF2\u6279\u51C6\u7684\u7533\u8BF7\u53EF\u4E0B\u8F7D");
+  const fields = r.field_list.split(",").map((k) => EXPORT_FIELD_DEFS.find((d) => d.key === k)).filter(Boolean);
+  const rows = exportRosterRows();
+  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const lines = [fields.map((f) => q(f.label)).join(",")];
+  for (const row of rows)
+    lines.push(fields.map((f) => q(exportFieldValues(f, row))).join(","));
+  const wm = `# \u5BFC\u51FA\u6C34\u5370: \u5355\u53F7=${r.request_no} \u7533\u8BF7\u4EBA=${r.requester ?? EXPORT_REQUESTER} \u65F6\u95F4=${(/* @__PURE__ */ new Date()).toISOString()} \u5185\u5BB9\u6309\u7533\u8BF7\u5B57\u6BB5\u751F\u6210,\u654F\u611F\u5B57\u6BB5\u89C1\u7533\u8BF7\u5355`;
+  lines.push(wm);
+  const csv = "\uFEFF" + lines.join("\r\n");
+  const sha = createHash("sha256").update(csv, "utf8").digest("hex");
+  db.prepare(`UPDATE sys_export_request SET status = 4, file_hash = ?, completed_at = ?, updated_at = ? WHERE id = ?`).run(sha, (/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString(), id);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="export-${r.request_no}.csv"`);
+  res.setHeader("X-Export-Sha256", sha);
+  res.send(csv);
+});
 
 // dist/routes/emp.js
 var import_express5 = __toESM(require_express2(), 1);
+init_db();
 import fs3 from "node:fs";
 import path3 from "node:path";
 
 // dist/routes/attachments.js
 var import_express4 = __toESM(require_express2(), 1);
+init_db();
 import fs2 from "node:fs";
 import path2 from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
@@ -24170,7 +25618,7 @@ function saveUpload(req, res, bizType, bizId) {
       const body = Buffer.concat(chunks);
       if (!bizId)
         throw new BizError("VALIDATION_FAILED", "bizId/rowId \u5FC5\u586B");
-      if (!["contract", "infoset"].includes(bizType))
+      if (!["contract", "infoset", "pool"].includes(bizType))
         throw new BizError("VALIDATION_FAILED", "\u672A\u77E5\u9644\u4EF6\u7C7B\u578B");
       const parts = [];
       let idx = body.indexOf(boundary);
@@ -24674,6 +26122,106 @@ empRouter.put("/employees/:headId", wrap((req, res) => {
   db.prepare(`UPDATE employee_head SET updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), headId);
   ok(res, { data: true });
 }));
+var PROFILE_FIELDS = {
+  name: "name",
+  enName: "en_name",
+  birthDate: "birth_date",
+  idCardNo: "id_card_no",
+  idCardAddress: "id_card_address",
+  idCardValidFrom: "id_card_valid_from",
+  idCardValidTo: "id_card_valid_to",
+  idCardIssuer: "id_card_issuer",
+  passportNo: "passport_no",
+  nativePlace: "native_place",
+  residencePlace: "residence_place",
+  address: "address",
+  mobile: "mobile",
+  email: "email",
+  householdTypeId: "household_type_id",
+  ethnicityId: "ethnicity_id",
+  politicalStatusId: "political_status_id",
+  maritalStatusId: "marital_status_id",
+  nationalityId: "nationality_id",
+  highestEducationId: "highest_education_id",
+  highestDegreeId: "highest_degree_id",
+  healthId: "health_id",
+  foreignLang: "foreign_lang",
+  bloodType: "blood_type",
+  height: "height",
+  weight: "weight",
+  formalTitle: "formal_title",
+  workKindType: "work_kind_type",
+  workKindCategory: "work_kind_category",
+  hireSourceId: "hire_source_id",
+  workPlace: "work_place",
+  computerSkill: "computer_skill",
+  recruiter: "recruiter",
+  remark: "remark",
+  emergencyContact: "emergency_contact",
+  emergencyContactPhone: "emergency_contact_phone",
+  detentionRecord: "detention_record",
+  dismissalRecord: "dismissal_record",
+  drugRecord: "drug_record",
+  familyHistory: "family_history",
+  creditIssue: "credit_issue",
+  companyUnderstanding: "company_understanding",
+  trafficSituation: "traffic_situation",
+  hobby: "hobby",
+  currentStatus: "current_status",
+  probationMonths: "probation_months",
+  expectedRegularDate: "expected_regular_date",
+  gender: "gender",
+  socialWorkYearsAdj: "social_work_years_adj",
+  groupYearsAdj: "group_years_adj"
+};
+var PROFILE_NUM_KEYS = /* @__PURE__ */ new Set(["bloodType", "height", "weight", "probationMonths", "gender", "socialWorkYearsAdj", "groupYearsAdj"]);
+empRouter.put("/employees/:headId/fields", wrap((req, res) => {
+  const { headId } = req.params;
+  const r = openSeg(headId);
+  if (!r)
+    return fail404(res);
+  const b = req.body;
+  const beforeJson = JSON.stringify(r);
+  const sets = [];
+  const args = [];
+  for (const [api, col] of Object.entries(PROFILE_FIELDS)) {
+    if (!(api in b))
+      continue;
+    const v = b[api];
+    if (v === void 0 || v === null || v === "") {
+      sets.push(`${col} = ?`);
+      args.push(null);
+      continue;
+    }
+    if (PROFILE_NUM_KEYS.has(api)) {
+      const n = Number(v);
+      if (Number.isNaN(n))
+        throw new BizError("VALIDATION_FAILED", `${api} \u987B\u4E3A\u6570\u5B57`);
+      sets.push(`${col} = ?`);
+      args.push(n);
+    } else {
+      sets.push(`${col} = ?`);
+      args.push(String(v).trim() || null);
+    }
+  }
+  if ("code" in b) {
+    const nc = String(b.code).trim();
+    if (nc) {
+      if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ? AND id != ?`).get(nc, headId))
+        throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${nc} \u5DF2\u5B58\u5728`);
+      db.prepare(`UPDATE employee_head SET code = ?, updated_at = ? WHERE id = ?`).run(nc, (/* @__PURE__ */ new Date()).toISOString(), headId);
+    }
+  }
+  const journalId = uuid();
+  if (sets.length) {
+    args.push(r.id);
+    db.prepare(`UPDATE employee SET ${sets.join(", ")} WHERE id = ?`).run(...args);
+    db.prepare(`UPDATE employee_head SET updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), headId);
+    db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?)`).run(journalId, "employee", "id", r.id, "update", "PROFILE-EDIT-" + headId, beforeJson, JSON.stringify({ ...r, ...Object.fromEntries(Object.entries(PROFILE_FIELDS).filter(([api]) => api in b).map(([api, col]) => [col, b[api]])) }), (/* @__PURE__ */ new Date()).toISOString());
+  }
+  ok(res, { headId, updated: sets.length, journalId: sets.length ? journalId : null });
+}));
 empRouter.put("/employees/:headId/workage", wrap((req, res) => {
   const { headId } = req.params;
   const r = openSeg(headId);
@@ -24932,6 +26480,7 @@ empRouter.delete("/employees/:headId/photo", wrap((req, res) => {
 
 // dist/routes/blacklist.js
 var import_express6 = __toESM(require_express2(), 1);
+init_db();
 var blacklistRouter = (0, import_express6.Router)();
 blacklistRouter.get("/blacklist", wrap((req, res) => {
   const kw = (req.query.kw || "").trim();
@@ -24996,71 +26545,12 @@ blacklistRouter.delete("/blacklist/:headId", wrap((req, res) => {
   ok(res, { data: true });
 }));
 
-// dist/routes/history.js
-var import_express7 = __toESM(require_express2(), 1);
-var historyRouter = (0, import_express7.Router)();
-historyRouter.get("/bills/history", wrap((req, res) => {
-  const employeeHeadId = req.query.employeeHeadId;
-  const date = today();
-  const members = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? ORDER BY start_date`).all(employeeHeadId);
-  const primIdx = members.map((m, i) => m.is_primary ? i : -1).filter((i) => i >= 0);
-  const dispEnd = /* @__PURE__ */ new Map();
-  for (let k = 0; k + 1 < primIdx.length; k++) {
-    const curEnd = members[primIdx[k]].end_date;
-    const nextStart = members[primIdx[k + 1]].start_date;
-    if (curEnd >= nextStart) {
-      const d = new Date(nextStart);
-      d.setDate(d.getDate() - 1);
-      dispEnd.set(primIdx[k], d.toISOString().slice(0, 10));
-    }
-  }
-  const segs = db.prepare(`SELECT rs.name AS rel_name, e.effective_from, e.effective_to FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code WHERE e.head_id = ? ORDER BY e.seq_no`).all(employeeHeadId);
-  const stateAt = (d) => {
-    const hit = segs.filter((s) => s.effective_from <= d).sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0];
-    return hit?.rel_name ?? null;
-  };
-  const orgCur = db.prepare(`SELECT head_id, name, long_code, hierarchy_level FROM org_unit WHERE effective_from <= ? AND effective_to > ?`).all(date, date);
-  const companyOf3 = (longCode, level) => {
-    if (!longCode)
-      return null;
-    const self = orgCur.find((o) => o.long_code === longCode);
-    if (!self)
-      return null;
-    if (level != null && level <= 2)
-      return self.name;
-    const parts = longCode.split("/");
-    for (let i = parts.length - 2; i >= 1; i--) {
-      const anc = orgCur.find((o) => o.long_code === parts.slice(0, i + 1).join("/"));
-      if (anc && anc.hierarchy_level <= 2)
-        return anc.name;
-    }
-    return self.name;
-  };
-  const posts = members.map((m, i) => {
-    const pos = db.prepare(`SELECT p.name AS pname, h.code AS pcode, h.org_unit_head_id FROM position p JOIN position_head h ON h.id = p.head_id WHERE p.head_id = ? AND p.effective_to = ?`).get(m.position_head_id, OPEN_END);
-    const org = pos?.org_unit_head_id ? db.prepare(`SELECT name, long_code, hierarchy_level FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(pos.org_unit_head_id, OPEN_END) : void 0;
-    const end = dispEnd.has(i) ? dispEnd.get(i) : m.end_date >= OPEN_END ? null : m.end_date;
-    return {
-      billNo: null,
-      start: m.start_date,
-      end,
-      position: pos ? `${pos.pcode} ${pos.pname}`.trim() : null,
-      dept: org?.name ?? null,
-      company: companyOf3(org?.long_code ?? null, org?.hierarchy_level ?? null),
-      relationState: end ? stateAt(end) : stateAt(today()),
-      isPrimary: !!m.is_primary,
-      assignmentType: m.assignment_type,
-      positionType: m.assignment_type === 2 || m.assignment_type === 3 ? "\u517C\u804C\u4EFB\u804C" : "\u4E3B\u804C\u4EFB\u804C",
-      changeType: "\u521D\u59CB",
-      changeReason: "\u521D\u59CB\u5316",
-      remark: m.remark
-    };
-  });
-  ok(res, { posts, grades: [] });
-}));
+// dist/hr-app.js
+init_history();
 
 // dist/routes/settings.js
 var import_express8 = __toESM(require_express2(), 1);
+init_db();
 var settingsRouter = (0, import_express8.Router)();
 settingsRouter.get("/numbering", wrap((_req, res) => {
   const rules = db.prepare(`SELECT * FROM numbering_rule ORDER BY code`).all();
@@ -25206,1048 +26696,12 @@ stateRulesRouter.put("/:code", wrap((req, res) => {
   ok(res, { data: true });
 }));
 
-// dist/routes/bills.js
-var import_express9 = __toESM(require_express2(), 1);
-var billsRouter = (0, import_express9.Router)();
-var PREFIX = {
-  Fluctuation: "DD",
-  Regular: "ZZ",
-  Resign: "CZ",
-  Retire: "TX",
-  Reinvite: "ZP",
-  ReinviteFire: "ZPZ",
-  GradeAdjust: "GA",
-  PluralityAdd: "JZ",
-  PluralityDel: "JZZ",
-  LoanOut: "JC",
-  LoanBack: "JCZ",
-  ContractSign: "Q",
-  ContractRenew: "Q",
-  ContractChange: "Q",
-  ContractEnd: "Q",
-  ContractFree: "Q",
-  OtherContractSign: "Q",
-  Hire: "RZ"
-};
-var TITLE = {
-  Fluctuation: "\u516C\u53F8\u5185\u90E8\u8C03\u52A8",
-  Regular: "\u8F6C\u6B63\u7533\u8BF7",
-  Resign: "\u79BB\u804C\u7533\u8BF7",
-  Retire: "\u9000\u4F11\u7533\u8BF7",
-  Reinvite: "\u8FD4\u8058\u7533\u8BF7",
-  ReinviteFire: "\u8FD4\u8058\u7EC8\u6B62\u7533\u8BF7",
-  GradeAdjust: "\u804C\u7EA7\u8C03\u6574",
-  PluralityAdd: "\u517C\u804C\u65B0\u589E",
-  PluralityDel: "\u517C\u804C\u7EC8\u6B62",
-  LoanOut: "\u501F\u51FA",
-  LoanBack: "\u501F\u8C03\u7EC8\u6B62",
-  ContractSign: "\u5408\u540C\u65B0\u7B7E",
-  ContractRenew: "\u5408\u540C\u7EED\u7B7E",
-  ContractChange: "\u5408\u540C\u53D8\u66F4",
-  ContractEnd: "\u5408\u540C\u7EC8\u6B62",
-  ContractFree: "\u5408\u540C\u89E3\u9664",
-  OtherContractSign: "\u5176\u4ED6\u5408\u540C\u7B7E\u8BA2",
-  Hire: "\u5165\u804C"
-};
-function nextBillNo(billType) {
-  const prefix = PREFIX[billType] ?? "XX";
-  const scope = today().replace(/-/g, "");
-  const rows = db.prepare(`SELECT bill_no FROM bill WHERE bill_no LIKE ?`).all(`${prefix}${scope}%`);
-  let max = 0;
-  for (const { bill_no } of rows) {
-    const m = /(\d{4})$/.exec(bill_no);
-    if (m)
-      max = Math.max(max, parseInt(m[1], 10));
-  }
-  return `${prefix}${scope}-${String(max + 1).padStart(4, "0")}`;
-}
-function insertLine(billId, seq, fieldRef, before, after, headId) {
-  db.prepare(`INSERT INTO bill_line (id, bill_id, seq, field_ref, before_text, after_text, employee_head_id, created_at)
-              VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), billId, seq, fieldRef, before, after, headId, (/* @__PURE__ */ new Date()).toISOString());
-}
-function journal(tableName, keyColumn, keyValue, billFid) {
-  const row = db.prepare(`SELECT * FROM ${tableName} WHERE ${keyColumn} = ?`).get(keyValue);
-  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, created_at)
-              VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), tableName, keyColumn, keyValue, "U", billFid, row ? JSON.stringify(row) : null, (/* @__PURE__ */ new Date()).toISOString());
-}
-function insertLce(headId, billType, occurredOn, billId) {
-  db.prepare(`INSERT INTO lifecycle_event (id, employee_head_id, event_type, occurred_on, bill_id, created_at)
-              SELECT ?,?,?,?,?,'x' WHERE NOT EXISTS (SELECT 1 FROM lifecycle_event WHERE employee_head_id = ? AND event_type = ? AND occurred_on = ? AND bill_id = ?)`).run(uuid(), headId, billType, occurredOn, billId, headId, billType, occurredOn, billId);
-}
-function openSeg2(headId) {
-  return db.prepare(`SELECT * FROM employee WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
-}
-function coveringMember(headId, plan) {
-  return db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND start_date <= ? AND end_date > ? ORDER BY start_date DESC LIMIT 1`).get(headId, plan, plan);
-}
-function shiftDate2(d, days) {
-  const x = new Date(d);
-  x.setDate(x.getDate() + days);
-  return x.toISOString().slice(0, 10);
-}
-function segSwap(headId, billId, plan, overrides, segIdOut) {
-  const cur = openSeg2(headId);
-  if (!cur)
-    throw new BizError("CONFLICT", "\u5458\u5DE5\u73B0\u884C\u6BB5\u7F3A\u5931,\u62D2\u7EDD\u751F\u6548");
-  if (shiftDate2(plan, -1) <= String(cur.effective_from))
-    throw new BizError("CONFLICT", `\u751F\u6548\u65E5\u8FC7\u8FD1:\u73B0\u884C\u6BB5\u8D77\u59CB ${cur.effective_from},\u6700\u65E9\u53EF\u751F\u6548\u65E5 ${shiftDate2(String(cur.effective_from), 2)}`);
-  journal("employee", "id", String(cur.id), billId);
-  db.prepare(`UPDATE employee SET effective_to = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
-  const cols = Object.keys(cur).filter((k) => !["id", "effective_to", "seq_no", "prev_version_id"].includes(k));
-  const newId = uuid();
-  const nextSeq = db.prepare(`SELECT MAX(seq_no) AS m FROM employee WHERE head_id = ?`).get(headId).m ?? 0;
-  const vals = cols.map((k) => k in overrides ? overrides[k] : cur[k]);
-  db.prepare(`INSERT INTO employee (id, head_id, seq_no, prev_version_id, effective_from, effective_to, ${cols.join(", ")})
-              VALUES (?, ?, ?, ?, ?, ?, ${cols.map(() => "?").join(", ")})`).run(newId, headId, nextSeq + 1, String(cur.id), plan, OPEN_END, ...vals);
-  db.prepare(`UPDATE employee_head SET current_version_id = ?, updated_at = ? WHERE id = ?`).run(newId, (/* @__PURE__ */ new Date()).toISOString(), headId);
-  if (segIdOut)
-    segIdOut.v = newId;
-}
-function segRollback(headId, billId) {
-  const cur = openSeg2(headId);
-  if (!cur)
-    return;
-  db.prepare(`DELETE FROM employee WHERE id = ?`).run(String(cur.id));
-  const prev = db.prepare(`SELECT * FROM employee WHERE head_id = ? AND effective_to < ? ORDER BY seq_no DESC LIMIT 1`).get(headId, OPEN_END);
-  if (prev) {
-    db.prepare(`UPDATE employee SET effective_to = ? WHERE id = ?`).run(OPEN_END, String(prev.id));
-    db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(String(prev.id), headId);
-  }
-}
-function memberMoveCore(billId, headId, toPositionHeadId, plan) {
-  const cur = coveringMember(headId, plan);
-  if (!cur)
-    throw new BizError("CONFLICT", "\u751F\u6548\u65E5\u5F53\u5929\u5458\u5DE5\u65E0\u5728\u4EFB\u4E3B\u4EFB\u804C,\u72B6\u6001\u5DF2\u6F02\u79FB,\u62D2\u7EDD\u751F\u6548");
-  if (plan <= shiftDate2(String(cur.start_date), 1))
-    throw new BizError("CONFLICT", `\u8BA1\u5212\u751F\u6548\u65E5\u8FC7\u8FD1:\u6700\u65E9 ${shiftDate2(String(cur.start_date), 2)}(\u65E7\u4EFB\u804C\u884C\u533A\u95F4\u4E0D\u53EF\u4E3A\u96F6\u957F\u5EA6)`);
-  journal("position_member", "id", String(cur.id), billId);
-  db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
-  const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(toPositionHeadId);
-  if (!pos)
-    throw new BizError("CONFLICT", "\u8C03\u5165\u804C\u4F4D\u4E0D\u5B58\u5728");
-  db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-              VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
-}
-function memberTerminalCore(billId, headId, plan) {
-  const open = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).all(headId, OPEN_END);
-  for (const m of open) {
-    journal("position_member", "id", String(m.id), billId);
-    db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
-  }
-  const last = open[open.length - 1];
-  if (last && !db.prepare(`SELECT 1 FROM position_member WHERE employee_head_id = ? AND source_bill_id = ?`).get(headId, billId)) {
-    db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, remark, source_bill_id, created_at)
-                VALUES (?,?,?,?,1,1,?,?,?,?,?)`).run(uuid(), String(last.position_head_id), headId, last.org_unit_head_id ?? null, plan, OPEN_END, last.remark ?? null, billId, (/* @__PURE__ */ new Date()).toISOString());
-  }
-}
-function ensureNoOpenBill(headId, billType, plan, label) {
-  const dup = db.prepare(`SELECT bill_no FROM bill WHERE employee_head_id = ? AND bill_type = ? AND plan_effective_date = ? AND status IN (1,2,3,4)`).get(headId, billType, plan);
-  if (dup)
-    throw new BizError("CONFLICT", `\u8BE5\u5458\u5DE5\u5728\u6B64\u751F\u6548\u65E5\u5DF2\u6709\u8FDB\u884C\u4E2D\u7684${label}\uFF08\u5355\u53F7 ${dup.bill_no}\uFF09`);
-  const open = db.prepare(`SELECT bill_no FROM bill WHERE employee_head_id = ? AND bill_type = ? AND status IN (1,2,3)`).get(headId, billType);
-  if (open)
-    throw new BizError("CONFLICT", `\u8BE5\u5458\u5DE5\u5DF2\u6709\u5728\u9014\u7684${label}\uFF08\u5355\u53F7 ${open.bill_no}\uFF09,\u8BF7\u5148\u5904\u7406\u540E\u518D\u53D1\u8D77\u65B0\u5355`);
-}
-function createBill(billType, headId, plan, reason, extra = {}) {
-  const id = uuid();
-  const billNo = nextBillNo(billType);
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, source_contract_id)
-              VALUES (?,?,?,?,1,?,?,?,?,?,?,?)`).run(id, billNo, billType, TITLE[billType] ?? billType, headId, plan, reason, "local", now, extra.toPositionHeadId ?? null, extra.sourceContractId ?? null);
-  return { id, billNo };
-}
-function requireEmp(headId) {
-  if (!db.prepare(`SELECT 1 FROM employee_head WHERE id = ? AND is_deleted = 0`).get(headId))
-    throw new BizError("CONFLICT", "\u5458\u5DE5\u4E0D\u5B58\u5728");
-}
-billsRouter.post("/transfer-multi", wrap((req, res) => {
-  const b = req.body;
-  if (!b.employeeHeadIds?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
-  const plan = b.planEffectiveDate;
-  const pos = db.prepare(`SELECT id FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId);
-  if (!pos)
-    throw new BizError("CONFLICT", "\u76EE\u6807\u804C\u4F4D\u4E0D\u5B58\u5728");
-  const first = createBill("Fluctuation", b.employeeHeadIds[0], plan, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
-  let seq = 0;
-  for (const eh of b.employeeHeadIds) {
-    requireEmp(eh);
-    ensureNoOpenBill(eh, "Fluctuation", plan, "\u8C03\u52A8\u5355");
-    const cur = coveringMember(eh, plan);
-    const posCur = cur ? db.prepare(`SELECT code FROM position_head WHERE id = ?`).get(cur.position_head_id) : void 0;
-    const posNew = db.prepare(`SELECT code FROM position_head WHERE id = ?`).get(b.toPositionHeadId);
-    insertLine(first.id, ++seq, "Position", posCur?.code ?? null, posNew.code, eh);
-  }
-  ok(res, { id: first.id, billNo: first.billNo, billType: "Fluctuation", status: 1, planEffectiveDate: plan, entryCount: b.employeeHeadIds.length });
-}));
-billsRouter.post("/regular-multi", wrap((req, res) => {
-  const b = req.body;
-  if (!b.entries?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
-  const plan = b.planEffectiveDate;
-  const first = createBill("Regular", b.entries[0].employeeHeadId, plan, b.reason ?? null);
-  let seq = 0;
-  for (const e of b.entries) {
-    requireEmp(e.employeeHeadId);
-    ensureNoOpenBill(e.employeeHeadId, "Regular", plan, "\u8F6C\u6B63\u5355");
-    insertLine(first.id, ++seq, "ExpectRegular", null, e.expectRegular ?? null, e.employeeHeadId);
-    insertLine(first.id, ++seq, "ActualRegular", null, e.actualRegular ?? plan, e.employeeHeadId);
-  }
-  ok(res, { id: first.id, billNo: first.billNo, billType: "Regular", status: 1, planEffectiveDate: plan });
-}));
-billsRouter.post("/secondary-add-multi", wrap((req, res) => {
-  const b = req.body;
-  const billType = b.billType || "PluralityAdd";
-  const label = billType === "LoanOut" ? "\u501F\u8C03\u5355" : "\u517C\u804C\u5355";
-  if (!b.employeeHeadIds?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
-  if (!db.prepare(`SELECT 1 FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId))
-    throw new BizError("CONFLICT", "\u76EE\u6807\u804C\u4F4D\u4E0D\u5B58\u5728");
-  const first = createBill(billType, b.employeeHeadIds[0], b.planEffectiveDate, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
-  for (const eh of b.employeeHeadIds) {
-    requireEmp(eh);
-    ensureNoOpenBill(eh, billType, b.planEffectiveDate, label);
-  }
-  if (b.expectedBackDate)
-    insertLine(first.id, 1, "ExpectedBack", null, b.expectedBackDate, null);
-  ok(res, { id: first.id, billNo: first.billNo, billType, status: 1, planEffectiveDate: b.planEffectiveDate, entryCount: b.employeeHeadIds.length });
-}));
-billsRouter.post("/secondary-end-multi", wrap((req, res) => {
-  const b = req.body;
-  const billType = b.billType || "PluralityDel";
-  if (!b.employeeHeadIds?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
-  const first = createBill(billType, b.employeeHeadIds[0], b.planEffectiveDate, b.reason ?? null);
-  for (const eh of b.employeeHeadIds) {
-    requireEmp(eh);
-    ensureNoOpenBill(eh, billType, b.planEffectiveDate, "\u7EC8\u6B62\u5355");
-  }
-  ok(res, { id: first.id, billNo: first.billNo, billType, status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/grade-adjust-multi", wrap((req, res) => {
-  const b = req.body;
-  if (!b.entries?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u6DFB\u52A0\u4E00\u540D\u5206\u5F55\u5458\u5DE5");
-  const first = createBill("GradeAdjust", b.entries[0].employeeHeadId, b.planEffectiveDate, b.reason ?? null);
-  let seq = 0;
-  for (const e of b.entries) {
-    requireEmp(e.employeeHeadId);
-    const g = e.newGradeId ? db.prepare(`SELECT code, name FROM job_grade WHERE id = ?`).get(e.newGradeId) : null;
-    const l = e.newLevelId ? db.prepare(`SELECT code, name FROM job_level WHERE id = ?`).get(e.newLevelId) : null;
-    insertLine(first.id, ++seq, "Grade", null, g ? `${g.code} ${g.name}` : null, e.employeeHeadId);
-    insertLine(first.id, ++seq, "Level", null, l ? `${l.code} ${l.name}` : null, e.employeeHeadId);
-    if (e.newGradeId)
-      insertLine(first.id, ++seq, "GradeId", null, e.newGradeId, e.employeeHeadId);
-    if (e.newLevelId)
-      insertLine(first.id, ++seq, "LevelId", null, e.newLevelId, e.employeeHeadId);
-    if (e.remark)
-      insertLine(first.id, ++seq, "Remark", null, e.remark, e.employeeHeadId);
-  }
-  ok(res, { id: first.id, billNo: first.billNo, billType: "GradeAdjust", status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/resign", wrap((req, res) => {
-  const b = req.body;
-  requireEmp(b.employeeHeadId);
-  ensureNoOpenBill(b.employeeHeadId, "Resign", b.planEffectiveDate, "\u79BB\u804C\u5355");
-  const f = createBill("Resign", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
-  insertLine(f.id, 1, "TargetRelation", null, "\u8F9E\u804C", b.employeeHeadId);
-  insertLine(f.id, 2, "LastWorkDate", null, b.planEffectiveDate, b.employeeHeadId);
-  ok(res, { id: f.id, billNo: f.billNo, billType: "Resign", status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/retire", wrap((req, res) => {
-  const b = req.body;
-  requireEmp(b.employeeHeadId);
-  ensureNoOpenBill(b.employeeHeadId, "Retire", b.planEffectiveDate, "\u9000\u4F11\u5355");
-  const f = createBill("Retire", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
-  insertLine(f.id, 1, "TargetRelation", null, "\u9000\u4F11", b.employeeHeadId);
-  insertLine(f.id, 2, "LastWorkDate", null, b.planEffectiveDate, b.employeeHeadId);
-  ok(res, { id: f.id, billNo: f.billNo, billType: "Retire", status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/reinvite", wrap((req, res) => {
-  const b = req.body;
-  requireEmp(b.employeeHeadId);
-  ensureNoOpenBill(b.employeeHeadId, "Reinvite", b.planEffectiveDate, "\u8FD4\u8058\u5355");
-  const seg = openSeg2(b.employeeHeadId);
-  if (!seg || !["008", "009", "010", "011", "012"].includes(String(seg.relation_code)))
-    throw new BizError("CONFLICT", "\u73B0\u884C\u5173\u7CFB\u72B6\u6001\u975E\u7EC8\u6001,\u62D2\u7EDD\u53D1\u8D77\u8FD4\u8058");
-  const f = createBill("Reinvite", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null, { toPositionHeadId: b.toPositionHeadId });
-  insertLine(f.id, 1, "RelationState", String(seg.relation_code ?? ""), "004 \u9000\u4F11\u8FD4\u8058", b.employeeHeadId);
-  const g = b.gradeId ? db.prepare(`SELECT code, name FROM job_grade WHERE id = ? COLLATE NOCASE`).get(b.gradeId) : null;
-  const l = b.levelId ? db.prepare(`SELECT code, name FROM job_level WHERE id = ? COLLATE NOCASE`).get(b.levelId) : null;
-  if (g)
-    insertLine(f.id, 2, "ReinviteGrade", null, `${g.code} ${g.name}`, b.employeeHeadId);
-  if (l)
-    insertLine(f.id, 3, "ReinviteLevel", null, `${l.code} ${l.name}`, b.employeeHeadId);
-  ok(res, { id: f.id, billNo: f.billNo, billType: "Reinvite", status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/reinvite-fire", wrap((req, res) => {
-  const b = req.body;
-  requireEmp(b.employeeHeadId);
-  ensureNoOpenBill(b.employeeHeadId, "ReinviteFire", b.planEffectiveDate, "\u8FD4\u8058\u7EC8\u6B62\u5355");
-  const seg = openSeg2(b.employeeHeadId);
-  if (!seg || String(seg.relation_code) !== "004")
-    throw new BizError("CONFLICT", "\u73B0\u884C\u5173\u7CFB\u72B6\u6001\u975E 004 \u9000\u4F11\u8FD4\u8058,\u72B6\u6001\u5DF2\u6F02\u79FB,\u62D2\u7EDD\u53D1\u8D77");
-  const f = createBill("ReinviteFire", b.employeeHeadId, b.planEffectiveDate, b.reason ?? null);
-  insertLine(f.id, 1, "RelationState", "004 \u9000\u4F11\u8FD4\u8058", "13 \u8FD4\u8058\u7EC8\u6B62", b.employeeHeadId);
-  insertLine(f.id, 2, "TargetRelation", null, b.targetRelationState || "\u8F9E\u804C", b.employeeHeadId);
-  ok(res, { id: f.id, billNo: f.billNo, billType: "ReinviteFire", status: 1, planEffectiveDate: b.planEffectiveDate });
-}));
-billsRouter.post("/contract", wrap((req, res) => {
-  const b = req.body;
-  const billType = String(b.billType || "ContractSign");
-  const headId = b.employeeHeadId || b.employeeHeadIds?.[0] || "";
-  requireEmp(headId);
-  const plan = String(b.planEffectiveDate || today());
-  const f = createBill(billType, headId, plan, b.reason ?? null, { sourceContractId: b.sourceContractId ?? null });
-  const lines = [
-    ["ContractNo", b.contractNo],
-    ["Category", b.category],
-    ["PartyA", b.partyA],
-    ["PartyRep", b.partyRep],
-    ["PartyAddr", b.partyAddr],
-    ["AddrB", b.addrB],
-    ["PeriodKind", b.periodKind],
-    ["StartDate", b.startDate],
-    ["SignDate", b.signDate],
-    ["EndDate", b.endDate],
-    ["Remark", b.remark]
-  ];
-  let seq = 0;
-  for (const [ref, v] of lines)
-    if (v)
-      insertLine(f.id, ++seq, ref, null, v, headId);
-  ok(res, { id: f.id, billNo: f.billNo, billType, status: 1, planEffectiveDate: plan });
-}));
-function effectByType(bill) {
-  const billId = String(bill.id), billType = String(bill.bill_type), plan = String(bill.plan_effective_date);
-  const headId = bill.employee_head_id ? String(bill.employee_head_id) : "";
-  const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(billId);
-  const lineOf = (ref, eh) => (lines.find((l) => l.field_ref === ref && (eh ? l.employee_head_id === eh : !l.employee_head_id)) ?? lines.find((l) => l.field_ref === ref))?.after_text ?? null;
-  switch (billType) {
-    case "Fluctuation": {
-      const entryHeads = [...new Set(lines.filter((l) => l.employee_head_id).map((l) => l.employee_head_id))];
-      const toPos = String(bill.to_position_head_id);
-      for (const eh of entryHeads.length ? entryHeads : [headId])
-        memberMoveCore(billId, eh, toPos, plan);
-      insertLce(headId || entryHeads[0], billType, plan, billId);
-      break;
-    }
-    case "Resign":
-    case "Retire": {
-      const target = lineOf("TargetRelation") || (billType === "Retire" ? "\u9000\u4F11" : "\u8F9E\u804C");
-      const targetCode = target === "\u9000\u4F11" ? "008" : "009";
-      const segId = { v: "" };
-      segSwap(headId, billId, plan, { relation_code: targetCode, left_on: plan, service_state: 2, lifecycle_status: 3 }, segId);
-      memberTerminalCore(billId, headId, plan);
-      insertLce(headId, billType, plan, billId);
-      if (billType === "Resign" && lineOf("Blacklist")) {
-      }
-      break;
-    }
-    case "Regular": {
-      segSwap(headId, billId, plan, { relation_code: "002", actual_regular_date: lineOf("ActualRegular") || plan });
-      const cur = coveringMember(headId, plan);
-      if (cur) {
-        journal("position_member", "id", String(cur.id), billId);
-        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
-        db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                    VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), String(cur.position_head_id), headId, cur.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
-      }
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "Reinvite": {
-      const toPos = String(bill.to_position_head_id);
-      segSwap(headId, billId, plan, { relation_code: "004", rehire_date: plan, service_state: 1, lifecycle_status: 1, left_on: null });
-      const cur = coveringMember(headId, plan);
-      if (cur) {
-        journal("position_member", "id", String(cur.id), billId);
-        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(cur.id));
-      }
-      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(toPos);
-      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, billId, (/* @__PURE__ */ new Date()).toISOString());
-      const gText = lineOf("ReinviteGrade");
-      const lText = lineOf("ReinviteLevel");
-      const gid = gText ? db.prepare(`SELECT id FROM job_grade WHERE code = ? OR name = ?`).get(gText.trim().split(" ")[0], gText.trim())?.id : null;
-      const lid = lText ? db.prepare(`SELECT id FROM job_level WHERE code = ? OR name = ?`).get(lText.trim().split(" ")[0], lText.trim())?.id : null;
-      if (gid || lid) {
-        const pv = db.prepare(`SELECT id, grade_id, level_id FROM position WHERE head_id = ? AND effective_to = ?`).get(toPos, OPEN_END);
-        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(gid ?? pv.grade_id, lid ?? pv.level_id, pv.id);
-      }
-      db.prepare(`UPDATE position_member SET remark = (SELECT remark FROM bill WHERE id = ?) WHERE source_bill_id = ?`).run(billId, billId);
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "ReinviteFire": {
-      const target = lineOf("TargetRelation") || "\u8F9E\u804C";
-      const targetCode = target === "\u9000\u4F11" ? "008" : "009";
-      const boundary = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date = ?`).all(headId, OPEN_END, shiftDate2(plan, -1));
-      for (const m of boundary) {
-        journal("position_member", "id", String(m.id), billId);
-        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
-      }
-      const zero = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date >= ?`).all(headId, OPEN_END, plan);
-      for (const m of zero)
-        db.prepare(`DELETE FROM position_member WHERE id = ?`).run(String(m.id));
-      const open = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).all(headId, OPEN_END);
-      for (const m of open) {
-        journal("position_member", "id", String(m.id), billId);
-        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(shiftDate2(plan, -1), String(m.id));
-      }
-      const contracts = db.prepare(`SELECT id, end_date FROM contract WHERE employee_head_id = ? AND status = 1 AND (end_date IS NULL OR end_date > ?)`).all(headId, plan);
-      for (const c of contracts) {
-        journal("contract", "id", c.id, billId);
-        db.prepare(`UPDATE contract SET end_date = ?, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), c.id);
-      }
-      const cur = openSeg2(headId);
-      if (cur && shiftDate2(plan, -1) <= String(cur.effective_from)) {
-        journal("employee", "id", String(cur.id), billId);
-        db.prepare(`DELETE FROM employee WHERE id = ?`).run(String(cur.id));
-        const prev = db.prepare(`SELECT * FROM employee WHERE head_id = ? AND id <> ? AND seq_no < ? ORDER BY seq_no DESC LIMIT 1`).get(headId, String(cur.id), Number(cur.seq_no));
-        const base = prev ?? cur;
-        const cols = Object.keys(base).filter((k) => !["id", "effective_to", "seq_no", "prev_version_id"].includes(k));
-        const newId = uuid();
-        const nextSeq = db.prepare(`SELECT MAX(seq_no) AS m FROM employee WHERE head_id = ?`).get(headId).m ?? 0;
-        const vals = cols.map((k) => k === "relation_code" ? targetCode : k === "service_state" ? 2 : k === "lifecycle_status" ? 3 : k === "left_on" ? plan : base[k]);
-        db.prepare(`INSERT INTO employee (id, head_id, seq_no, prev_version_id, effective_from, effective_to, ${cols.join(", ")})
-                    VALUES (?, ?, ?, ?, ?, ?, ${cols.map(() => "?").join(", ")})`).run(newId, headId, nextSeq + 1, String(base.id), plan, OPEN_END, ...vals);
-        db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(newId, headId);
-      } else {
-        segSwap(headId, billId, plan, { relation_code: targetCode, service_state: 2, lifecycle_status: 3, left_on: plan });
-      }
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "GradeAdjust": {
-      for (const eh of new Set(lines.filter((l) => l.employee_head_id).map((l) => l.employee_head_id))) {
-        const gid = lineOf("GradeId", eh);
-        const lid = lineOf("LevelId", eh);
-        const mem = coveringMember(eh, plan) ?? db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? ORDER BY start_date DESC LIMIT 1`).get(eh, OPEN_END);
-        if (!mem)
-          continue;
-        const pv = db.prepare(`SELECT id, grade_id, level_id FROM position WHERE head_id = ? AND effective_to = ?`).get(String(mem.position_head_id), OPEN_END);
-        journal("position", "id", pv.id, billId);
-        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(gid ?? pv.grade_id, lid ?? pv.level_id, pv.id);
-      }
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "PluralityAdd":
-    case "LoanOut": {
-      const at = billType === "LoanOut" ? 3 : 2;
-      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(String(bill.to_position_head_id));
-      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                  VALUES (?,?,?,?,0,?,?,'2199-12-31',?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, at, plan, billId, (/* @__PURE__ */ new Date()).toISOString());
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "PluralityDel":
-    case "LoanBack": {
-      const at = billType === "LoanBack" ? 3 : 2;
-      const rows = db.prepare(`SELECT * FROM position_member WHERE employee_head_id = ? AND assignment_type = ? AND end_date = ?`).all(headId, at, OPEN_END);
-      for (const m of rows) {
-        journal("position_member", "id", String(m.id), billId);
-        db.prepare(`UPDATE position_member SET end_date = ? WHERE id = ?`).run(plan, String(m.id));
-      }
-      insertLce(headId, billType, plan, billId);
-      break;
-    }
-    case "ContractSign":
-    case "ContractRenew":
-    case "OtherContractSign": {
-      const contractNo = lineOf("ContractNo") || `${bill.bill_no}`;
-      const cat = lineOf("Category");
-      const periodKind = lineOf("PeriodKind");
-      db.prepare(`INSERT INTO contract (id, employee_head_id, contract_no, category, period_kind, start_date, sign_date, end_date, party_a, party_rep, party_addr, addr_b, remark, status, source_bill_id, scope, created_at)
-                  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)`).run(uuid(), headId, contractNo, cat, periodKind, lineOf("StartDate") || plan, lineOf("SignDate") || today(), lineOf("EndDate") || null, lineOf("PartyA"), lineOf("PartyRep"), lineOf("PartyAddr"), lineOf("AddrB"), lineOf("Remark"), billId, billType === "OtherContractSign" ? "other" : "labor", (/* @__PURE__ */ new Date()).toISOString());
-      break;
-    }
-    case "ContractRenew2":
-      break;
-    case "ContractChange": {
-      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
-      const scResolved = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
-      if (scResolved) {
-        journal("contract", "id", scResolved ?? "", billId);
-        const sets = [];
-        const vals = [];
-        const map = [["Category", "category"], ["PeriodKind", "period_kind"], ["StartDate", "start_date"], ["EndDate", "end_date"], ["PartyA", "party_a"], ["PartyRep", "party_rep"], ["PartyAddr", "party_addr"], ["AddrB", "addr_b"], ["Remark", "remark"]];
-        for (const [ref, col] of map) {
-          const v = lineOf(ref);
-          if (v !== null) {
-            sets.push(`${col} = ?`);
-            vals.push(v);
-          }
-        }
-        if (sets.length) {
-          db.prepare(`UPDATE contract SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`).run(...vals, (/* @__PURE__ */ new Date()).toISOString(), scResolved);
-        }
-      }
-      break;
-    }
-    case "ContractEnd": {
-      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
-      const scEnd = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
-      if (scEnd) {
-        journal("contract", "id", scEnd, billId);
-        db.prepare(`UPDATE contract SET terminate_date = ?, status = 3, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), scEnd);
-      }
-      break;
-    }
-    case "ContractFree": {
-      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
-      const scFree = sc ?? (lineOf("ContractNo") ? db.prepare(`SELECT id FROM contract WHERE contract_no = ?`).get(lineOf("ContractNo"))?.id ?? null : null);
-      if (scFree) {
-        journal("contract", "id", scFree, billId);
-        db.prepare(`UPDATE contract SET free_date = ?, status = 2, updated_at = ? WHERE id = ?`).run(plan, (/* @__PURE__ */ new Date()).toISOString(), scFree);
-      }
-      break;
-    }
-    default:
-      throw new BizError("CONFLICT", `\u5355\u636E\u7C7B\u578B ${billType} \u7684\u751F\u6548\u903B\u8F91\u672A\u5B9E\u73B0`);
-  }
-}
-function unapplyByType(bill) {
-  const billId = String(bill.id), billType = String(bill.bill_type), plan = String(bill.plan_effective_date);
-  const headId = bill.employee_head_id ? String(bill.employee_head_id) : "";
-  db.prepare(`DELETE FROM position_member WHERE source_bill_id = ?`).run(billId);
-  switch (billType) {
-    case "Fluctuation": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND (source_bill_id IS NULL OR source_bill_id <> ?)`).run(OPEN_END, headId, shiftDate2(plan, -1), billId);
-      break;
-    }
-    case "Resign":
-    case "Retire": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(OPEN_END, headId, plan);
-      segRollback(headId, billId);
-      break;
-    }
-    case "Regular": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND start_date < ?`).run(OPEN_END, headId, shiftDate2(plan, -1), shiftDate2(plan, -1));
-      segRollback(headId, billId);
-      break;
-    }
-    case "Reinvite": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ? AND (source_bill_id IS NULL OR source_bill_id <> ?)`).run(OPEN_END, headId, shiftDate2(plan, -1), billId);
-      segRollback(headId, billId);
-      break;
-    }
-    case "ReinviteFire": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(OPEN_END, headId, plan);
-      db.prepare(`UPDATE contract SET end_date = (SELECT before_json IS NOT NULL AND 1), updated_at = ? WHERE id IN (SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract')`).run((/* @__PURE__ */ new Date()).toISOString(), billId);
-      segRollback(headId, billId);
-      break;
-    }
-    case "GradeAdjust": {
-      const js = db.prepare(`SELECT key_value, before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'position'`).all(billId);
-      for (const j of js) {
-        if (!j.before_json)
-          continue;
-        const before = JSON.parse(j.before_json);
-        db.prepare(`UPDATE position SET grade_id = ?, level_id = ? WHERE id = ?`).run(before.grade_id, before.level_id, j.key_value);
-      }
-      break;
-    }
-    case "PluralityAdd":
-    case "LoanOut":
-      break;
-    case "PluralityDel":
-    case "LoanBack": {
-      db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND assignment_type IN (2,3) AND end_date = ?`).run(OPEN_END, headId, plan);
-      break;
-    }
-    case "ContractSign":
-    case "OtherContractSign":
-    case "ContractRenew": {
-      db.prepare(`DELETE FROM contract WHERE source_bill_id = ?`).run(billId);
-      break;
-    }
-    case "ContractChange": {
-      const scCh = db.prepare(`SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId)?.key_value ?? null;
-      if (scCh) {
-        const j = db.prepare(`SELECT before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId);
-        if (j?.before_json) {
-          const before = JSON.parse(j.before_json);
-          db.prepare(`UPDATE contract SET category = ?, period_kind = ?, start_date = ?, end_date = ?, party_a = ?, party_rep = ?, party_addr = ?, addr_b = ?, remark = ?, updated_at = ? WHERE id = ?`).run(before.category, before.period_kind, before.start_date, before.end_date, before.party_a, before.party_rep, before.party_addr, before.addr_b, before.remark, (/* @__PURE__ */ new Date()).toISOString(), scCh);
-        }
-      }
-      break;
-    }
-    case "ContractEnd":
-    case "ContractFree": {
-      const sc = bill.source_contract_id ? String(bill.source_contract_id) : null;
-      const scU = db.prepare(`SELECT key_value FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId)?.key_value ?? null;
-      if (scU) {
-        const j = db.prepare(`SELECT before_json FROM write_journal WHERE bill_fid = ? AND table_name = 'contract' ORDER BY created_at DESC LIMIT 1`).get(billId);
-        if (j?.before_json) {
-          const before = JSON.parse(j.before_json);
-          db.prepare(`UPDATE contract SET terminate_date = ?, free_date = ?, status = ?, updated_at = ? WHERE id = ?`).run(before.terminate_date, before.free_date, before.status, (/* @__PURE__ */ new Date()).toISOString(), scU);
-        }
-      }
-      break;
-    }
-  }
-  db.prepare(`DELETE FROM lifecycle_event WHERE bill_id = ?`).run(billId);
-}
-function getBill(id) {
-  const b = db.prepare(`SELECT * FROM bill WHERE id = ?`).get(id);
-  if (!b)
-    throw new BizError("CONFLICT", "\u5355\u636E\u4E0D\u5B58\u5728");
-  return b;
-}
-function setStatus(id, status) {
-  db.prepare(`UPDATE bill SET status = ?, updated_at = ? WHERE id = ?`).run(status, (/* @__PURE__ */ new Date()).toISOString(), id);
-}
-var transit = (from, to) => wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (!from.includes(Number(b.status)))
-    throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u8BE5\u64CD\u4F5C\uFF08\u5F53\u524D ${b.status}\uFF09`);
-  setStatus(String(b.id), to);
-  ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: to, planEffectiveDate: b.plan_effective_date });
-});
-billsRouter.post("/:id/submit", transit([1], 2));
-billsRouter.post("/:id/approve", transit([2], 3));
-billsRouter.post("/:id/withdraw", transit([2], 1));
-billsRouter.post("/:id/reject", transit([2], 5));
-billsRouter.post("/:id/void", transit([1], 6));
-billsRouter.post("/:id/effect", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (![2, 3].includes(Number(b.status)))
-    throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u751F\u6548\uFF08\u5F53\u524D ${b.status},\u4E2A\u4EBA\u7248\u6D41\u7A0B:\u8349\u7A3F\u2192\u63D0\u4EA4\u2192\u751F\u6548\uFF09`);
-  db.exec("BEGIN");
-  try {
-    effectByType(b);
-    db.prepare(`UPDATE bill SET status = 4, effected_at = ?, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString(), String(b.id));
-    db.exec("COMMIT");
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-  ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 4, planEffectiveDate: b.plan_effective_date });
-}));
-billsRouter.post("/:id/unapprove", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (Number(b.status) !== 4)
-    throw new BizError("CONFLICT", "\u53EA\u6709\u5DF2\u751F\u6548\u7684\u5355\u636E\u53EF\u53CD\u5BA1\u6279");
-  db.exec("BEGIN");
-  try {
-    unapplyByType(b);
-    db.prepare(`UPDATE bill SET status = 1, approver_name = NULL, effected_at = NULL, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), String(b.id));
-    db.exec("COMMIT");
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-  ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 1, planEffectiveDate: b.plan_effective_date });
-}));
-billsRouter.delete("/:id/draft", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (Number(b.status) !== 1)
-    throw new BizError("CONFLICT", "\u4EC5\u8349\u7A3F\u53EF\u5220\u9664");
-  db.prepare(`DELETE FROM bill_line WHERE bill_id = ?`).run(String(b.id));
-  db.prepare(`DELETE FROM bill WHERE id = ?`).run(String(b.id));
-  ok(res, { id: String(b.id), deleted: true });
-}));
-billsRouter.get("/hire-next-code", wrap((req, res) => {
-  const count = Math.max(1, Math.min(50, parseInt(req.query.count || "1", 10) || 1));
-  const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-  let max = 0;
-  for (const { code } of rows) {
-    const n = parseInt(code, 10);
-    if (!Number.isNaN(n) && n > max)
-      max = n;
-  }
-  const codes = [];
-  for (let i = 1; i <= count; i++)
-    codes.push(String(max + i).padStart(8, "0"));
-  ok(res, { codes });
-}));
-billsRouter.post("/hire-manual", wrap((req, res) => {
-  const b = req.body;
-  const name = String(b.name || "").trim();
-  if (!name)
-    throw new BizError("VALIDATION_FAILED", "\u59D3\u540D\u5FC5\u586B");
-  const plan = String(b.planEffectiveDate || b.hiredOn || today());
-  const str = (k) => {
-    const v = b[k];
-    return typeof v === "string" && v.trim() ? v.trim() : null;
-  };
-  const headId = uuid();
-  const segId = uuid();
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  db.exec("BEGIN");
-  try {
-    let code = str("employeeCode") || str("code");
-    if (!code) {
-      const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-      let max = 0;
-      for (const { code: c } of rows) {
-        const n = parseInt(c, 10);
-        if (!Number.isNaN(n) && n > max)
-          max = n;
-      }
-      code = String(max + 1).padStart(8, "0");
-    }
-    if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
-      throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
-    const idCard = str("idCardNo");
-    if (idCard && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(idCard, OPEN_END))
-      throw new BizError("CONFLICT", "\u8BC1\u4EF6\u53F7\u5DF2\u5B58\u5728");
-    db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
-    db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
-        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
-        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
-        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
-        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
-        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
-        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, name, str("enName"), b.gender === "\u7537" ? 1 : b.gender === "\u5973" ? 2 : null, str("birthDate"), idCard, str("idCardAddress"), str("idCardValidFrom"), str("idCardValidTo"), b.idCardLongTerm ? 1 : 0, str("idCardIssuer"), str("passportNo"), str("mobile"), str("email"), str("nativePlace"), str("residencePlace"), str("address"), str("householdTypeId"), str("ethnicityId"), str("politicalStatusId"), str("maritalStatusId"), str("nationalityId"), str("highestEducationId"), str("highestDegreeId"), str("healthId"), str("foreignLang"), str("bloodType"), b.height ? Number(b.height) : null, 1, 1, str("relationCode") || "001", plan, str("workStartDate") || plan, b.probationMonths ? Number(b.probationMonths) : null, str("formalTitle"), str("workKindType"), str("workKindCategory"), str("hireSourceId"), str("workPlace"), str("computerSkill"), str("recruiter"), str("remark"), str("emergencyContact"), str("emergencyContactPhone"), str("employeeType"), plan, OPEN_END, now);
-    db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
-    const positionId = str("positionId");
-    if (positionId) {
-      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
-      if (!pos)
-        throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
-      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
-    }
-    const billId = uuid();
-    const billNo = nextBillNo("Hire");
-    db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
-                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, str("reason") ?? null, now, positionId ?? null, now);
-    if (positionId)
-      db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
-    db.exec("COMMIT");
-    ok(res, { id: billId, billNo, billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: headId });
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-}));
-billsRouter.get("/", wrap((req, res) => {
-  const q = req.query;
-  const page = Math.max(1, parseInt(q.page || "1", 10) || 1);
-  const size = Math.min(200, Math.max(1, parseInt(q.size || "20", 10) || 20));
-  const conds = ["1=1"];
-  const args = [];
-  if (q.status) {
-    conds.push("status = ?");
-    args.push(parseInt(q.status, 10));
-  }
-  if (q.billType) {
-    conds.push("bill_type = ?");
-    args.push(q.billType);
-  }
-  if (q.group) {
-    const groups = {
-      contract: ["ContractSign", "ContractRenew", "ContractChange", "ContractEnd", "ContractFree", "OtherContractSign"],
-      fluctuation: ["Fluctuation"]
-    };
-    const list = groups[q.group];
-    if (list) {
-      conds.push(`bill_type IN (${list.map(() => "?").join(",")})`);
-      args.push(...list);
-    }
-  }
-  if (q.employeeHeadId) {
-    conds.push("(employee_head_id = ? OR id IN (SELECT bill_id FROM bill_line WHERE employee_head_id = ?))");
-    args.push(q.employeeHeadId, q.employeeHeadId);
-  }
-  if (q.submittedOnly === "true")
-    conds.push("status IN (2,3,4,5)");
-  const where = conds.join(" AND ");
-  const total = db.prepare(`SELECT COUNT(*) AS n FROM bill WHERE ${where}`).get(...args).n;
-  const rows = db.prepare(`SELECT * FROM bill WHERE ${where} ORDER BY created_at DESC, bill_no DESC LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
-  const data = rows.map((r) => {
-    const emp = r.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : void 0;
-    const fromPos = r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null;
-    const toPos = r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null;
-    const deptOrg = toPos?.headId ?? fromPos?.headId ? db.prepare(`SELECT org_unit_head_id FROM position_head WHERE id = ?`).get(toPos?.headId ?? fromPos?.headId ?? "") : void 0;
-    const org = deptOrg?.org_unit_head_id ? db.prepare(`SELECT name FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(deptOrg.org_unit_head_id ?? "", OPEN_END) : void 0;
-    return {
-      id: r.id,
-      billNo: r.bill_no,
-      billType: r.bill_type,
-      title: r.title,
-      status: r.status,
-      reason: r.reason,
-      remark: r.remark,
-      employee: { headId: r.employee_head_id, code: emp?.code ?? null, name: emp?.name ?? null },
-      fromPosition: fromPos,
-      toPosition: toPos,
-      planEffectiveDate: r.plan_effective_date,
-      approvedAt: null,
-      effectedAt: r.effected_at,
-      createdAt: r.created_at,
-      approverName: r.approver_name,
-      deptName: org?.name ?? null,
-      companyName: null
-    };
-  });
-  ok(res, data, { total, page, size });
-}));
-function posShape(headId) {
-  const r = db.prepare(`SELECT h.id, h.code, p.name FROM position_head h JOIN position p ON p.head_id = h.id AND p.effective_to = ? WHERE h.id = ?`).get(OPEN_END, headId);
-  if (!r)
-    return null;
-  const head = db.prepare(`SELECT org_unit_head_id FROM position_head WHERE id = ?`).get(headId);
-  const org = head?.org_unit_head_id ? db.prepare(`SELECT name FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(head.org_unit_head_id, OPEN_END) : void 0;
-  return { headId: r.id, code: r.code, name: r.name, orgName: org?.name ?? null };
-}
-billsRouter.get("/:id", wrap((req, res) => {
-  const r = getBill(String(req.params.id));
-  const emp = r.employee_head_id ? db.prepare(`SELECT h.id, h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : void 0;
-  const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(String(r.id)).map((l) => {
-    const eh = l.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, l.employee_head_id) : void 0;
-    return { id: l.id, fieldRef: l.field_ref, before: l.before_text, after: l.after_text, employeeHeadId: l.employee_head_id, entryEmpCode: eh?.code ?? null, entryEmpName: eh?.name ?? null };
-  });
-  ok(res, {
-    id: r.id,
-    billNo: r.bill_no,
-    billType: r.bill_type,
-    title: r.title,
-    status: r.status,
-    reason: r.reason,
-    remark: r.remark,
-    employee: emp ? { headId: emp.id, code: emp.code, name: emp.name } : { headId: "", code: null, name: null },
-    applicantName: "\u4E2A\u4EBA\u7248",
-    createdAt: r.created_at,
-    effectedAt: r.effected_at,
-    planEffectiveDate: r.plan_effective_date,
-    sourceRef: r.source_ref,
-    sourceContractId: r.source_contract_id,
-    toPosition: r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null,
-    fromPosition: r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null,
-    lines
-  });
-}));
-billsRouter.post("/:id/submit", transit([1], 2));
-billsRouter.post("/:id/approve", transit([2], 3));
-billsRouter.post("/:id/withdraw", transit([2], 1));
-billsRouter.post("/:id/reject", transit([2], 5));
-billsRouter.post("/:id/void", transit([1], 6));
-billsRouter.post("/:id/effect", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (![2, 3].includes(Number(b.status)))
-    throw new BizError("CONFLICT", `\u5355\u636E\u72B6\u6001\u4E0D\u5141\u8BB8\u751F\u6548\uFF08\u5F53\u524D ${b.status},\u4E2A\u4EBA\u7248\u6D41\u7A0B:\u8349\u7A3F\u2192\u63D0\u4EA4\u2192\u751F\u6548\uFF09`);
-  db.exec("BEGIN");
-  try {
-    effectByType(b);
-    db.prepare(`UPDATE bill SET status = 4, effected_at = ?, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString(), String(b.id));
-    db.exec("COMMIT");
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-  ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 4, planEffectiveDate: b.plan_effective_date });
-}));
-billsRouter.post("/:id/unapprove", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (Number(b.status) !== 4)
-    throw new BizError("CONFLICT", "\u53EA\u6709\u5DF2\u751F\u6548\u7684\u5355\u636E\u53EF\u53CD\u5BA1\u6279");
-  db.exec("BEGIN");
-  try {
-    unapplyByType(b);
-    db.prepare(`UPDATE bill SET status = 1, approver_name = NULL, effected_at = NULL, updated_at = ? WHERE id = ?`).run((/* @__PURE__ */ new Date()).toISOString(), String(b.id));
-    db.exec("COMMIT");
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-  ok(res, { id: b.id, billNo: b.bill_no, billType: b.bill_type, status: 1, planEffectiveDate: b.plan_effective_date });
-}));
-billsRouter.delete("/:id/draft", wrap((req, res) => {
-  const b = getBill(String(req.params.id));
-  if (Number(b.status) !== 1)
-    throw new BizError("CONFLICT", "\u4EC5\u8349\u7A3F\u53EF\u5220\u9664");
-  db.prepare(`DELETE FROM bill_line WHERE bill_id = ?`).run(String(b.id));
-  db.prepare(`DELETE FROM bill WHERE id = ?`).run(String(b.id));
-  ok(res, { id: String(b.id), deleted: true });
-}));
-billsRouter.get("/:id", wrap((req, res) => {
-  const r = getBill(String(req.params.id));
-  const emp = r.employee_head_id ? db.prepare(`SELECT h.id, h.code, e.name FROM employee_head h LEFT JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, String(r.employee_head_id)) : void 0;
-  const lines = db.prepare(`SELECT * FROM bill_line WHERE bill_id = ? ORDER BY seq`).all(String(r.id)).map((l) => {
-    const eh = l.employee_head_id ? db.prepare(`SELECT h.code, e.name FROM employee_head h JOIN employee e ON e.head_id = h.id AND e.effective_to = ? WHERE h.id = ?`).get(OPEN_END, l.employee_head_id) : void 0;
-    return { id: l.id, fieldRef: l.field_ref, before: l.before_text, after: l.after_text, employeeHeadId: l.employee_head_id, entryEmpCode: eh?.code ?? null, entryEmpName: eh?.name ?? null };
-  });
-  ok(res, {
-    id: r.id,
-    billNo: r.bill_no,
-    billType: r.bill_type,
-    title: r.title,
-    status: r.status,
-    reason: r.reason,
-    remark: r.remark,
-    employee: emp ? { headId: emp.id, code: emp.code, name: emp.name } : { headId: "", code: null, name: null },
-    applicantName: "\u4E2A\u4EBA\u7248",
-    createdAt: r.created_at,
-    effectedAt: r.effected_at,
-    planEffectiveDate: r.plan_effective_date,
-    sourceRef: r.source_ref,
-    sourceContractId: r.source_contract_id,
-    toPosition: r.to_position_head_id ? posShape(String(r.to_position_head_id)) : null,
-    fromPosition: r.from_position_head_id ? posShape(String(r.from_position_head_id)) : null,
-    lines
-  });
-}));
-billsRouter.get("/hire-next-code", wrap((req, res) => {
-  const count = Math.max(1, Math.min(50, parseInt(req.query.count || "1", 10) || 1));
-  const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-  let max = 0;
-  for (const { code } of rows) {
-    const n = parseInt(code, 10);
-    if (!Number.isNaN(n) && n > max)
-      max = n;
-  }
-  const codes = [];
-  for (let i = 1; i <= count; i++)
-    codes.push(String(max + i).padStart(8, "0"));
-  ok(res, { codes });
-}));
-billsRouter.post("/hire-manual", wrap((req, res) => {
-  const b = req.body;
-  const name = String(b.name || "").trim();
-  if (!name)
-    throw new BizError("VALIDATION_FAILED", "\u59D3\u540D\u5FC5\u586B");
-  const plan = String(b.planEffectiveDate || b.hiredOn || today());
-  const str = (k) => {
-    const v = b[k];
-    return typeof v === "string" && v.trim() ? v.trim() : null;
-  };
-  const headId = uuid();
-  const segId = uuid();
-  const now = (/* @__PURE__ */ new Date()).toISOString();
-  db.exec("BEGIN");
-  try {
-    let code = str("employeeCode") || str("code");
-    if (!code) {
-      const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-      let max = 0;
-      for (const { code: c } of rows) {
-        const n = parseInt(c, 10);
-        if (!Number.isNaN(n) && n > max)
-          max = n;
-      }
-      code = String(max + 1).padStart(8, "0");
-    }
-    if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
-      throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
-    const idCard = str("idCardNo");
-    if (idCard && db.prepare(`SELECT 1 FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE e.id_card_no = ? AND e.effective_to = ?`).get(idCard, OPEN_END))
-      throw new BizError("CONFLICT", "\u8BC1\u4EF6\u53F7\u5DF2\u5B58\u5728");
-    db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
-    db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
-        id_card_valid_from, id_card_valid_to, id_card_long_term, id_card_issuer, passport_no, mobile, email,
-        native_place, residence_place, address, household_type_id, ethnicity_id, political_status_id, marital_status_id,
-        nationality_id, highest_education_id, highest_degree_id, health_id, foreign_lang, blood_type, height,
-        service_state, lifecycle_status, relation_code, hired_on, work_start_date, probation_months,
-        formal_title, work_kind_type, work_kind_category, hire_source_id, work_place, computer_skill, recruiter,
-        remark, emergency_contact, emergency_contact_phone, employee_type, effective_from, effective_to, created_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, name, str("enName"), b.gender === "\u7537" ? 1 : b.gender === "\u5973" ? 2 : null, str("birthDate"), idCard, str("idCardAddress"), str("idCardValidFrom"), str("idCardValidTo"), b.idCardLongTerm ? 1 : 0, str("idCardIssuer"), str("passportNo"), str("mobile"), str("email"), str("nativePlace"), str("residencePlace"), str("address"), str("householdTypeId"), str("ethnicityId"), str("politicalStatusId"), str("maritalStatusId"), str("nationalityId"), str("highestEducationId"), str("highestDegreeId"), str("healthId"), str("foreignLang"), str("bloodType"), b.height ? Number(b.height) : null, 1, 1, str("relationCode") || "001", plan, str("workStartDate") || plan, b.probationMonths ? Number(b.probationMonths) : null, str("formalTitle"), str("workKindType"), str("workKindCategory"), str("hireSourceId"), str("workPlace"), str("computerSkill"), str("recruiter"), str("remark"), str("emergencyContact"), str("emergencyContactPhone"), str("employeeType"), plan, OPEN_END, now);
-    db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
-    const positionId = str("positionId");
-    if (positionId) {
-      const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(positionId);
-      if (!pos)
-        throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
-      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, OPEN_END, null, now);
-    }
-    const billId = uuid();
-    const billNo = nextBillNo("Hire");
-    db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
-                VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, str("reason") ?? null, now, positionId ?? null, now);
-    if (positionId)
-      db.prepare(`UPDATE position_member SET source_bill_id = ? WHERE employee_head_id = ? AND is_primary = 1 AND end_date = ?`).run(billId, headId, OPEN_END);
-    db.exec("COMMIT");
-    ok(res, { id: billId, billNo, billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: headId });
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-}));
-billsRouter.post("/hire-multi", wrap((req, res) => {
-  const b = req.body;
-  if (!b.poolFids?.length)
-    throw new BizError("VALIDATION_FAILED", "\u8BF7\u81F3\u5C11\u9009\u62E9\u4E00\u540D\u6C60\u4EBA\u5458");
-  const pos = db.prepare(`SELECT id, org_unit_head_id FROM position_head WHERE id = ? AND is_deleted = 0`).get(b.toPositionHeadId);
-  if (!pos)
-    throw new BizError("CONFLICT", "\u5165\u804C\u804C\u4F4D\u4E0D\u5B58\u5728");
-  const plan = b.planEffectiveDate || today();
-  const results = [];
-  db.exec("BEGIN");
-  try {
-    for (let i = 0; i < b.poolFids.length; i++) {
-      const fid = b.poolFids[i];
-      const p = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(fid);
-      if (!p)
-        throw new BizError("CONFLICT", `\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728: ${fid}`);
-      if (p.entered)
-        throw new BizError("CONFLICT", `\u7F16\u53F7 ${p.number} \u5DF2\u5165\u804C`);
-      const poolStr = (col) => {
-        const v = p[col];
-        return v === null || v === void 0 || v === "" ? null : String(v);
-      };
-      const headId = uuid();
-      const segId = uuid();
-      const now = (/* @__PURE__ */ new Date()).toISOString();
-      let code = b.employeeCodes?.[i] ?? "";
-      if (!code) {
-        const rows = db.prepare(`SELECT code FROM employee_head WHERE code GLOB '[0-9][0-9]*'`).all();
-        let max = 0;
-        for (const { code: c } of rows) {
-          const n = parseInt(c, 10);
-          if (!Number.isNaN(n) && n > max)
-            max = n;
-        }
-        code = String(max + 1).padStart(8, "0");
-      }
-      if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ?`).get(code))
-        throw new BizError("CONFLICT", `\u5458\u5DE5\u7F16\u7801 ${code} \u5DF2\u5B58\u5728`);
-      const genderNum = Number(p.gender) || 1;
-      db.prepare(`INSERT INTO employee_head (id, code, is_deleted, current_version_id, created_at) VALUES (?,?,'0',?,?)`).run(headId, code, segId, now);
-      db.prepare(`INSERT INTO employee (id, head_id, seq_no, name, en_name, gender, birth_date, id_card_no, id_card_address,
-          id_card_valid_from, id_card_valid_to, id_card_issuer, passport_no, mobile, email, native_place,
-          household_type_id, ethnicity_id, political_status_id, marital_status_id, nationality_id,
-          highest_education_id, health_id, blood_type, height, service_state, lifecycle_status, relation_code,
-          hired_on, work_start_date, probation_months, recruiter, criminal_record, work_place,
-          detention_record, dismissal_record, drug_record, family_history, credit_issue, company_understanding,
-          emergency_contact, emergency_contact_phone, effective_from, effective_to, created_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(segId, headId, 1, p.name ?? "", poolStr("en_name"), genderNum, poolStr("birth_date"), poolStr("id_card_no"), poolStr("id_card_address"), poolStr("id_card_begin"), poolStr("id_card_end"), poolStr("id_card_org"), poolStr("passport_no"), poolStr("mobile"), poolStr("email"), poolStr("native_place"), poolStr("household_type"), poolStr("folk_eas_id"), poolStr("political_eas_id"), poolStr("wed_eas_id"), poolStr("nationality_eas_id"), poolStr("degree_eas_id"), poolStr("health_eas_id"), p.blood_type ? Number(p.blood_type) : null, p.height ? Number(p.height) : null, 1, 1, b.relationStateCode || "001", plan, poolStr("work_start_date") || plan, p.probation_months ? Number(p.probation_months) : null, poolStr("recruiter"), poolStr("criminal_record"), poolStr("work_place"), poolStr("detention_record"), poolStr("dismissal_record"), poolStr("drug_record"), poolStr("family_history"), poolStr("credit_issue"), poolStr("company_understanding"), poolStr("emergency_contact"), poolStr("emergency_phone"), plan, "2199-12-31", now);
-      db.prepare(`UPDATE employee_head SET current_version_id = ? WHERE id = ?`).run(segId, headId);
-      db.prepare(`INSERT INTO position_member (id, position_head_id, employee_head_id, org_unit_head_id, is_primary, assignment_type, start_date, end_date, source_bill_id, created_at)
-                  VALUES (?,?,?,?,1,1,?,?,?,?)`).run(uuid(), pos.id, headId, pos.org_unit_head_id, plan, "2199-12-31", null, now);
-      const billId = uuid();
-      const billNo = nextBillNo("Hire");
-      db.prepare(`INSERT INTO bill (id, bill_no, bill_type, title, status, employee_head_id, plan_effective_date, reason, created_by, created_at, to_position_head_id, effected_at)
-                  VALUES (?,?,?,?,4,?,?,?,?,?,?,?)`).run(billId, billNo, "Hire", "\u5165\u804C", headId, plan, b.reason ?? null, now, pos.id, now);
-      db.prepare(`UPDATE pre_entry_person SET entered = 1, updated_at = ? WHERE fid = ?`).run(now, fid);
-      results.push({ billNo, headId, number: String(p.number) });
-    }
-    db.exec("COMMIT");
-  } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
-  }
-  ok(res, { id: results[0]?.billNo ?? "", billNo: results[0]?.billNo ?? "", billType: "Hire", status: 4, planEffectiveDate: plan, employeeHeadId: results[0]?.headId });
-}));
-billsRouter.get("/rehire-check", wrap((req, res) => {
-  const poolFid = String(req.query.poolFid || "");
-  const pool = db.prepare(`SELECT id_card_no FROM pre_entry_person WHERE fid = ?`).get(poolFid);
-  if (!pool?.id_card_no) {
-    ok(res, null);
-    return;
-  }
-  const hit = db.prepare(`SELECT h.id, h.code, e.name, rs.name AS state_name FROM employee e
-      JOIN employee_head h ON h.id = e.head_id LEFT JOIN relation_state rs ON rs.code = e.relation_code
-      WHERE e.id_card_no = ? AND e.effective_to = ?`).get(pool.id_card_no, "2199-12-31");
-  ok(res, hit ? { headId: hit.id, code: hit.code, name: hit.name, stateName: hit.state_name } : null);
-}));
+// dist/hr-app.js
+init_bills();
 
 // dist/routes/contracts.js
 var import_express10 = __toESM(require_express2(), 1);
+init_db();
 var contractsRouter = (0, import_express10.Router)();
 var statusNameOf = (r) => {
   const t = today();
@@ -26387,6 +26841,7 @@ contractsRouter.delete("/:id/attachments/:attId", wrap((req, res) => {
 
 // dist/routes/infosets.js
 var import_express11 = __toESM(require_express2(), 1);
+init_db();
 import fs4 from "node:fs";
 import path4 from "node:path";
 var infosetsRouter = (0, import_express11.Router)();
@@ -26563,8 +27018,9 @@ infosetsRouter.post("/:kind", wrap((req, res) => {
   const cols = pairs.map(([, col]) => col);
   const args = pairs.map(([api]) => val(api));
   const ph = cols.map(() => "?").join(", ");
-  db.prepare(`INSERT INTO ${cfg.table} (id, employee_head_id, ${cols.join(", ")}, created_at) VALUES (?, ?, ${ph}, ?)`).run(uuid(), headId, ...args, (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { message: "\u5DF2\u4FDD\u5B58" });
+  const rowId = uuid();
+  db.prepare(`INSERT INTO ${cfg.table} (id, employee_head_id, ${cols.join(", ")}, created_at) VALUES (?, ?, ${ph}, ?)`).run(rowId, headId, ...args, (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { id: rowId, message: "\u5DF2\u4FDD\u5B58" });
 }));
 infosetsRouter.put("/:kind/:id", wrap((req, res) => {
   const kind = req.params.kind;
@@ -26607,9 +27063,1029 @@ function fail4042(res) {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "\u8BF7\u6C42\u672A\u547D\u4E2D\u4EFB\u4F55\u7AEF\u70B9\uFF08404\uFF09", traceId: `local-${Date.now()}` } });
 }
 
-// dist/routes/preentry.js
+// dist/routes/infoset-parse.js
+var import_express13 = __toESM(require_express2(), 1);
+init_db();
+
+// dist/routes/ai.js
 var import_express12 = __toESM(require_express2(), 1);
-var preentryRouter = (0, import_express12.Router)();
+init_db();
+
+// dist/ai/chat-service.js
+init_db();
+async function chatOnce(b) {
+  const content = (b.content || "").trim();
+  if (!content)
+    return { sessionId: b.sessionId ?? "", reply: "", skillHit: null, citations: [] };
+  let sessionId = b.sessionId ?? "";
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  db.exec("BEGIN");
+  try {
+    if (!sessionId) {
+      sessionId = uuid();
+      db.prepare(`INSERT INTO ai_session (id, title, created_at, updated_at) VALUES (?,?,?,?)`).run(sessionId, content.slice(0, 20), now, now);
+    }
+    db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`).run(uuid(), sessionId, "user", content, now);
+    db.prepare(`UPDATE ai_session SET updated_at = ? WHERE id = ?`).run(now, sessionId);
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  let reply;
+  if (!modelReady()) {
+    reply = "\u5C1A\u672A\u914D\u7F6E\u5927\u6A21\u578B Key\u3002\u8BF7\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u6A21\u578B\u914D\u7F6E\u300D\u586B\u5199 BaseURL / API Key / \u6A21\u578B\u540D(OpenAI \u517C\u5BB9\u534F\u8BAE);\u83DC\u5355\u76F4\u8FBE\u4E0E\u4ECA\u65E5\u5EFA\u8BAE\u4E0D\u4F9D\u8D56\u5927\u6A21\u578B,\u53EF\u6B63\u5E38\u4F7F\u7528\u3002";
+  } else {
+    const s = getSetting();
+    const ctx = [];
+    if (b.mountMemory !== false) {
+      const mems = db.prepare(`SELECT content FROM ai_memory WHERE is_enabled = 1 ORDER BY created_at DESC LIMIT 10`).all();
+      if (mems.length)
+        ctx.push({ role: "system", content: "\u7528\u6237\u957F\u671F\u8BB0\u5FC6:\n" + mems.map((m) => `- ${m.content}`).join("\n") });
+    }
+    if (b.mountKnowledge !== false) {
+      const kw = content.slice(0, 20);
+      const docs = db.prepare(`SELECT name, content FROM ai_knowledge_doc WHERE is_enabled = 1 AND content LIKE ? LIMIT 3`).all(`%${kw}%`);
+      for (const d of docs) {
+        const i = d.content.indexOf(kw);
+        ctx.push({ role: "system", content: `\u77E5\u8BC6\u5E93[${d.name}]\u7247\u6BB5:${d.content.slice(Math.max(0, i - 200), i + 400)}` });
+      }
+    }
+    const history = db.prepare(`SELECT role, content FROM ai_message WHERE session_id = ? ORDER BY created_at DESC LIMIT 10`).all(sessionId).reverse();
+    ctx.push(...history);
+    try {
+      const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
+        body: JSON.stringify({ model: s.model, temperature: s.temperature ?? 0.3, messages: ctx })
+      });
+      if (!r.ok) {
+        reply = `\u5927\u6A21\u578B\u8C03\u7528\u5931\u8D25(HTTP ${r.status}),\u8BF7\u68C0\u67E5\u6A21\u578B\u914D\u7F6E\u3002`;
+      } else {
+        const j = await r.json();
+        reply = j.choices?.[0]?.message?.content ?? "(\u7A7A\u56DE\u590D)";
+      }
+    } catch (e) {
+      reply = `\u5927\u6A21\u578B\u8FDE\u63A5\u5931\u8D25: ${e.message}`;
+    }
+  }
+  db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`).run(uuid(), sessionId, "assistant", reply, (/* @__PURE__ */ new Date()).toISOString());
+  return { sessionId, reply, skillHit: null, citations: [] };
+}
+
+// dist/ai/report-service.js
+init_db();
+function monthlyReport(year, month) {
+  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
+  const nm = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const onDuty = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from <= ? AND effective_to > ? AND relation_code NOT IN ('008','009','010','011','012','013')`).get(nm, nm).n;
+  const hires = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
+  const leaves = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE relation_code IN ('009','010','011','012','013') AND effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
+  const contracts = db.prepare(`SELECT COUNT(*) AS n FROM contract WHERE sign_date >= ? AND sign_date < ?`).get(monthStart, nm).n;
+  const dist = db.prepare(`SELECT rs.name AS state, COUNT(*) AS count FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code WHERE e.effective_from <= ? AND e.effective_to > ? GROUP BY rs.name ORDER BY count DESC`).all(nm, nm);
+  return {
+    year,
+    month,
+    rows: [
+      { metric: `\u671F\u672B\u5728\u804C(${year}-${String(month).padStart(2, "0")})`, value: String(onDuty) },
+      { metric: "\u672C\u6708\u5165\u804C", value: String(hires) },
+      { metric: "\u672C\u6708\u79BB\u804C(\u542B\u9000\u4F11)", value: String(leaves) },
+      { metric: "\u672C\u6708\u65B0\u7B7E\u5408\u540C", value: String(contracts) }
+    ],
+    dist: dist.map((d) => ({ state: d.state ?? "\u672A\u77E5", count: d.count }))
+  };
+}
+
+// dist/ai/bill-service.js
+init_db();
+var BILL_FIELD_CONF = {
+  resign: {
+    label: "\u79BB\u804C\u7533\u8BF7\u5355",
+    billType: "Resign",
+    missing: ["\u8BA1\u5212\u751F\u6548\u65E5\u671F(YYYY-MM-DD)"],
+    prefilledSql: (headId) => {
+      const r = db.prepare(`SELECT e.name AS empName, rs.name AS stateName, d.name AS deptName
+        FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code
+        LEFT JOIN position_member pm ON pm.employee_head_id = e.head_id AND pm.is_primary = 1 AND pm.end_date = '2199-12-31'
+        LEFT JOIN org_unit_head oh ON oh.id = pm.org_unit_head_id
+        LEFT JOIN org_unit d ON d.head_id = oh.id AND d.effective_to > ?
+        WHERE e.head_id = ? AND e.effective_to > ?`).get(today(), headId, today());
+      return r ? { "\u59D3\u540D": r.empName, "\u5F53\u524D\u72B6\u6001": r.stateName, "\u6240\u5C5E\u90E8\u95E8": r.deptName } : {};
+    }
+  },
+  retire: {
+    label: "\u9000\u4F11\u7533\u8BF7\u5355",
+    billType: "Retire",
+    missing: ["\u8BA1\u5212\u751F\u6548\u65E5\u671F(YYYY-MM-DD)"],
+    prefilledSql: (headId) => {
+      const r = db.prepare(`SELECT e.name AS empName, rs.name AS stateName, d.name AS deptName
+        FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code
+        LEFT JOIN position_member pm ON pm.employee_head_id = e.head_id AND pm.is_primary = 1 AND pm.end_date = '2199-12-31'
+        LEFT JOIN org_unit_head oh ON oh.id = pm.org_unit_head_id
+        LEFT JOIN org_unit d ON d.head_id = oh.id AND d.effective_to > ?
+        WHERE e.head_id = ? AND e.effective_to > ?`).get(today(), headId, today());
+      return r ? { "\u59D3\u540D": r.empName, "\u5F53\u524D\u72B6\u6001": r.stateName, "\u6240\u5C5E\u90E8\u95E8": r.deptName } : {};
+    }
+  },
+  regular: {
+    label: "\u8F6C\u6B63\u7533\u8BF7\u5355",
+    billType: "Regular",
+    missing: ["\u8F6C\u6B63\u65E5\u671F(YYYY-MM-DD)"],
+    prefilledSql: (headId) => {
+      const r = db.prepare(`SELECT e.name AS empName, rs.name AS stateName, e.hired_on AS hireDate
+        FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code
+        WHERE e.head_id = ? AND e.effective_to > ?`).get(headId, today());
+      return r ? { "\u59D3\u540D": r.empName, "\u5F53\u524D\u72B6\u6001": r.stateName, "\u5165\u804C\u65E5\u671F": r.hireDate } : {};
+    }
+  },
+  "contract-renew": {
+    label: "\u5408\u540C\u7EED\u7B7E\u7533\u8BF7\u5355",
+    billType: "ContractRenew",
+    missing: ["\u7B7E\u8BA2\u65E5\u671F(YYYY-MM-DD)", "\u5F00\u59CB\u65E5\u671F(YYYY-MM-DD)", "\u7ED3\u675F\u65E5\u671F(YYYY-MM-DD)", "\u671F\u9650\u7C7B\u578B(1 \u56FA\u5B9A\u671F\u9650/2 \u65E0\u56FA\u5B9A\u671F\u9650/3 \u4EE5\u5B8C\u6210\u4E00\u5B9A\u5DE5\u4F5C\u4EFB\u52A1\u4E3A\u671F\u9650)"],
+    prefilledSql: (headId) => {
+      const r = db.prepare(`SELECT e.name AS empName, c.contract_no AS contractNo, c.start_date AS startDate, c.end_date AS endDate
+        FROM contract c WHERE c.employee_head_id = ? ORDER BY c.sign_date DESC LIMIT 1`).get(headId);
+      return r ? { "\u59D3\u540D": r.empName, "\u73B0\u5408\u540C\u7F16\u53F7": r.contractNo, "\u73B0\u5408\u540C\u8D77\u6B62": `${r.startDate ?? "\u2014"} ~ ${r.endDate ?? "\u2014"}` } : {};
+    }
+  }
+};
+function resolveEmployee(kw) {
+  const k = kw.trim();
+  let rows = [];
+  if (k) {
+    rows = db.prepare(`SELECT eh.id AS headId, eh.code AS code, e.name AS name,
+        p.name AS posName, rs.name AS state
+      FROM employee e
+      JOIN employee_head eh ON eh.id = e.head_id
+      LEFT JOIN position_member pm ON pm.employee_head_id = e.head_id AND pm.is_primary = 1 AND pm.end_date = '2199-12-31'
+      LEFT JOIN position_head ph ON ph.id = pm.position_head_id
+      LEFT JOIN position p ON p.id = ph.current_version_id
+      LEFT JOIN relation_state rs ON rs.code = e.relation_code
+      WHERE e.effective_to > ? AND (eh.code = ? OR e.name LIKE ?)
+      ORDER BY eh.code LIMIT 9`).all(today(), k, `%${k}%`);
+  }
+  const exact = rows.length === 1 ? rows[0] : rows.find((x) => x.code === k) ?? null;
+  return { exact, candidates: rows };
+}
+function prepareBill(kind, employeeHeadId) {
+  const conf = BILL_FIELD_CONF[kind];
+  if (!conf)
+    return { kind, kindLabel: kind, employeeHeadId: employeeHeadId ?? null, empLabel: null, prefilled: {}, missing: [], missingKeys: [], error: `\u5355\u636E\u7C7B\u578B ${kind} \u6682\u4E0D\u652F\u6301\u5BF9\u8BDD\u529E\u7406` };
+  const headId = String(employeeHeadId ?? "");
+  const empName = db.prepare(`SELECT name FROM employee WHERE head_id = ? AND effective_to > ?`).get(headId, today())?.name ?? null;
+  if (!empName)
+    return { kind, kindLabel: conf.label, employeeHeadId: headId, empLabel: null, prefilled: {}, missing: [], missingKeys: [], error: "\u5458\u5DE5\u4E0D\u5B58\u5728\u6216\u65E0\u73B0\u884C\u8BB0\u5F55" };
+  const prefilled = conf.prefilledSql(headId);
+  return { kind, kindLabel: conf.label, employeeHeadId: headId, empLabel: empName, prefilled, missing: conf.missing, missingKeys: conf.missing, error: null };
+}
+async function submitBill(kind, employeeHeadId, fields, mode) {
+  const conf = BILL_FIELD_CONF[kind];
+  if (!conf)
+    return { ok: false, billNo: null, billId: null, status: null, errors: [`\u5355\u636E\u7C7B\u578B ${kind} \u6682\u4E0D\u652F\u6301\u5BF9\u8BDD\u529E\u7406`] };
+  if (mode === "effect")
+    return { ok: false, billNo: null, billId: null, status: null, errors: ["\u300C\u63D0\u4EA4\u5E76\u751F\u6548\u300D\u4E0D\u5728\u7AEF\u70B9\u652F\u6301\u8303\u56F4:\u5FAE\u4FE1\u4FA7\u6C38\u4E45\u7981\u7528,\u5DE5\u4F5C\u53F0\u8BF7\u5728\u5355\u636E\u9875\u8D70\u5BA1\u6279\u751F\u6548"] };
+  const headId = String(employeeHeadId ?? "");
+  const fs8 = fields ?? {};
+  const plan = String((fs8["\u8BA1\u5212\u751F\u6548\u65E5\u671F(YYYY-MM-DD)"] ?? fs8["\u8F6C\u6B63\u65E5\u671F(YYYY-MM-DD)"] ?? fs8["\u7B7E\u8BA2\u65E5\u671F(YYYY-MM-DD)"] ?? fs8["\u5F00\u59CB\u65E5\u671F(YYYY-MM-DD)"] ?? today()).trim());
+  const missingVals = conf.missing.filter((k) => !(fs8[k] ?? "").trim());
+  if (missingVals.length)
+    return { ok: false, billNo: null, billId: null, status: null, errors: missingVals.map((k) => `\u7F3A\u5C11\u5FC5\u586B\u9879:${k}`) };
+  const billsMod = await Promise.resolve().then(() => (init_bills(), bills_exports));
+  billsMod.requireEmp(headId);
+  let f;
+  if (kind === "resign") {
+    billsMod.ensureNoOpenBill(headId, "Resign", plan, "\u79BB\u804C\u5355");
+    f = billsMod.createBill("Resign", headId, plan, null);
+    billsMod.insertLine(f.id, 1, "TargetRelation", null, "\u8F9E\u804C", headId);
+    billsMod.insertLine(f.id, 2, "LastWorkDate", null, plan, headId);
+  } else if (kind === "retire") {
+    billsMod.ensureNoOpenBill(headId, "Retire", plan, "\u9000\u4F11\u5355");
+    f = billsMod.createBill("Retire", headId, plan, null);
+    billsMod.insertLine(f.id, 1, "TargetRelation", null, "\u9000\u4F11", headId);
+    billsMod.insertLine(f.id, 2, "LastWorkDate", null, plan, headId);
+  } else if (kind === "regular") {
+    billsMod.ensureNoOpenBill(headId, "Regular", plan, "\u8F6C\u6B63\u5355");
+    f = billsMod.createBill("Regular", headId, plan, null);
+    billsMod.insertLine(f.id, 1, "ExpectRegular", null, plan, headId);
+    billsMod.insertLine(f.id, 2, "ActualRegular", null, plan, headId);
+  } else {
+    billsMod.ensureNoOpenBill(headId, conf.billType, plan, conf.label);
+    f = billsMod.createBill(conf.billType, headId, plan, null);
+    let seq = 0;
+    for (const [k, v] of Object.entries(fs8)) {
+      if (!v || k.includes("YYYY-MM-DD") || ["\u59D3\u540D", "\u5F53\u524D\u72B6\u6001", "\u6240\u5C5E\u90E8\u95E8", "\u5165\u804C\u65E5\u671F", "\u73B0\u5408\u540C\u7F16\u53F7", "\u73B0\u5408\u540C\u8D77\u6B62"].includes(k))
+        continue;
+      billsMod.insertLine(f.id, ++seq, k, null, v, headId);
+    }
+  }
+  let status = 1;
+  if (mode === "submit") {
+    billsMod.setStatus(f.id, 2);
+    status = 2;
+  }
+  return { ok: true, billNo: f.billNo, billId: f.id, status, errors: [] };
+}
+
+// dist/routes/ai.js
+var aiRouter = (0, import_express12.Router)();
+var getSetting = () => db.prepare(`SELECT * FROM ai_setting WHERE id = 1`).get() ?? { enabled: 0 };
+var modelReady = () => {
+  const s = getSetting();
+  return !!(s.enabled && s.api_key && s.base_url && s.model);
+};
+aiRouter.get("/status", wrap((_req, res) => ok(res, { modelReady: modelReady() })));
+aiRouter.get("/config", wrap((_req, res) => {
+  const s = getSetting();
+  ok(res, {
+    enabled: !!s.enabled,
+    provider: s.provider ?? "OpenAICompatible",
+    baseUrl: s.base_url ?? "",
+    apiKeyMasked: s.api_key ? s.api_key.slice(0, 4) + "****" + s.api_key.slice(-4) : "",
+    model: s.model ?? "",
+    temperature: s.temperature ?? 0.3
+  });
+}));
+aiRouter.post("/config", wrap((req, res) => {
+  const b = req.body;
+  db.prepare(`UPDATE ai_setting SET enabled = ?, provider = ?, base_url = ?, api_key = COALESCE(?, api_key), model = ?, temperature = ?, updated_at = ? WHERE id = 1`).run(b.enabled ? 1 : 0, b.provider ?? "OpenAICompatible", b.baseUrl ?? null, b.apiKey ?? null, b.model ?? null, b.temperature ?? 0.3, (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { saved: true });
+}));
+aiRouter.post("/test", wrap(async (_req, res) => {
+  const s = getSetting();
+  if (!modelReady()) {
+    ok(res, { ok: false, message: "\u672A\u914D\u7F6E\u5B8C\u6574(\u9700\u8981 Key/BaseURL/\u6A21\u578B\u540D)" });
+    return;
+  }
+  try {
+    const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
+      body: JSON.stringify({ model: s.model, messages: [{ role: "user", content: "ping" }], max_tokens: 8 })
+    });
+    ok(res, { ok: r.ok, message: r.ok ? "\u8FDE\u901A\u6210\u529F" : `HTTP ${r.status}` });
+  } catch (e) {
+    ok(res, { ok: false, message: `\u8FDE\u63A5\u5931\u8D25: ${e.message}` });
+  }
+}));
+aiRouter.get("/suggestions", wrap((_req, res) => {
+  const out = [];
+  const pending = db.prepare(`SELECT COUNT(*) AS n FROM bill WHERE status IN (2,3)`).get().n;
+  if (pending > 0)
+    out.push({ kind: "bill", title: `${pending} \u5F20\u5355\u636E\u5F85\u751F\u6548`, detail: "\u5904\u7406\u8DEF\u5F84:\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406/\u5165\u804C\u7BA1\u7406", command: "\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406" });
+  const expiring = db.prepare(`SELECT COUNT(*) AS n FROM contract WHERE scope='labor' AND end_date IS NOT NULL AND end_date >= date('now') AND end_date <= date('now','+30 day') AND status = 1`).get().n;
+  if (expiring > 0)
+    out.push({ kind: "contract", title: `${expiring} \u4EFD\u5408\u540C 30 \u5929\u5185\u5230\u671F`, detail: "\u5904\u7406\u8DEF\u5F84:\u52B3\u52A8\u5408\u540C\u53F0\u8D26(\u7B5B\u9009 \u5C65\u884C\u4E2D)", command: "\u52B3\u52A8\u5408\u540C\u53F0\u8D26" });
+  const poolCnt = db.prepare(`SELECT COUNT(*) AS n FROM pre_entry_person WHERE entered = 0`).get().n;
+  if (poolCnt > 0)
+    out.push({ kind: "pool", title: `\u9884\u5165\u804C\u6C60 ${poolCnt} \u4EBA\u5F85\u5165\u804C`, detail: "\u5904\u7406\u8DEF\u5F84:\u9884\u5165\u804C\u7BA1\u7406 \u2192 \u53D1\u8D77\u5165\u804C", command: "\u9884\u5165\u804C\u7BA1\u7406" });
+  ok(res, out);
+}));
+aiRouter.get("/sessions", wrap((_req, res) => {
+  const rows = db.prepare(`SELECT id, title, updated_at FROM ai_session ORDER BY updated_at DESC LIMIT 50`).all();
+  ok(res, rows.map((r) => ({ id: r.id, title: r.title, updatedAt: r.updated_at })));
+}));
+aiRouter.get("/sessions/:id/messages", wrap((req, res) => {
+  const rows = db.prepare(`SELECT role, content, created_at FROM ai_message WHERE session_id = ? ORDER BY created_at`).all(req.params.id);
+  ok(res, rows);
+}));
+aiRouter.delete("/sessions/:id", wrap((req, res) => {
+  db.prepare(`DELETE FROM ai_session WHERE id = ?`).run(req.params.id);
+  ok(res, { deleted: true });
+}));
+aiRouter.post("/chat", wrap(async (req, res) => {
+  const b = req.body;
+  const r = await chatOnce(b);
+  ok(res, r);
+}));
+aiRouter.get("/memories", wrap((_req, res) => {
+  const rows = db.prepare(`SELECT * FROM ai_memory ORDER BY created_at DESC`).all();
+  ok(res, rows.map((r) => ({ id: r.id, content: r.content, source: r.source, isEnabled: !!r.is_enabled, createdAt: r.created_at })));
+}));
+aiRouter.post("/memories", wrap((req, res) => {
+  const id = uuid();
+  db.prepare(`INSERT INTO ai_memory (id, content, source, is_enabled, created_at) VALUES (?,?,?,1,?)`).run(id, String(req.body.content || "").trim(), "\u5BF9\u8BDD\u63D0\u53D6", (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { id });
+}));
+aiRouter.put("/memories/:id", wrap((req, res) => {
+  const b = req.body;
+  if (b.isEnabled !== void 0)
+    db.prepare(`UPDATE ai_memory SET is_enabled = ? WHERE id = ?`).run(b.isEnabled ? 1 : 0, req.params.id);
+  if (b.content !== void 0)
+    db.prepare(`UPDATE ai_memory SET content = ? WHERE id = ?`).run(String(b.content), req.params.id);
+  ok(res, { saved: true });
+}));
+aiRouter.delete("/memories/:id", wrap((req, res) => {
+  db.prepare(`DELETE FROM ai_memory WHERE id = ?`).run(req.params.id);
+  ok(res, { deleted: true });
+}));
+var chunkCount = (text) => Math.max(1, Math.ceil(text.length / 400));
+aiRouter.get("/knowledge", wrap((_req, res) => {
+  const rows = db.prepare(`SELECT * FROM ai_knowledge_doc ORDER BY created_at DESC`).all();
+  ok(res, rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, sizeBytes: r.size_bytes, chunkCount: r.chunk_count, isEnabled: !!r.is_enabled, createdAt: r.created_at })));
+}));
+aiRouter.post("/knowledge/text", wrap((req, res) => {
+  const b = req.body;
+  if (!b.name?.trim() || !b.text?.trim())
+    throw new BizError("VALIDATION_FAILED", "\u540D\u79F0\u4E0E\u5185\u5BB9\u5FC5\u586B");
+  const id = uuid();
+  const text = b.text;
+  db.prepare(`INSERT INTO ai_knowledge_doc (id, name, kind, size_bytes, content, chunk_count, is_enabled, created_at) VALUES (?,?,?,?,?,?,1,?)`).run(id, b.name.trim(), "text", text.length, text, chunkCount(text), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { id, chunks: chunkCount(text) });
+}));
+aiRouter.post("/knowledge/file", wrap((req, res) => {
+  const b = req.body;
+  const text = Buffer.from(b.bytesB64, "base64").toString("utf-8");
+  const id = uuid();
+  db.prepare(`INSERT INTO ai_knowledge_doc (id, name, kind, size_bytes, content, chunk_count, is_enabled, created_at) VALUES (?,?,?,?,?,?,1,?)`).run(id, b.fileName, "file", Buffer.byteLength(b.bytesB64, "base64"), text, chunkCount(text), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { id, chunks: chunkCount(text) });
+}));
+aiRouter.post("/knowledge/:id/toggle", wrap((req, res) => {
+  const b = req.body;
+  db.prepare(`UPDATE ai_knowledge_doc SET is_enabled = ? WHERE id = ?`).run(b.isEnabled ? 1 : 0, req.params.id);
+  ok(res, { saved: true });
+}));
+aiRouter.delete("/knowledge/:id", wrap((req, res) => {
+  db.prepare(`DELETE FROM ai_knowledge_doc WHERE id = ?`).run(req.params.id);
+  ok(res, { deleted: true });
+}));
+aiRouter.post("/knowledge/search", wrap((req, res) => {
+  const q = String(req.body.query || "").trim();
+  if (!q) {
+    ok(res, []);
+    return;
+  }
+  const docs = db.prepare(`SELECT name, content FROM ai_knowledge_doc WHERE is_enabled = 1 AND content LIKE ? LIMIT 3`).all(`%${q}%`);
+  ok(res, docs.map((d) => {
+    const i = d.content.indexOf(q);
+    return { name: d.name, snippet: d.content.slice(Math.max(0, i - 60), i + 160) };
+  }));
+}));
+aiRouter.get("/report/monthly", wrap((req, res) => {
+  const y = parseInt(req.query.year || String((/* @__PURE__ */ new Date()).getFullYear()), 10);
+  const m = parseInt(req.query.month || String((/* @__PURE__ */ new Date()).getMonth() + 1), 10);
+  ok(res, monthlyReport(y, m));
+}));
+function heuristicParse(text) {
+  const fields = {};
+  const pick = (re) => {
+    const m = re.exec(text);
+    return m ? m[1].trim() : null;
+  };
+  const nameHit = pick(/姓名[:：：]\s*([\u4e00-\u9fa5]{2,4})/);
+  if (nameHit)
+    fields["\u59D3\u540D"] = nameHit;
+  else {
+    const firstLine = text.split(/\r?\n/).map((l) => l.trim()).find((l) => /^[\u4e00-\u9fa5]{2,4}$/.test(l));
+    if (firstLine)
+      fields["\u59D3\u540D"] = firstLine;
+  }
+  const mobile = pick(/(?:手机|电话|联系方式)[:：：]?\s*(1[3-9]\d{9})/) || pick(/\b(1[3-9]\d{9})\b/);
+  if (mobile)
+    fields["\u624B\u673A\u53F7"] = mobile;
+  const email = pick(/([\w.+-]+@[\w-]+\.[\w.-]+)/);
+  if (email)
+    fields["\u90AE\u7BB1"] = email;
+  const idCard = pick(/(\d{17}[\dXx])/);
+  if (idCard)
+    fields["\u8EAB\u4EFD\u8BC1\u53F7"] = idCard;
+  const degree = pick(/(博士|硕士|MBA|本科|大专|专科)/);
+  if (degree)
+    fields["\u5B66\u5386"] = degree;
+  const years = pick(/(?:工作|从业|开发)[^\n]{0,6}?(\d+)\s*年/);
+  if (years)
+    fields["\u5DE5\u4F5C\u5E74\u9650"] = years + " \u5E74";
+  const pos = pick(/(?:期望职位|应聘岗位|求职意向|应聘职位)[:：：]\s*([^\n\r，,。；]{2,30})/);
+  if (pos)
+    fields["\u671F\u671B\u804C\u4F4D"] = pos;
+  const salary = pick(/(?:期望薪资|期望工资|薪资要求)[:：：]\s*([^\n\r，,。；]{2,20})/);
+  if (salary)
+    fields["\u671F\u671B\u85AA\u8D44"] = salary;
+  const gender = pick(/性别[:：：]\s*(男|女)/);
+  if (gender)
+    fields["\u6027\u522B"] = gender;
+  const skills = [...text.matchAll(/(Java|Python|Vue|React|SQL|Node|Go|Spring|Linux|英语六级|C\+\+|Photoshop)/g)].map((m) => m[1]);
+  if (skills.length)
+    fields["\u6280\u80FD"] = [...new Set(skills)].slice(0, 8).join("\u3001");
+  return fields;
+}
+async function llmParse(text) {
+  const s = getSetting();
+  if (!modelReady())
+    return null;
+  try {
+    const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
+      body: JSON.stringify({
+        model: s.model,
+        temperature: 0,
+        messages: [
+          { role: "system", content: "\u4ECE\u7B80\u5386\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u59D3\u540D/\u6027\u522B/\u624B\u673A\u53F7/\u90AE\u7BB1/\u8EAB\u4EFD\u8BC1\u53F7/\u5B66\u5386/\u5DE5\u4F5C\u5E74\u9650/\u671F\u671B\u804C\u4F4D/\u671F\u671B\u85AA\u8D44/\u6280\u80FD),\u7F3A\u5931\u952E\u7701\u7565,\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002" },
+          { role: "user", content: text.slice(0, 6e3) }
+        ]
+      })
+    });
+    if (!r.ok)
+      return null;
+    const j = await r.json();
+    const raw = j.choices?.[0]?.message?.content ?? "";
+    const m = /\{[\s\S]*\}/.exec(raw);
+    if (!m)
+      return null;
+    return JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+}
+aiRouter.post("/resume/parse", wrap(async (req, res) => {
+  const b = req.body;
+  const buf = Buffer.from(b.bytesB64 || "", "base64");
+  let text = "";
+  let warn = null;
+  if ((b.fileName || "").toLowerCase().endsWith(".docx")) {
+    warn = "docx \u89E3\u6790\u4E8C\u671F\u652F\u6301,\u8BF7\u53E6\u5B58\u4E3A txt \u540E\u91CD\u65B0\u4E0A\u4F20";
+  } else {
+    text = buf.toString("utf-8").replace(/\u0000/g, "");
+    if (/[\ufffd]/.test(text.slice(0, 200))) {
+      text = buf.toString("utf-16le");
+    }
+  }
+  let fields = modelReady() ? await llmParse(text) : null;
+  let used = "\u5927\u6A21\u578B";
+  if (!fields || !Object.keys(fields).length) {
+    fields = heuristicParse(text);
+    used = "\u89C4\u5219\u542F\u53D1\u5F0F";
+  }
+  ok(res, { fields, fullText: text.slice(0, 4e3), warn: warn ?? (Object.keys(fields).length ? null : `\u672A\u63D0\u53D6\u5230\u5B57\u6BB5(${used})`) });
+}));
+aiRouter.post("/resume/topool", wrap((req, res) => {
+  const fields = req.body.fields || {};
+  const dictId = (type, text) => {
+    const hit = db.prepare(`SELECT id FROM dict_item WHERE type_code = ? AND (name = ? OR name LIKE ?) ORDER BY sort LIMIT 1`).get(type, text, `%${text}%`);
+    return hit?.id ?? null;
+  };
+  const fid = uuid();
+  const lastNum = db.prepare(`SELECT number FROM pre_entry_person WHERE number GLOB '[0-9]*' ORDER BY CAST(number AS INTEGER) DESC LIMIT 1`).get()?.number ?? "100000";
+  const number = String(parseInt(lastNum, 10) + 1);
+  const name = fields["\u59D3\u540D"] ?? null;
+  const gender = fields["\u6027\u522B"] === "\u5973" ? 2 : 1;
+  const degree = fields["\u5B66\u5386"] ? dictId("emp.HighestDegree", fields["\u5B66\u5386"]) : null;
+  const folk = fields["\u6C11\u65CF"] ? dictId("emp.Ethnicity", fields["\u6C11\u65CF"]) : null;
+  const political = fields["\u653F\u6CBB\u9762\u8C8C"] ? dictId("emp.PoliticalStatus", fields["\u653F\u6CBB\u9762\u8C8C"]) : null;
+  const wed = fields["\u5A5A\u59FB\u72B6\u51B5"] ? dictId("emp.MaritalStatus", fields["\u5A5A\u59FB\u72B6\u51B5"]) : null;
+  db.prepare(`INSERT INTO pre_entry_person (fid, number, name, gender, mobile, email, id_card_no, degree_eas_id,
+              folk_eas_id, political_eas_id, wed_eas_id, job_start_date, entered, created_at, updated_at)
+              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`).run(fid, number, name, gender, fields["\u624B\u673A\u53F7"] ?? null, fields["\u90AE\u7BB1"] ?? null, fields["\u8EAB\u4EFD\u8BC1\u53F7"] ?? null, degree, folk, political, wed, fields["\u5230\u5C97\u65F6\u95F4"] ?? today(), (/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { fid, number });
+}));
+aiRouter.post("/bill/resolve-employee", wrap((req, res) => {
+  const kw = String(req.body.keyword ?? "");
+  ok(res, resolveEmployee(kw));
+}));
+aiRouter.post("/bill/prepare", wrap((req, res) => {
+  const b = req.body;
+  ok(res, prepareBill(String(b.kind ?? ""), String(b.employeeHeadId ?? "")));
+}));
+aiRouter.post("/bill/submit", wrap(async (req, res) => {
+  const b = req.body;
+  ok(res, await submitBill(String(b.kind ?? ""), String(b.employeeHeadId ?? ""), b.fields ?? {}, b.mode ?? "draft"));
+}));
+
+// dist/routes/infoset-parse.js
+var infosetParseRouter = (0, import_express13.Router)();
+var CONF = {
+  education: {
+    label: "\u6559\u80B2\u7ECF\u5386",
+    system: "\u4ECE\u6BD5\u4E1A\u8BC1\u4E66/\u5B66\u4F4D\u8BC1\u4E66\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u6BD5\u4E1A\u5B66\u6821/\u4E13\u4E1A/\u8D77\u59CB\u65E5\u671F/\u7ED3\u675F\u65E5\u671F/\u5B66\u5386/\u5B66\u4F4D/\u5907\u6CE8,\u5B66\u5386\u53D6\u503C\u5982 \u535A\u58EB/\u7855\u58EB/\u672C\u79D1/\u5927\u4E13/\u4E13\u79D1,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const school = pick(/([一-龥]{4,16}(?:大学|学院|学校|专科学校))/);
+      if (school)
+        f["\u6BD5\u4E1A\u5B66\u6821"] = school;
+      const major = pick(/(?:专业|系)[:：]?\s*([一-龥]{2,12})/);
+      if (major)
+        f["\u4E13\u4E1A"] = major;
+      const deg = pick(/(博士|硕士|MBA|本科|大专|专科|中专|高中)/);
+      if (deg)
+        f["\u5B66\u5386"] = deg;
+      const dates = [...text.matchAll(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+      if (dates.length >= 1)
+        f["\u8D77\u59CB\u65E5\u671F"] = dates[0];
+      if (dates.length >= 2)
+        f["\u7ED3\u675F\u65E5\u671F"] = dates[dates.length - 1];
+      if (/学位/.test(text)) {
+        const d = pick(/(学士|硕士|博士)学位?/);
+        if (d)
+          f["\u5B66\u4F4D"] = d;
+      }
+      return f;
+    }
+  },
+  work: {
+    label: "\u5DE5\u4F5C\u7ECF\u5386",
+    system: "\u4ECE\u5DE5\u4F5C\u8BC1\u660E/\u79BB\u804C\u8BC1\u660E\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u5DE5\u4F5C\u5355\u4F4D/\u90E8\u95E8/\u804C\u4F4D/\u8D77\u59CB\u65E5\u671F/\u7ED3\u675F\u65E5\u671F/\u5907\u6CE8,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const unit = pick(/([一-龥A-Za-z0-9]{4,24}(?:公司|集团|厂|有限公司|事务所|研究院))/);
+      if (unit)
+        f["\u5DE5\u4F5C\u5355\u4F4D"] = unit;
+      const dept = pick(/(?:部门|所在部门)[:：]?\s*([一-龥]{2,12})/);
+      if (dept)
+        f["\u90E8\u95E8"] = dept;
+      const pos = pick(/(?:职位|岗位|曾任)[:：]?\s*([一-龥]{2,12})/);
+      if (pos)
+        f["\u804C\u4F4D"] = pos;
+      const dates = [...text.matchAll(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+      if (dates.length >= 1)
+        f["\u8D77\u59CB\u65E5\u671F"] = dates[0];
+      if (dates.length >= 2)
+        f["\u7ED3\u675F\u65E5\u671F"] = dates[dates.length - 1];
+      return f;
+    }
+  },
+  family: {
+    label: "\u5BB6\u5EAD\u5173\u7CFB",
+    system: "\u4ECE\u6237\u53E3\u672C/\u4EB2\u5C5E\u5173\u7CFB\u6750\u6599\u6587\u672C\u63D0\u53D6\u5BB6\u5EAD\u6210\u5458\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u59D3\u540D/\u4E0E\u672C\u4EBA\u5173\u7CFB/\u51FA\u751F\u65E5\u671F/\u5DE5\u4F5C\u5355\u4F4D/\u804C\u52A1/\u7535\u8BDD/\u5907\u6CE8,\u4E0E\u672C\u4EBA\u5173\u7CFB\u53D6\u503C\u5982 \u7236\u5B50/\u6BCD\u5973/\u592B\u59BB,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const nm = pick(/(?:姓名|户主|成员)[:：]?\s*([一-龥]{2,4})/);
+      if (nm)
+        f["\u59D3\u540D"] = nm;
+      const rel = pick(/([一-龥]{1,3}(?:子|女|父|母|妻|夫))|(?:关系)[:：]?\s*([一-龥]{2,4})/);
+      if (rel)
+        f["\u4E0E\u672C\u4EBA\u5173\u7CFB"] = (rel[1] || rel[2] || "").trim();
+      const birth = pick(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+      if (birth)
+        f["\u51FA\u751F\u65E5\u671F"] = `${birth[1]}-${birth[2].padStart(2, "0")}-${birth[3].padStart(2, "0")}`;
+      const unit = pick(/([一-龥A-Za-z0-9]{4,24}(?:公司|集团|厂|单位))/);
+      if (unit)
+        f["\u5DE5\u4F5C\u5355\u4F4D"] = unit;
+      const phone = pick(/(1[3-9]\d{9})/);
+      if (phone)
+        f["\u7535\u8BDD"] = phone;
+      return f;
+    }
+  },
+  bankinfos: {
+    label: "\u94F6\u884C\u4FE1\u606F",
+    system: "\u4ECE\u94F6\u884C\u5361/\u5F00\u6237\u8BC1\u660E\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u94F6\u884C\u540D\u79F0/\u94F6\u884C\u5361\u53F7/\u5F00\u6237\u884C/\u5907\u6CE8,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const bank = pick(/([\u4e00-\u9fa5]{2,12}(?:银行|分行|支行))/);
+      if (bank)
+        f["\u94F6\u884C\u540D\u79F0"] = bank;
+      const card = pick(/(\d{10,25})/);
+      if (card)
+        f["\u94F6\u884C\u5361\u53F7"] = card;
+      const branch = pick(/(?:开户行|支行)[:：]?\s*([\u4e00-\u9fa5]{2,20})/);
+      if (branch)
+        f["\u5F00\u6237\u884C"] = branch;
+      return f;
+    }
+  },
+  certificates: {
+    label: "\u8BC1\u4E66\u4FE1\u606F",
+    system: "\u4ECE\u8BC1\u4E66\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u8BC1\u4E66\u540D\u79F0/\u8BC1\u4E66\u53F7/\u7B7E\u53D1\u65E5/\u5230\u671F\u65E5/\u7B7E\u53D1\u673A\u5173/\u5907\u6CE8,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const cn = pick(/([\u4e00-\u9fa5A-Za-z0-9\s]{2,30}(?:证书|资格证|合格证))/);
+      if (cn)
+        f["\u8BC1\u4E66\u540D\u79F0"] = cn.trim();
+      const no = pick(/(?:证书编号|编号|证号)[:：]?\s*([A-Za-z0-9-]{4,30})/);
+      if (no)
+        f["\u8BC1\u4E66\u53F7"] = no;
+      const auth = pick(/(?:签发机关|发证机关)[:：]?\s*([\u4e00-\u9fa5]{2,30})/);
+      if (auth)
+        f["\u7B7E\u53D1\u673A\u5173"] = auth;
+      const dates = [...text.matchAll(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+      if (dates.length >= 1)
+        f["\u7B7E\u53D1\u65E5"] = dates[0];
+      if (dates.length >= 2)
+        f["\u5230\u671F\u65E5"] = dates[dates.length - 1];
+      return f;
+    }
+  },
+  exams: {
+    label: "\u4F53\u68C0\u4FE1\u606F",
+    system: "\u4ECE\u4F53\u68C0\u62A5\u544A\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u4F53\u68C0\u65E5\u671F/\u533B\u9662/\u7ED3\u8BBA/\u5907\u6CE8,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const hosp = pick(/([\u4e00-\u9fa5]{2,20}(?:医院|体检中心))/);
+      if (hosp)
+        f["\u533B\u9662"] = hosp;
+      const date = pick(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+      if (date)
+        f["\u4F53\u68C0\u65E5\u671F"] = `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}`;
+      const result = pick(/(?:体检结论|结论|结果)[:：]?\s*([\u4e00-\u9fa5A-Za-z0-9]{2,20})/);
+      if (result)
+        f["\u7ED3\u8BBA"] = result;
+      return f;
+    }
+  },
+  rewards: {
+    label: "\u5956\u60E9\u4FE1\u606F",
+    system: "\u4ECE\u5956\u60E9\u901A\u77E5\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u5956\u60E9\u7C7B\u578B/\u65E5\u671F/\u4E8B\u7531/\u6279\u51C6\u5355\u4F4D/\u5907\u6CE8,\u5956\u60E9\u7C7B\u578B\u53D6\u503C \u5956\u52B1 \u6216 \u60E9\u5904,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      if (/奖励|表彰|嘉奖/.test(text))
+        f["\u5956\u60E9\u7C7B\u578B"] = "\u5956\u52B1";
+      else if (/惩处|处分|处罚/.test(text))
+        f["\u5956\u60E9\u7C7B\u578B"] = "\u60E9\u5904";
+      const reason = pick(/(?:事由|原因|因为|鉴于)[:：]?\s*([\u4e00-\u9fa5A-Za-z0-9\s]{2,40})/);
+      if (reason)
+        f["\u4E8B\u7531"] = reason.trim();
+      const date = pick(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/);
+      if (date)
+        f["\u65E5\u671F"] = `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}`;
+      return f;
+    }
+  },
+  trainings: {
+    label: "\u57F9\u8BAD\u4FE1\u606F",
+    system: "\u4ECE\u57F9\u8BAD\u8BC1\u4E66/\u57F9\u8BAD\u8BB0\u5F55\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u57F9\u8BAD\u540D\u79F0/\u673A\u6784/\u7ED3\u679C/\u5F00\u59CB/\u7ED3\u675F/\u5907\u6CE8,\u65E5\u671F YYYY-MM-DD,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const tn = pick(/(?:培训名称|培训|参加了)[:：]?\s*([\u4e00-\u9fa5A-Za-z0-9\s]{2,30})/);
+      if (tn)
+        f["\u57F9\u8BAD\u540D\u79F0"] = tn.trim();
+      const org = pick(/(?:机构|培训单位|主办)[:：]?\s*([\u4e00-\u9fa5]{2,20})/);
+      if (org)
+        f["\u673A\u6784"] = org;
+      const dates = [...text.matchAll(/(\d{4})[-/年.](\d{1,2})[-/月.](\d{1,2})/g)].map((m) => `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`);
+      if (dates.length >= 1)
+        f["\u5F00\u59CB"] = dates[0];
+      if (dates.length >= 2)
+        f["\u7ED3\u675F"] = dates[dates.length - 1];
+      return f;
+    }
+  },
+  skills: {
+    label: "\u6280\u80FD\u4FE1\u606F",
+    system: "\u4ECE\u6280\u80FD\u8BC1\u4E66/\u6280\u80FD\u63CF\u8FF0\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u6280\u80FD\u540D\u79F0/\u719F\u7EC3\u5EA6/\u5907\u6CE8,\u7F3A\u5931\u952E\u7701\u7565),\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002",
+    heuristic: (text) => {
+      const f = {};
+      const pick = (re) => {
+        const m = re.exec(text);
+        return m ? m[1].trim() : null;
+      };
+      const skill = pick(/(?:技能|擅长|熟练掌握)[:：]?\s*([\u4e00-\u9fa5A-Za-z0-9+#\s]{2,30})/);
+      if (skill)
+        f["\u6280\u80FD\u540D\u79F0"] = skill.trim();
+      const level = pick(/(精通|熟练|掌握|了解|初级|中级|高级|专家)/);
+      if (level)
+        f["\u719F\u7EC3\u5EA6"] = level;
+      return f;
+    }
+  }
+};
+infosetParseRouter.post("/parse", wrap(async (req, res) => {
+  const b = req.body;
+  const kind = String(b.kind || "");
+  const conf = CONF[kind];
+  if (!conf) {
+    ok(res, { error: `\u4E0D\u652F\u6301\u7C7B\u578B ${kind}` });
+    return;
+  }
+  const buf = Buffer.from(b.bytesB64 || "", "base64");
+  let text = buf.toString("utf-8").replace(/\u0000/g, "");
+  let warn = null;
+  if ((b.fileName || "").toLowerCase().endsWith(".docx"))
+    warn = "docx \u89E3\u6790\u4E8C\u671F\u652F\u6301,\u8BF7\u53E6\u5B58\u4E3A txt \u540E\u91CD\u65B0\u4E0A\u4F20";
+  let fields = modelReady() && !warn ? await chatExtract(conf.system, text) : null;
+  if (!fields || !Object.keys(fields).length) {
+    fields = conf.heuristic(text);
+  }
+  ok(res, { fields, warn: warn ?? (Object.keys(fields).length ? null : "\u672A\u63D0\u53D6\u5230\u5B57\u6BB5") });
+}));
+async function chatExtract(system, text) {
+  const s0 = getSetting();
+  if (!modelReady())
+    return null;
+  try {
+    const r = await fetch(String(s0.base_url).replace(/\/$/, "") + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s0.api_key}` },
+      body: JSON.stringify({
+        model: s0.model,
+        temperature: 0,
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: text.slice(0, 6e3) }
+        ]
+      })
+    });
+    if (!r.ok)
+      return null;
+    const j = await r.json();
+    const raw = j.choices?.[0]?.message?.content ?? "";
+    const m = /\{[\s\S]*\}/.exec(raw);
+    if (!m)
+      return null;
+    return JSON.parse(m[0]);
+  } catch {
+    return null;
+  }
+}
+
+// dist/routes/ai-report.js
+var import_express14 = __toESM(require_express2(), 1);
+init_db();
+var aiReportRouter = (0, import_express14.Router)();
+var DATA_TABLES = ["employee", "employee_head", "org_unit", "org_unit_head", "position", "position_head", "position_member", "bill", "relation_state", "relation_type", "dict_item", "sys_export_request"];
+var FORBIDDEN = /\b(insert|update|delete|drop|alter|create|attach|detach|pragma|vacuum|reindex|replace|begin|commit|rollback|load_extension|readfile|writefile)\b/i;
+function guardSql(sql) {
+  const s = String(sql || "").trim().replace(/;+\s*$/, "");
+  if (!s)
+    return "SQL \u4E3A\u7A7A";
+  if (!/^(select|with)\s/i.test(s))
+    return "\u4EC5\u5141\u8BB8 SELECT/WITH \u53EA\u8BFB\u67E5\u8BE2";
+  if (FORBIDDEN.test(s))
+    return "SQL \u542B\u975E\u53EA\u8BFB\u5173\u952E\u5B57,\u5DF2\u62D2\u7EDD";
+  const noStr = s.replace(/'[^']*'/g, "''");
+  if (noStr.includes(";"))
+    return "\u4EC5\u5141\u8BB8\u5355\u6761\u8BED\u53E5";
+  for (const t of DATA_TABLES) {
+  }
+  return null;
+}
+function runSql(sql, limit) {
+  const stmt = db.prepare(`SELECT * FROM (${sql}) LIMIT ${limit}`);
+  const cols = (stmt.columns ? stmt.columns() : []).map((c) => c.name);
+  const rows = stmt.all();
+  return { rows, cols };
+}
+function schemaCatalog() {
+  const lines = DATA_TABLES.map((t) => {
+    const cols = db.prepare(`PRAGMA table_info(${t})`).all().map((c) => c.name).join(", ");
+    return `${t}: ${cols}`;
+  });
+  lines.push('\u5173\u7CFB: employee=\u5458\u5DE5\u7248\u672C\u884C,employee_head=\u5458\u5DE5\u5934\u8868(\u73B0\u884C=e.effective_from<=date("now") AND e.effective_to>date("now")); org_unit/org_unit_head \u4E0E position/position_head \u540C\u6784; position_member \u4EE5 employee_head_id/org_unit_head_id/position_head_id \u5173\u8054; bill=\u5168\u90E8\u5355\u636E(bill_type/bill_no/status/employee_head_id/created_at); relation_state=\u7528\u5DE5\u72B6\u6001\u5B57\u5178(code/name); dict_item=\u57FA\u7840\u6570\u636E\u5B57\u5178(type_code/code/name)\u3002\u65E5\u671F\u683C\u5F0F YYYY-MM-DD;\u4E2D\u6587\u5217\u7528 AS \u4E2D\u6587\u522B\u540D\u3002');
+  return lines.join("\n");
+}
+async function llmSpec(message, prevSql) {
+  if (!modelReady())
+    return null;
+  const s0 = getSetting();
+  const sys = '\u4F60\u662F HR \u62A5\u8868\u53D6\u6570\u5F15\u64CE\u3002\u6839\u636E\u7528\u6237\u9700\u6C42\u8F93\u51FA\u4E00\u4E2A JSON \u5BF9\u8C61(\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u6587\u5B57):{"title":"\u62A5\u8868\u6807\u9898","columns":[{"key":"\u5217\u6807\u8BC6","label":"\u4E2D\u6587\u5217\u540D"}],"sql":"\u5355\u6761\u53EA\u8BFB SELECT(SQLite \u8BED\u6CD5)","notes":"\u53E3\u5F84\u8BF4\u660E"}\u3002\u53EF\u7528\u8868\u4E0E\u5B57\u6BB5:\n' + schemaCatalog() + "\n\u89C4\u5219:columns \u4E0E SQL \u7684 AS \u522B\u540D\u4E00\u4E00\u5BF9\u5E94;\u53EA\u5141\u8BB8\u5355\u6761 SELECT;\u9700\u8981\u9650\u5236\u884C\u6570\u65F6\u7528 LIMIT;\u5B57\u7B26\u4E32\u5339\u914D\u53EF\u7528 = \u6216 LIKE;\u5C3D\u91CF\u805A\u5408\u800C\u975E\u8F93\u51FA\u660E\u7EC6\u3002";
+  const prompt = (prevSql ? `\u5F53\u524D\u5DF2\u751F\u6210\u7684 SQL:
+${prevSql}
+\u8BF7\u6309\u7528\u6237\u65B0\u8981\u6C42\u8C03\u6574\u8FD9\u4EFD\u62A5\u8868\u3002
+
+` : "") + `\u7528\u6237\u9700\u6C42:${message}`;
+  try {
+    const r = await fetch(String(s0.base_url).replace(/\/$/, "") + "/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s0.api_key}` },
+      body: JSON.stringify({ model: s0.model, temperature: 0, messages: [{ role: "system", content: sys }, { role: "user", content: prompt }] })
+    });
+    if (!r.ok)
+      return null;
+    const j = await r.json();
+    const raw = j.choices?.[0]?.message?.content ?? "";
+    const m = /\{[\s\S]*\}/.exec(raw);
+    if (!m)
+      return null;
+    const out = JSON.parse(m[0]);
+    if (!out.sql || !Array.isArray(out.columns) || !out.columns.length)
+      return null;
+    return {
+      title: String(out.title || "\u81EA\u5B9A\u4E49\u62A5\u8868"),
+      columns: out.columns.slice(0, 30).map((c) => ({ key: String(c.key), label: String(c.label || c.key) })),
+      sql: String(out.sql),
+      notes: String(out.notes || "")
+    };
+  } catch {
+    return null;
+  }
+}
+var PRESETS = [
+  {
+    keys: ["\u7F16\u5236", "\u7F3A\u7F16", "\u8D85\u7F16"],
+    make: () => ({
+      title: "\u5404\u90E8\u95E8\u7F16\u5236\u62A5\u8868",
+      columns: [
+        { key: "\u7EC4\u7EC7", label: "\u7EC4\u7EC7" },
+        { key: "\u7EC4\u7EC7\u8DEF\u5F84", label: "\u7EC4\u7EC7\u8DEF\u5F84" },
+        { key: "\u804C\u4F4D\u6570", label: "\u804C\u4F4D\u6570" },
+        { key: "\u7F16\u5236", label: "\u7F16\u5236" }
+      ],
+      sql: `SELECT ou.name AS \u7EC4\u7EC7, ou.long_code AS \u7EC4\u7EC7\u8DEF\u5F84,
+ COUNT(DISTINCT ph.id) AS \u804C\u4F4D\u6570, COALESCE(SUM(p.headcount),0) AS \u7F16\u5236
+FROM org_unit_head oh
+JOIN org_unit ou ON ou.head_id = oh.id AND ou.effective_to = '2199-12-31'
+LEFT JOIN position_head ph ON ph.org_unit_head_id = oh.id AND ph.is_deleted = 0
+LEFT JOIN position p ON p.head_id = ph.id AND p.effective_to = '2199-12-31'
+GROUP BY oh.id ORDER BY ou.long_code`,
+      notes: "\u6309\u73B0\u884C\u7EC4\u7EC7\u4E0E\u73B0\u884C\u804C\u4F4D\u6C47\u603B\u7F16\u5236\u4EBA\u6570(headcount \u5408\u8BA1)\u3002"
+    })
+  },
+  {
+    keys: ["\u82B1\u540D\u518C", "\u5728\u804C\u540D\u5355", "\u5458\u5DE5\u540D\u5355", "\u5728\u804C\u4EBA\u5458"],
+    make: () => ({
+      title: "\u5728\u804C\u5458\u5DE5\u82B1\u540D\u518C",
+      columns: [
+        { key: "\u5DE5\u53F7", label: "\u5DE5\u53F7" },
+        { key: "\u59D3\u540D", label: "\u59D3\u540D" },
+        { key: "\u6027\u522B", label: "\u6027\u522B" },
+        { key: "\u7528\u5DE5\u72B6\u6001", label: "\u7528\u5DE5\u72B6\u6001" },
+        { key: "\u5230\u804C\u65E5", label: "\u5230\u804C\u65E5" },
+        { key: "\u4EFB\u804C\u804C\u4F4D", label: "\u4EFB\u804C\u804C\u4F4D" },
+        { key: "\u7EC4\u7EC7\u8DEF\u5F84", label: "\u7EC4\u7EC7\u8DEF\u5F84" }
+      ],
+      sql: `SELECT h.code AS \u5DE5\u53F7, e.name AS \u59D3\u540D, e.gender AS \u6027\u522B, rs.name AS \u7528\u5DE5\u72B6\u6001,
+ e.hired_on AS \u5230\u804C\u65E5,
+ (SELECT p.name FROM position_member m JOIN position p ON p.head_id = m.position_head_id AND p.effective_to = '2199-12-31'
+  WHERE m.employee_head_id = e.head_id AND m.is_primary = 1 AND m.end_date >= date('now') LIMIT 1) AS \u4EFB\u804C\u804C\u4F4D,
+ (SELECT o.long_code FROM position_member m JOIN org_unit o ON o.head_id = m.org_unit_head_id AND o.effective_to = '2199-12-31'
+  WHERE m.employee_head_id = e.head_id AND m.is_primary = 1 AND m.end_date >= date('now') LIMIT 1) AS \u7EC4\u7EC7\u8DEF\u5F84
+FROM employee e JOIN employee_head h ON h.id = e.head_id
+LEFT JOIN relation_state rs ON rs.code = e.relation_code
+WHERE e.effective_from <= date('now') AND e.effective_to > date('now')
+ORDER BY h.code`,
+      notes: "\u73B0\u884C\u7248\u672C\u5728\u804C\u5458\u5DE5\u3002"
+    })
+  },
+  {
+    keys: ["\u5165\u79BB\u804C", "\u79BB\u804C\u4EBA\u6570", "\u5165\u804C\u4EBA\u6570", "\u6708\u5EA6\u4EBA\u529B"],
+    make: () => ({
+      title: "\u5165\u79BB\u804C\u6708\u5EA6\u7EDF\u8BA1",
+      columns: [
+        { key: "\u6708\u4EFD", label: "\u6708\u4EFD" },
+        { key: "\u5165\u804C\u4EBA\u6570", label: "\u5165\u804C\u4EBA\u6570" },
+        { key: "\u79BB\u804C\u4EBA\u6570", label: "\u79BB\u804C\u4EBA\u6570" }
+      ],
+      sql: `SELECT strftime('%Y-%m', d) AS \u6708\u4EFD,
+ SUM(CASE WHEN kind = '\u5165\u804C' THEN 1 ELSE 0 END) AS \u5165\u804C\u4EBA\u6570,
+ SUM(CASE WHEN kind = '\u79BB\u804C' THEN 1 ELSE 0 END) AS \u79BB\u804C\u4EBA\u6570
+FROM (
+ SELECT hired_on AS d, '\u5165\u804C' AS kind FROM employee WHERE hired_on IS NOT NULL
+ UNION ALL SELECT left_on AS d, '\u79BB\u804C' AS kind FROM employee WHERE left_on IS NOT NULL
+)
+WHERE d IS NOT NULL
+GROUP BY \u6708\u4EFD ORDER BY \u6708\u4EFD DESC LIMIT 12`,
+      notes: "\u6309\u5230\u804C\u65E5/\u79BB\u804C\u65E5\u6240\u5C5E\u6708\u4EFD\u7EDF\u8BA1(\u5168\u90E8\u5458\u5DE5,\u4E0D\u9650\u5728\u804C)\u3002"
+    })
+  },
+  {
+    keys: ["\u5355\u636E\u7EDF\u8BA1", "\u5355\u636E\u5206\u5E03"],
+    make: () => ({
+      title: "\u5355\u636E\u7EDF\u8BA1",
+      columns: [
+        { key: "\u5355\u636E\u7C7B\u578B", label: "\u5355\u636E\u7C7B\u578B" },
+        { key: "\u72B6\u6001", label: "\u72B6\u6001" },
+        { key: "\u5355\u6570", label: "\u5355\u6570" }
+      ],
+      sql: `SELECT bill_type AS \u5355\u636E\u7C7B\u578B, status AS \u72B6\u6001, COUNT(*) AS \u5355\u6570
+FROM bill GROUP BY bill_type, status ORDER BY bill_type, status`,
+      notes: "bill \u8868\u6309\u7C7B\u578B\u4E0E\u72B6\u6001\u5206\u7EC4\u8BA1\u6570\u3002"
+    })
+  },
+  {
+    keys: ["\u5408\u540C"],
+    make: () => ({
+      title: "\u5408\u540C\u53F0\u8D26\u6982\u89C8",
+      columns: [
+        { key: "\u5355\u636E\u7C7B\u578B", label: "\u5355\u636E\u7C7B\u578B" },
+        { key: "\u72B6\u6001", label: "\u72B6\u6001" },
+        { key: "\u5355\u6570", label: "\u5355\u6570" }
+      ],
+      sql: `SELECT bill_type AS \u5355\u636E\u7C7B\u578B, status AS \u72B6\u6001, COUNT(*) AS \u5355\u6570
+FROM bill WHERE bill_type LIKE 'CONTRACT%' GROUP BY bill_type, status ORDER BY bill_type, status`,
+      notes: "\u5408\u540C\u7C7B\u5355\u636E(CONTRACT \u524D\u7F00)\u6309\u7C7B\u578B\u4E0E\u72B6\u6001\u8BA1\u6570\u3002"
+    })
+  },
+  {
+    keys: ["\u5404\u90E8\u95E8", "\u5404\u7EC4\u7EC7", "\u5728\u804C\u4EBA\u6570", "\u4EBA\u6570\u6C47\u603B", "\u4EBA\u6570\u7EDF\u8BA1", "\u6C47\u603B", "\u591A\u5C11\u4EBA\u6765", "\u591A\u5C11\u4EBA"],
+    make: () => ({
+      title: "\u5404\u7EC4\u7EC7\u5728\u804C\u4EBA\u6570\u6C47\u603B",
+      columns: [
+        { key: "\u7EC4\u7EC7", label: "\u7EC4\u7EC7" },
+        { key: "\u7EC4\u7EC7\u8DEF\u5F84", label: "\u7EC4\u7EC7\u8DEF\u5F84" },
+        { key: "\u5728\u804C\u4EBA\u6570", label: "\u5728\u804C\u4EBA\u6570" }
+      ],
+      sql: `SELECT ou.name AS \u7EC4\u7EC7, ou.long_code AS \u7EC4\u7EC7\u8DEF\u5F84, COUNT(DISTINCT e.head_id) AS \u5728\u804C\u4EBA\u6570
+FROM org_unit_head oh
+JOIN org_unit ou ON ou.head_id = oh.id AND ou.effective_to = '2199-12-31'
+LEFT JOIN position_member pm ON pm.org_unit_head_id = oh.id AND pm.is_primary = 1 AND pm.end_date >= date('now')
+LEFT JOIN employee e ON e.head_id = pm.employee_head_id AND e.effective_from <= date('now') AND e.effective_to > date('now')
+GROUP BY oh.id ORDER BY ou.long_code`,
+      notes: "\u6309\u804C\u4F4D\u4E3B\u5C5E\u7EC4\u7EC7\u5F52\u96C6,\u7EDF\u8BA1\u73B0\u884C\u5728\u804C\u5458\u5DE5\u6570(\u53BB\u91CD)\u3002"
+    })
+  },
+  {
+    keys: ["\u7528\u5DE5\u72B6\u6001\u5206\u5E03", "\u72B6\u6001\u5206\u5E03", "\u4EBA\u6570\u5206\u5E03"],
+    make: () => ({
+      title: "\u7528\u5DE5\u72B6\u6001\u5206\u5E03",
+      columns: [
+        { key: "\u7528\u5DE5\u72B6\u6001", label: "\u7528\u5DE5\u72B6\u6001" },
+        { key: "\u4EBA\u6570", label: "\u4EBA\u6570" }
+      ],
+      sql: `SELECT rs.name AS \u7528\u5DE5\u72B6\u6001, COUNT(*) AS \u4EBA\u6570
+FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code
+WHERE e.effective_from <= date('now') AND e.effective_to > date('now')
+GROUP BY rs.code, rs.name ORDER BY \u4EBA\u6570 DESC`,
+      notes: "\u73B0\u884C\u5458\u5DE5\u6309\u7528\u5DE5\u72B6\u6001\u8BA1\u6570\u3002"
+    })
+  }
+];
+function presetFor(message) {
+  const hit = PRESETS.find((p) => p.keys.some((k) => message.includes(k)));
+  return hit ? hit.make() : null;
+}
+aiReportRouter.post("/gen", wrap(async (req, res) => {
+  const b = req.body;
+  const message = String(b.message || "").trim();
+  if (!message)
+    return ok(res, { source: "none", notice: "\u8BF7\u63CF\u8FF0\u62A5\u8868\u9700\u6C42,\u4F8B\u5982\u300C\u5404\u90E8\u95E8\u5728\u804C\u4EBA\u6570\u6C47\u603B\u300D\u3002" });
+  let spec = await llmSpec(message, b.prevSql);
+  let source = "llm";
+  if (!spec) {
+    if (b.prevSql && !modelReady()) {
+      return ok(res, { source: "none", notice: "\u672A\u914D\u7F6E\u5927\u6A21\u578B Key,\u6682\u4E0D\u652F\u6301\u5BF9\u8BDD\u5F0F\u8C03\u6574;\u53EF\u91CD\u65B0\u63CF\u8FF0\u5B8C\u6574\u9700\u6C42(\u4F1A\u6309\u9884\u7F6E\u573A\u666F\u751F\u6210),\u6216\u914D\u7F6E Key \u540E\u7CBE\u786E\u8C03\u6574\u3002" });
+    }
+    spec = presetFor(message);
+    source = "preset";
+  }
+  if (!spec) {
+    return ok(res, {
+      source: "none",
+      notice: "\u672A\u8BC6\u522B\u62A5\u8868\u573A\u666F\u3002\u5DF2\u5185\u7F6E\u573A\u666F:\u5404\u90E8\u95E8\u5728\u804C\u4EBA\u6570\u6C47\u603B/\u7F16\u5236\u62A5\u8868/\u5728\u804C\u82B1\u540D\u518C/\u5165\u79BB\u804C\u6708\u5EA6\u7EDF\u8BA1/\u5355\u636E\u7EDF\u8BA1/\u5408\u540C\u53F0\u8D26\u6982\u89C8/\u7528\u5DE5\u72B6\u6001\u5206\u5E03;\u66F4\u591A\u81EA\u5B9A\u4E49\u9700\u6C42\u8BF7\u5148\u5728\u7CFB\u7EDF\u8BBE\u7F6E\u914D\u7F6E\u5927\u6A21\u578B Key\u3002"
+    });
+  }
+  const guard = guardSql(spec.sql);
+  if (guard)
+    return ok(res, { source, notice: `\u53D6\u6570\u89C4\u5219\u672A\u901A\u8FC7\u5B89\u5168\u6821\u9A8C:${guard}` });
+  let rows = [];
+  let cols = [];
+  try {
+    const out = runSql(spec.sql, 500);
+    rows = out.rows;
+    cols = out.cols;
+  } catch (e) {
+    return ok(res, { source, notice: `\u53D6\u6570\u6267\u884C\u5931\u8D25:${e.message}` });
+  }
+  const columns = spec.columns.length ? spec.columns : cols.map((k) => ({ key: k, label: k }));
+  ok(res, { source, title: spec.title, columns, rows, sql: spec.sql, notes: spec.notes, rowCount: rows.length, notice: source === "preset" ? "\u672A\u914D\u7F6E\u5927\u6A21\u578B Key,\u5DF2\u6309\u9884\u7F6E\u573A\u666F\u751F\u6210;\u914D\u7F6E Key \u540E\u53EF\u5B8C\u5168\u6309\u5BF9\u8BDD\u81EA\u5B9A\u4E49\u3002" : "" });
+}));
+aiReportRouter.post("/csv", wrap(async (req, res) => {
+  const b = req.body;
+  const guard = guardSql(String(b.sql || ""));
+  if (guard)
+    return ok(res, { notice: `\u53D6\u6570\u89C4\u5219\u672A\u901A\u8FC7\u5B89\u5168\u6821\u9A8C:${guard}` });
+  const out = runSql(String(b.sql), 2e3);
+  const rows = out.rows;
+  const keys = out.cols;
+  const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [keys.map((k) => q(k)).join(",")];
+  for (const row of rows)
+    lines.push(keys.map((k) => q(row[k])).join(","));
+  const title = String(b.title || "\u62A5\u8868").replace(/[\\/:*?"<>|]/g, "_");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(title)}.csv"`);
+  res.send("\uFEFF" + lines.join("\r\n"));
+}));
+aiReportRouter.get("/presets", wrap((_req, res) => {
+  ok(res, PRESETS.map((p, i) => ({ id: i, name: p.make().title, keys: p.keys })));
+}));
+
+// dist/routes/preentry.js
+var import_express15 = __toESM(require_express2(), 1);
+init_db();
+import fs5 from "node:fs";
+import path5 from "node:path";
+var preentryRouter = (0, import_express15.Router)();
 var FIELDMAP = {
   number: "number",
   name: "name",
@@ -26744,6 +28220,96 @@ preentryRouter.delete("/preentry/:fid", wrap((req, res) => {
   db.prepare(`DELETE FROM pre_entry_person WHERE fid = ?`).run(req.params.fid);
   ok(res, { fid: req.params.fid, deleted: true });
 }));
+preentryRouter.get("/preentry/:fid/subs", wrap((req, res) => {
+  if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  const rows = db.prepare(`SELECT kind, order_no, data FROM pre_entry_sub WHERE fid = ? ORDER BY kind, order_no`).all(req.params.fid);
+  ok(res, rows.map((r) => ({ kind: r.kind, order: r.order_no, data: r.data })));
+}));
+preentryRouter.put("/preentry/:fid/subs", wrap((req, res) => {
+  if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  const rows = Array.isArray(req.body) ? req.body : [];
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  db.prepare(`DELETE FROM pre_entry_sub WHERE fid = ?`).run(req.params.fid);
+  let saved = 0;
+  rows.forEach((r, i) => {
+    const kind = Number(r.kind);
+    if (!Number.isInteger(kind) || kind < 1 || kind > 9)
+      return;
+    const data = typeof r.data === "string" ? r.data : JSON.stringify(r.data ?? {});
+    db.prepare(`INSERT INTO pre_entry_sub (id, fid, kind, order_no, data, created_at) VALUES (?,?,?,?,?,?)`).run(uuid(), req.params.fid, kind, i, data, now);
+    saved++;
+  });
+  ok(res, { fid: req.params.fid, saved });
+}));
+var SALARY_MAP = { base: "salary_base", age: "salary_age", skill: "salary_skill", perf: "salary_perf", monthly: "salary_monthly", subsidy: "salary_subsidy", total: "salary_total" };
+preentryRouter.get("/preentry/:fid/salary", wrap((req, res) => {
+  const r = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(req.params.fid);
+  if (!r)
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  const out = {};
+  for (const [api, col] of Object.entries(SALARY_MAP))
+    out[api] = r[col] == null ? null : Number(r[col]);
+  ok(res, out);
+}));
+preentryRouter.put("/preentry/:fid/salary", wrap((req, res) => {
+  if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  const b = req.body;
+  const sets = [];
+  const args = [];
+  for (const [api, col] of Object.entries(SALARY_MAP)) {
+    if (!(api in b))
+      continue;
+    const v = b[api];
+    const n = v == null || v === "" ? null : Number(v);
+    if (n != null && Number.isNaN(n))
+      throw new BizError("VALIDATION_FAILED", "\u5B9A\u85AA\u660E\u7EC6\u987B\u4E3A\u6570\u5B57");
+    sets.push(`${col} = ?`);
+    args.push(n);
+  }
+  if (sets.length) {
+    db.prepare(`UPDATE pre_entry_person SET ${sets.join(", ")}, updated_at = ? WHERE fid = ?`).run(...args, (/* @__PURE__ */ new Date()).toISOString(), req.params.fid);
+  }
+  ok(res, { fid: req.params.fid, saved: true });
+}));
+preentryRouter.get("/preentry/:fid/attachments", wrap((req, res) => {
+  if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  const rows = db.prepare(`SELECT * FROM attachment WHERE biz_id = ? AND biz_type IN ('pool','pool-sign') ORDER BY created_at`).all(req.params.fid);
+  ok(res, rows.map((r) => ({ id: r.id, fileName: r.file_name, contentType: r.content_type, sizeBytes: r.size_bytes, createdAt: r.created_at })));
+}));
+preentryRouter.post("/preentry/:fid/attachments", wrap((req, res) => {
+  if (!db.prepare(`SELECT 1 FROM pre_entry_person WHERE fid = ?`).get(req.params.fid))
+    throw new BizError("CONFLICT", "\u6C60\u4EBA\u5458\u4E0D\u5B58\u5728");
+  saveUpload(req, res, "pool", req.params.fid);
+}));
+preentryRouter.get("/preentry/:fid/attachments/:attId/content", wrap((req, res) => {
+  const r = db.prepare(`SELECT * FROM attachment WHERE id = ? AND biz_id = ? AND biz_type IN ('pool','pool-sign')`).get(req.params.attId, req.params.fid);
+  if (!r) {
+    res.status(404).json({ error: { code: "NOT_FOUND", message: "\u9644\u4EF6\u4E0D\u5B58\u5728" } });
+    return;
+  }
+  const file = path5.join(ATT_DIR, String(r.stored_name));
+  if (!fs5.existsSync(file)) {
+    res.status(404).json({ error: { code: "NOT_FOUND", message: "\u9644\u4EF6\u6587\u4EF6\u7F3A\u5931" } });
+    return;
+  }
+  res.setHeader("Content-Type", String(r.content_type || "application/octet-stream"));
+  res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(String(r.file_name))}`);
+  fs5.createReadStream(file).pipe(res);
+}));
+preentryRouter.delete("/preentry/:fid/attachments/:attId", wrap((req, res) => {
+  const r = db.prepare(`SELECT stored_name FROM attachment WHERE id = ? AND biz_id = ? AND biz_type IN ('pool','pool-sign')`).get(req.params.attId, req.params.fid);
+  if (r) {
+    db.prepare(`DELETE FROM attachment WHERE id = ?`).run(req.params.attId);
+    const file = path5.join(ATT_DIR, String(r.stored_name));
+    if (fs5.existsSync(file))
+      fs5.unlinkSync(file);
+  }
+  ok(res, { fid: req.params.fid, deleted: true });
+}));
 var rehireCheckHandler = wrap((req, res) => {
   const poolFid = String(req.query.poolFid || "");
   const pool = db.prepare(`SELECT id_card_no FROM pre_entry_person WHERE fid = ?`).get(poolFid);
@@ -26758,8 +28324,9 @@ var rehireCheckHandler = wrap((req, res) => {
 });
 
 // dist/routes/rec.js
-var import_express13 = __toESM(require_express2(), 1);
-var recRouter = (0, import_express13.Router)();
+var import_express16 = __toESM(require_express2(), 1);
+init_db();
+var recRouter = (0, import_express16.Router)();
 var RESUME_COLS = {
   name: "name",
   gender: "gender",
@@ -26900,6 +28467,15 @@ recRouter.put("/screen/:id", wrap((req, res) => {
     db.prepare(`UPDATE rec_resume SET ${sets.join(", ")}, updated_at = ? WHERE id = ?`).run(...args, (/* @__PURE__ */ new Date()).toISOString());
   }
   ok(res, { id: req.params.id, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+}));
+recRouter.put("/screen/:id/tags", wrap((req, res) => {
+  const r = db.prepare(`SELECT id FROM rec_resume WHERE id = ?`).get(req.params.id);
+  if (!r)
+    throw new BizError("CONFLICT", "\u7B80\u5386\u4E0D\u5B58\u5728");
+  const b = req.body;
+  const tags = Array.isArray(b.tags) ? b.tags.filter(Boolean).map(String).join(",") : String(b.tags ?? "").trim();
+  db.prepare(`UPDATE rec_resume SET tags = ?, updated_at = ? WHERE id = ?`).run(tags || null, (/* @__PURE__ */ new Date()).toISOString(), req.params.id);
+  ok(res, { id: req.params.id, tags: tags || null });
 }));
 recRouter.post("/screen/:id/pass", wrap((req, res) => {
   const r = db.prepare(`SELECT * FROM rec_resume WHERE id = ?`).get(req.params.id);
@@ -27124,337 +28700,945 @@ recRouter.post("/collect/resumes/:id/analyze", wrap((req, res) => {
   ok(res, { id, grade: "", bucket: "", score: 0, comment: "POC \u9636\u6BB5:AI \u5206\u6790\u670D\u52A1\u672A\u90E8\u7F72", filled: [], source: "", tags: null });
 }));
 
-// dist/routes/ai.js
-var import_express14 = __toESM(require_express2(), 1);
-var aiRouter = (0, import_express14.Router)();
-var getSetting = () => db.prepare(`SELECT * FROM ai_setting WHERE id = 1`).get() ?? { enabled: 0 };
-var modelReady = () => {
-  const s = getSetting();
-  return !!(s.enabled && s.api_key && s.base_url && s.model);
+// dist/routes/recruit.js
+var import_express17 = __toESM(require_express2(), 1);
+init_db();
+import fs6 from "node:fs";
+import path6 from "node:path";
+import crypto2 from "node:crypto";
+var recruitRouter = (0, import_express17.Router)();
+var FIELDMAP2 = {
+  number: "number",
+  name: "name",
+  enName: "en_name",
+  gender: "gender",
+  birthDate: "birth_date",
+  idCardNo: "id_card_no",
+  idCardAddress: "id_card_address",
+  idCardBegin: "id_card_begin",
+  idCardEnd: "id_card_end",
+  idCardOrg: "id_card_org",
+  mobile: "mobile",
+  email: "email",
+  nativePlace: "native_place",
+  homeplace: "homeplace",
+  politicalEasId: "political_eas_id",
+  folkEasId: "folk_eas_id",
+  wedEasId: "wed_eas_id",
+  nationalityEasId: "nationality_eas_id",
+  degreeEasId: "degree_eas_id",
+  healthEasId: "health_eas_id",
+  bloodType: "blood_type",
+  height: "height",
+  passportNo: "passport_no",
+  fileNo: "file_no",
+  jobStartDate: "job_start_date",
+  probationMonths: "probation_months",
+  expectedRegularDate: "expected_regular_date",
+  workStartDate: "work_start_date",
+  recruiter: "recruiter",
+  criminalRecord: "criminal_record",
+  competeAgreement: "compete_agreement",
+  secretAgreement: "secret_agreement",
+  isSTP: "is_stp",
+  householdType: "household_type",
+  isAccommodation: "is_accommodation",
+  accomEndDate: "accom_end_date",
+  workPlace: "work_place",
+  detentionRecord: "detention_record",
+  dismissalRecord: "dismissal_record",
+  drugRecord: "drug_record",
+  familyHistory: "family_history",
+  creditIssue: "credit_issue",
+  companyUnderstanding: "company_understanding",
+  emergencyContact: "emergency_contact",
+  emergencyPhone: "emergency_phone"
 };
-aiRouter.get("/status", wrap((_req, res) => ok(res, { modelReady: modelReady() })));
-aiRouter.get("/config", wrap((_req, res) => {
-  const s = getSetting();
-  ok(res, {
-    enabled: !!s.enabled,
-    provider: s.provider ?? "OpenAICompatible",
-    baseUrl: s.base_url ?? "",
-    apiKeyMasked: s.api_key ? s.api_key.slice(0, 4) + "****" + s.api_key.slice(-4) : "",
-    model: s.model ?? "",
-    temperature: s.temperature ?? 0.3
-  });
-}));
-aiRouter.post("/config", wrap((req, res) => {
-  const b = req.body;
-  db.prepare(`UPDATE ai_setting SET enabled = ?, provider = ?, base_url = ?, api_key = COALESCE(?, api_key), model = ?, temperature = ?, updated_at = ? WHERE id = 1`).run(b.enabled ? 1 : 0, b.provider ?? "OpenAICompatible", b.baseUrl ?? null, b.apiKey ?? null, b.model ?? null, b.temperature ?? 0.3, (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { saved: true });
-}));
-aiRouter.post("/test", wrap(async (_req, res) => {
-  const s = getSetting();
-  if (!modelReady()) {
-    ok(res, { ok: false, message: "\u672A\u914D\u7F6E\u5B8C\u6574(\u9700\u8981 Key/BaseURL/\u6A21\u578B\u540D)" });
-    return;
+var EXTRA_KEYS = [
+  "age",
+  "livingAddress",
+  "weight",
+  "vision",
+  "title",
+  "workType",
+  "workCategory",
+  "empSource",
+  "foreignLang",
+  "computerLevel",
+  "trafficSituation",
+  "hobby",
+  "currentStatus",
+  "remark",
+  "regResidence",
+  "idCardLongTerm"
+];
+function nextPoolNumber2() {
+  const rows = db.prepare(`SELECT number FROM pre_entry_person WHERE number GLOB '[0-9]*'`).all();
+  let max = 1e5;
+  for (const { number } of rows) {
+    const n = parseInt(number, 10);
+    if (!Number.isNaN(n) && n > max)
+      max = n;
   }
+  return String(max + 1);
+}
+var hashPwd = (v) => crypto2.createHash("sha256").update("hrnext:" + v).digest("hex");
+function byMobile(phone) {
+  return db.prepare(`SELECT * FROM pre_entry_person WHERE mobile = ?`).get(phone);
+}
+function byToken(token) {
+  const row = db.prepare(`SELECT * FROM pre_entry_person WHERE fid = ?`).get(String(token || ""));
+  if (!row)
+    throw new BizError("UNAUTHORIZED", "\u767B\u8BB0\u51ED\u636E\u65E0\u6548,\u8BF7\u91CD\u65B0\u767B\u5F55");
+  return row;
+}
+function extraOf(row) {
   try {
-    const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
-      body: JSON.stringify({ model: s.model, messages: [{ role: "user", content: "ping" }], max_tokens: 8 })
-    });
-    ok(res, { ok: r.ok, message: r.ok ? "\u8FDE\u901A\u6210\u529F" : `HTTP ${r.status}` });
-  } catch (e) {
-    ok(res, { ok: false, message: `\u8FDE\u63A5\u5931\u8D25: ${e.message}` });
+    return row.extra_json ? JSON.parse(row.extra_json) : {};
+  } catch {
+    return {};
   }
+}
+recruitRouter.post("/login", wrap((req, res) => {
+  const b = req.body;
+  const phone = String(b.phone || "").trim();
+  if (!/^1\d{10}$/.test(phone))
+    throw new BizError("VALIDATION_FAILED", "\u8BF7\u8F93\u5165\u6B63\u786E\u7684 11 \u4F4D\u624B\u673A\u53F7");
+  let row = byMobile(phone);
+  const password = typeof b.password === "string" ? b.password.trim() : "";
+  if (!row) {
+    if (!password) {
+      const fid = uuid();
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      db.prepare(`INSERT INTO pre_entry_person (fid, number, mobile, entered, created_at) VALUES (?,?,?,0,?)`).run(fid, nextPoolNumber2(), phone, now);
+      return ok(res, { next: "set" });
+    }
+    throw new BizError("CONFLICT", "\u624B\u673A\u53F7\u672A\u767B\u8BB0");
+  }
+  if (row.entered)
+    return ok(res, { next: "closed" });
+  if (!password)
+    return ok(res, { next: row.login_pwd ? "pwd" : "set" });
+  if (row.login_pwd) {
+    if (hashPwd(password) !== row.login_pwd)
+      throw new BizError("UNAUTHORIZED", "\u5BC6\u7801\u4E0D\u6B63\u786E,\u53EF\u7528\u300C\u5FD8\u8BB0\u5BC6\u7801\u300D\u91CD\u7F6E\u4E3A\u8BC1\u4EF6\u53F7");
+    return ok(res, { next: "form", token: row.fid });
+  }
+  db.prepare(`UPDATE pre_entry_person SET login_pwd = ?, updated_at = ? WHERE fid = ?`).run(hashPwd(password), (/* @__PURE__ */ new Date()).toISOString(), row.fid);
+  ok(res, { next: "form", token: row.fid });
 }));
-aiRouter.get("/suggestions", wrap((_req, res) => {
-  const out = [];
-  const pending = db.prepare(`SELECT COUNT(*) AS n FROM bill WHERE status IN (2,3)`).get().n;
-  if (pending > 0)
-    out.push({ kind: "bill", title: `${pending} \u5F20\u5355\u636E\u5F85\u751F\u6548`, detail: "\u5904\u7406\u8DEF\u5F84:\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406/\u5165\u804C\u7BA1\u7406", command: "\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406" });
-  const expiring = db.prepare(`SELECT COUNT(*) AS n FROM contract WHERE scope='labor' AND end_date IS NOT NULL AND end_date >= date('now') AND end_date <= date('now','+30 day') AND status = 1`).get().n;
-  if (expiring > 0)
-    out.push({ kind: "contract", title: `${expiring} \u4EFD\u5408\u540C 30 \u5929\u5185\u5230\u671F`, detail: "\u5904\u7406\u8DEF\u5F84:\u52B3\u52A8\u5408\u540C\u53F0\u8D26(\u7B5B\u9009 \u5C65\u884C\u4E2D)", command: "\u52B3\u52A8\u5408\u540C\u53F0\u8D26" });
-  const poolCnt = db.prepare(`SELECT COUNT(*) AS n FROM pre_entry_person WHERE entered = 0`).get().n;
-  if (poolCnt > 0)
-    out.push({ kind: "pool", title: `\u9884\u5165\u804C\u6C60 ${poolCnt} \u4EBA\u5F85\u5165\u804C`, detail: "\u5904\u7406\u8DEF\u5F84:\u9884\u5165\u804C\u7BA1\u7406 \u2192 \u53D1\u8D77\u5165\u804C", command: "\u9884\u5165\u804C\u7BA1\u7406" });
+recruitRouter.post("/reset", wrap((req, res) => {
+  const b = req.body;
+  const phone = String(b.phone || "").trim();
+  const row = byMobile(phone);
+  if (!row)
+    throw new BizError("CONFLICT", "\u8BE5\u624B\u673A\u53F7\u672A\u767B\u8BB0");
+  if (!row.id_card_no)
+    throw new BizError("VALIDATION_FAILED", "\u8BC1\u4EF6\u53F7\u672A\u767B\u8BB0,\u8BF7\u8054\u7CFB HR \u91CD\u7F6E\u5BC6\u7801");
+  db.prepare(`UPDATE pre_entry_person SET login_pwd = NULL, updated_at = ? WHERE fid = ?`).run((/* @__PURE__ */ new Date()).toISOString(), row.fid);
+  ok(res, { defaultPwd: row.id_card_no });
+}));
+recruitRouter.get("/form", wrap((req, res) => {
+  const row = byToken(String(req.query.token || ""));
+  const form = {};
+  for (const [api, col] of Object.entries(FIELDMAP2)) {
+    if (api === "number")
+      continue;
+    form[api] = row[col] ?? null;
+  }
+  Object.assign(form, extraOf(row));
+  ok(res, { closed: !!row.entered, number: row.number, exists: true, form });
+}));
+var DICT_TYPES = [
+  "FAMILYREL",
+  "emp.EducationType",
+  "emp.EduMode",
+  "emp.HighestDegree",
+  "emp.Ethnicity",
+  "emp.MaritalStatus",
+  "emp.PoliticalStatus",
+  "emp.Nationality",
+  "emp.Health",
+  "emp.HouseholdType",
+  "emp.EmpSource"
+];
+recruitRouter.get("/dicts", wrap((_req, res) => {
+  const out = {};
+  for (const t of DICT_TYPES) {
+    out[t] = db.prepare(`SELECT id, name FROM dict_item WHERE type_code = ? AND is_active = 1 ORDER BY sort, code`).all(t);
+  }
   ok(res, out);
 }));
-aiRouter.get("/sessions", wrap((_req, res) => {
-  const rows = db.prepare(`SELECT id, title, updated_at FROM ai_session ORDER BY updated_at DESC LIMIT 50`).all();
-  ok(res, rows.map((r) => ({ id: r.id, title: r.title, updatedAt: r.updated_at })));
-}));
-aiRouter.get("/sessions/:id/messages", wrap((req, res) => {
-  const rows = db.prepare(`SELECT role, content, created_at FROM ai_message WHERE session_id = ? ORDER BY created_at`).all(req.params.id);
-  ok(res, rows);
-}));
-aiRouter.delete("/sessions/:id", wrap((req, res) => {
-  db.prepare(`DELETE FROM ai_session WHERE id = ?`).run(req.params.id);
-  ok(res, { deleted: true });
-}));
-aiRouter.post("/chat", wrap(async (req, res) => {
+recruitRouter.post("/submit", wrap((req, res) => {
   const b = req.body;
-  const content = (b.content || "").trim();
-  if (!content) {
-    ok(res, { sessionId: b.sessionId ?? null, reply: "", skillHit: null, citations: [] });
-    return;
+  const row = byToken(String(b.token || ""));
+  if (row.entered)
+    throw new BizError("CONFLICT", "\u8BE5\u624B\u673A\u53F7\u5DF2\u5B8C\u6210\u5165\u804C\u767B\u8BB0");
+  const sets = [];
+  const args = [];
+  for (const [api, col] of Object.entries(FIELDMAP2)) {
+    if (api === "number" || !(api in b))
+      continue;
+    const v = b[api];
+    if (api === "gender" && v != null && v !== "") {
+      sets.push(`${col} = ?`);
+      args.push(Number(v) || 1);
+      continue;
+    }
+    if (v === void 0 || v === null || v === "") {
+      sets.push(`${col} = NULL`);
+      continue;
+    }
+    sets.push(`${col} = ?`);
+    args.push(typeof v === "number" ? v : String(v));
   }
-  let sessionId = b.sessionId ?? null;
+  const prevExtra = extraOf(row);
+  const extra = { ...prevExtra };
+  for (const k of EXTRA_KEYS) {
+    if (!(k in b))
+      continue;
+    const v = b[k];
+    extra[k] = v === void 0 || v === null || v === "" ? null : typeof v === "number" ? v : String(v);
+  }
+  sets.push("extra_json = ?");
+  args.push(JSON.stringify(extra));
+  sets.push("updated_at = ?");
+  args.push((/* @__PURE__ */ new Date()).toISOString());
+  db.prepare(`UPDATE pre_entry_person SET ${sets.join(", ")} WHERE fid = ?`).run(...args, row.fid);
+  const sign = typeof b.signAttach === "string" ? b.signAttach : "";
+  if (sign.startsWith("data:image/png;base64,")) {
+    db.prepare(`DELETE FROM attachment WHERE biz_type = 'pool-sign' AND biz_id = ?`).run(row.fid);
+    const bin = Buffer.from(sign.slice("data:image/png;base64,".length), "base64");
+    const stored = uuid() + ".png";
+    fs6.writeFileSync(path6.join(ATT_DIR, stored), bin);
+    db.prepare(`INSERT INTO attachment (id, biz_type, biz_id, file_name, content_type, size_bytes, stored_name, created_at)
+                VALUES (?,?,?,?,?,?,?,?)`).run(uuid(), "pool-sign", row.fid, `\u5165\u804C\u767B\u8BB0\u627F\u8BFA\u4E66-${row.number}.png`, "image/png", bin.length, stored, (/* @__PURE__ */ new Date()).toISOString());
+  }
+  ok(res, { number: row.number, saved: true });
+}));
+recruitRouter.get("/subs", wrap((req, res) => {
+  const row = byToken(String(req.query.token || ""));
+  const rows = db.prepare(`SELECT kind, order_no, data FROM pre_entry_sub WHERE fid = ? ORDER BY kind, order_no`).all(row.fid);
+  ok(res, rows.map((r) => ({ kind: r.kind, order: r.order_no, data: r.data })));
+}));
+recruitRouter.post("/subs", wrap((req, res) => {
+  const b = req.body;
+  const row = byToken(String(b.token || ""));
+  const rows = Array.isArray(b.rows) ? b.rows : [];
   const now = (/* @__PURE__ */ new Date()).toISOString();
-  db.exec("BEGIN");
+  db.prepare(`DELETE FROM pre_entry_sub WHERE fid = ?`).run(row.fid);
+  let saved = 0;
+  rows.forEach((r, i) => {
+    const kind = Number(r.kind);
+    if (!Number.isInteger(kind) || kind < 1 || kind > 9)
+      return;
+    const data = typeof r.data === "string" ? r.data : JSON.stringify(r.data ?? {});
+    db.prepare(`INSERT INTO pre_entry_sub (id, fid, kind, order_no, data, created_at) VALUES (?,?,?,?,?,?)`).run(uuid(), row.fid, kind, i, data, now);
+    saved++;
+  });
+  ok(res, { saved });
+}));
+
+// dist/routes/integrations.js
+var import_express18 = __toESM(require_express2(), 1);
+init_db();
+import { randomBytes } from "node:crypto";
+
+// dist/wxbridge/exec.js
+init_db();
+
+// dist/ai/ai-menu.js
+var AI_FUNCS = [
+  { icon: "\u{1F3E2}", name: "\u7EC4\u7EC7\u67B6\u6784", en: "Org Structure", enk: "org structure company department tree", group: "\u7EC4\u7EC7\u7BA1\u7406", to: "/org", kw: "\u7EC4\u7EC7 \u516C\u53F8 \u90E8\u95E8 \u6811 \u67B6\u6784" },
+  { icon: "\u{1F4BC}", name: "\u804C\u4F4D", en: "Positions", enk: "position establishment post", group: "\u7EC4\u7EC7\u7BA1\u7406", to: "/org/positions", kw: "\u804C\u4F4D \u7F16\u5236 \u5C97\u4F4D" },
+  { icon: "\u{1F4CA}", name: "\u804C\u7EA7\u804C\u7B49\u65B9\u6848", en: "Grade & Level Plan", enk: "grade level plan scheme", group: "\u7EC4\u7EC7\u7BA1\u7406", to: "/org/gradeplan", kw: "\u804C\u7EA7 \u804C\u7B49 \u65B9\u6848" },
+  { icon: "\u{1F4E5}", name: "\u7B80\u5386\u91C7\u96C6", en: "Resume Collect", enk: "resume collect fetch boss channel recruiting", group: "\u62DB\u8058\u7B80\u5386", to: "/rec/collect", kw: "\u7B80\u5386 \u6293\u53D6 boss \u6E20\u9053 \u62DB\u8058" },
+  { icon: "\u{1F50D}", name: "\u7B80\u5386\u7B5B\u9009", en: "Resume Screening", enk: "resume screening filter", group: "\u62DB\u8058\u7B80\u5386", to: "/rec/screen", kw: "\u7B80\u5386 \u7B5B\u9009 \u62DB\u8058" },
+  { icon: "\u{1F464}", name: "\u5458\u5DE5\u6863\u6848", en: "Employee Profiles", enk: "employee profile staff info query", group: "\u5458\u5DE5\u7BA1\u7406", to: "/emp", kw: "\u5458\u5DE5 \u6863\u6848 \u67E5\u8BE2 \u4FE1\u606F" },
+  { icon: "\u{1F4DD}", name: "\u9884\u5165\u804C\u7BA1\u7406", en: "Pre-entry", enk: "pre-entry prehire onboard pool pending", group: "\u5458\u5DE5\u7BA1\u7406", to: "/preentry", kw: "\u9884\u5165\u804C \u5165\u804C\u6C60 \u5F85\u5165\u804C" },
+  { icon: "\u{1F4CB}", name: "\u5165\u804C\u7BA1\u7406", en: "Onboarding", enk: "onboarding hire onboard bill", group: "\u5458\u5DE5\u7BA1\u7406", to: "/bills/hires", kw: "\u5165\u804C \u5355\u636E \u62A5\u5230" },
+  { icon: "\u{1F4C5}", name: "\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406", en: "Employee Changes", enk: "employee change transfer promotion resign retire", group: "\u5458\u5DE5\u7BA1\u7406", to: "/changes", kw: "\u53D8\u52A8 \u8F6C\u6B63 \u8C03\u52A8 \u79BB\u804C \u9000\u4F11 \u5355\u636E" },
+  { icon: "\u{1F6AB}", name: "\u9ED1\u540D\u5355", en: "Blacklist", enk: "blacklist ban", group: "\u5458\u5DE5\u7BA1\u7406", to: "/blacklist", kw: "\u9ED1\u540D\u5355 \u7981\u7528" },
+  { icon: "\u{1F4C4}", name: "\u52B3\u52A8\u5408\u540C\u53F0\u8D26", en: "Labor Contracts", enk: "labor contract ledger", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/contracts", kw: "\u52B3\u52A8\u5408\u540C \u53F0\u8D26 \u5408\u540C" },
+  { icon: "\u{1F4C1}", name: "\u5176\u4ED6\u5408\u540C\u53F0\u8D26", en: "Other Contracts", enk: "other contracts non-compete confidentiality ledger", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/contracts/other", kw: "\u5176\u4ED6\u5408\u540C \u7ADE\u4E1A \u4FDD\u5BC6 \u53F0\u8D26" },
+  { icon: "\u270F\uFE0F", name: "\u5408\u540C\u65B0\u7B7E\u5355", en: "New Contract Sign", enk: "contract sign new", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/editor/contract-sign", kw: "\u65B0\u7B7E \u5408\u540C \u7B7E\u8BA2" },
+  { icon: "\u{1F4C6}", name: "\u5408\u540C\u7EED\u7B7E\u5355", en: "Contract Renew", enk: "contract renew renewal", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/editor/contract-renew", kw: "\u7EED\u7B7E \u5408\u540C" },
+  { icon: "\u{1F504}", name: "\u5408\u540C\u53D8\u66F4\u5355", en: "Contract Change", enk: "contract change modify", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/editor/contract-change", kw: "\u53D8\u66F4 \u5408\u540C" },
+  { icon: "\u26D4", name: "\u5408\u540C\u7EC8\u6B62\u5355", en: "Contract End", enk: "contract end terminate", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/editor/contract-end", kw: "\u7EC8\u6B62 \u5408\u540C" },
+  { icon: "\u2702\uFE0F", name: "\u5408\u540C\u89E3\u9664\u5355", en: "Contract Release", enk: "contract release rescind", group: "\u5408\u540C\u7BA1\u7406", to: "/bills/editor/contract-free", kw: "\u89E3\u9664 \u5408\u540C" },
+  { icon: "\u2B50", name: "\u8F6C\u6B63\u5355", en: "Regularization", enk: "regularization probation confirm", group: "\u5458\u5DE5\u7BA1\u7406", to: "/bills/editor/regular", kw: "\u8F6C\u6B63 \u8BD5\u7528" },
+  { icon: "\u2194\uFE0F", name: "\u8C03\u52A8\u5355", en: "Transfer", enk: "transfer move job change", group: "\u5458\u5DE5\u7BA1\u7406", to: "/bills/editor/transfer", kw: "\u8C03\u52A8 \u8C03\u5C97 \u8F6C\u5C97" },
+  { icon: "\u{1F6AA}", name: "\u79BB\u804C\u5355", en: "Resignation", enk: "resignation leave quit", group: "\u5458\u5DE5\u7BA1\u7406", to: "/bills/editor/resign", kw: "\u79BB\u804C \u8F9E\u804C" },
+  { icon: "\u{1F305}", name: "\u9000\u4F11\u5355", en: "Retirement", enk: "retirement retire", group: "\u5458\u5DE5\u7BA1\u7406", to: "/bills/editor/retire", kw: "\u9000\u4F11" },
+  { icon: "\u{1F4C8}", name: "\u62A5\u8868\u4E2D\u5FC3", en: "Reports", enk: "reports statistics analytics monthly report", group: "\u62A5\u8868\u5206\u6790", to: "/reports", kw: "\u62A5\u8868 \u7EDF\u8BA1 \u5206\u6790 \u6708\u5EA6" },
+  { icon: "\u2699\uFE0F", name: "\u7CFB\u7EDF\u8BBE\u7F6E", en: "Settings", enk: "settings configuration system numbering", group: "\u7CFB\u7EDF\u7BA1\u7406", to: "/settings", kw: "\u8BBE\u7F6E \u7F16\u53F7 \u914D\u7F6E \u7CFB\u7EDF" }
+];
+function matchAiFunc(kw) {
+  const k = kw.trim().toLowerCase();
+  if (!k)
+    return [];
+  const hits = AI_FUNCS.filter((f) => f.name.toLowerCase().includes(k) || f.kw.includes(k) || f.en.toLowerCase().includes(k) || f.enk.includes(k));
+  return hits;
+}
+
+// dist/wxbridge/render.js
+var TRUNCATE_LIMIT = 1800;
+function maskSensitive(text) {
+  return text.replace(/(\d{3})\d{11}(\d{3}[Xx\d])?/g, (m, a, b) => b ? `${a}*************${b}` : `${a}**********`).replace(/(?<!\d)(1[3-9]\d)\d{4}(\d{4})(?!\d)/g, "$1****$2").replace(/(?<!\d)(\d{4})\d{8,12}(\d{4})(?!\d)/g, "$1**********$2");
+}
+function truncateForChannel(text, workbenchUrl) {
+  if (text.length <= TRUNCATE_LIMIT)
+    return text;
+  const cut = text.slice(0, TRUNCATE_LIMIT);
+  return workbenchUrl ? `${cut}
+\u2026(\u5B8C\u6574\u7ED3\u679C\u89C1\u5DE5\u4F5C\u53F0:${workbenchUrl})` : `${cut}
+\u2026(\u5B8C\u6574\u7ED3\u679C\u89C1\u5DE5\u4F5C\u53F0)`;
+}
+function stampTail(source = "M10 AI HR") {
+  const d = /* @__PURE__ */ new Date();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `\u2014 ${source} \xB7 ${hh}:${mm}`;
+}
+function finalize(text, opts = {}) {
+  let t = opts.mask ? maskSensitive(text) : text;
+  t = truncateForChannel(t, opts.workbenchUrl);
+  return `${t}
+${stampTail()}`;
+}
+function renderError(errText) {
+  return `\u3010\u9519\u8BEF\u3011${errText}`;
+}
+function renderHelp(workbenchUrl, replayUrl) {
+  const lines = [
+    "\u3010\u83DC\u5355\u3011M10 AI HR \u5FAE\u4FE1\u8054\u52A8 \xB7 \u5F53\u524D\u53EF\u6267\u884C\u8303\u56F4:",
+    "\xB7 \u529F\u80FD\u76F4\u8FBE:\u300CAIHR \u6253\u5F00<\u529F\u80FD\u540D>\u300D(\u5982:AIHR \u6253\u5F00\u5458\u5DE5\u6863\u6848 / AIHR \u62A5\u8868\u4E2D\u5FC3)",
+    "\xB7 \u6708\u5EA6\u62A5\u8868:\u300CAIHR \u62A5\u8868\u300D(\u7F3A\u7701\u4E0A\u6708;\u53EF\u5E26\u5E74\u6708,\u5982:AIHR \u62A5\u8868 2025\u5E7412\u6708)",
+    "\xB7 \u5355\u636E\u529E\u7406(\u8349\u7A3F):\u300CAIHR \u7ED9<\u5458\u5DE5\u7F16\u7801\u6216\u59D3\u540D>\u529E\u7406\u79BB\u804C/\u9000\u4F11/\u8F6C\u6B63\u300D\u300CAIHR \u7ED9<\u59D3\u540D>\u7EED\u7B7E\u5408\u540C\u300D\u2014\u2014\u9010\u9879\u8FFD\u95EE\u8865\u9F50\u540E\u56DE\u590D\u3010\u751F\u6210\u8349\u7A3F\u3011",
+    "\xB7 \u81EA\u7531\u95EE\u7B54:\u300CAIHR <\u95EE\u9898>\u300D(\u9700\u914D\u7F6E\u5927\u6A21\u578B Key;\u83DC\u5355/\u62A5\u8868/\u529E\u5355\u4E0D\u4F9D\u8D56)",
+    "\xB7 \u5E2E\u52A9/\u72B6\u6001:AIHR \u5E2E\u52A9 \xB7 AIHR \u72B6\u6001 \xB7 AIHR \u53D6\u6D88(\u7EC8\u6B62\u529E\u7406)",
+    "\u8BF4\u660E:\u672C\u52A9\u624B\u4E0D\u6267\u884C\u300C\u5F00\u53D1/\u4FEE\u6539\u7CFB\u7EDF\u529F\u80FD\u300D\u7C7B\u8BC9\u6C42;\u62DB\u8058\u6267\u884C\u7C7B\u8BF7\u7528\u7B80\u5386\u91C7\u96C6/\u7B5B\u9009\u9875\u9762\u3002"
+  ];
+  if (replayUrl)
+    lines.push(`\u6307\u4EE4\u91CD\u653E(\u6D4F\u89C8\u5668\u6253\u5F00\u76F4\u8FBE\u5DE5\u4F5C\u53F0):${replayUrl}`);
+  else if (workbenchUrl)
+    lines.push(`\u5DE5\u4F5C\u53F0:${workbenchUrl}/ai`);
+  return lines.join("\n");
+}
+function renderStatus(cfg, sessionId, lastLog) {
+  const lv = cfg.cmdLevel === 0 ? "L0 \u67E5\u8BE2+\u5BFC\u822A(\u529E\u5355\u4EC5\u5230\u8349\u7A3F)" : cfg.cmdLevel === 1 ? "L1 +\u63D0\u4EA4\u5DE5\u4F5C\u6D41" : "L1(\u751F\u6548\u6863\u5FAE\u4FE1\u4FA7\u6C38\u4E45\u7981\u7528)";
+  const lines = [
+    "\u3010\u72B6\u6001\u3011\u5FAE\u4FE1\u8054\u52A8",
+    `\xB7 \u5F00\u5173:${cfg.enabled ? "\u5DF2\u542F\u7528" : "\u672A\u542F\u7528"} \xB7 \u901A\u9053:${cfg.channel}`,
+    `\xB7 \u6743\u9650\u6863\u4F4D:${lv}`,
+    `\xB7 \u4F1A\u8BDD:${sessionId ?? "(\u6682\u65E0,\u9996\u8F6E\u95EE\u7B54\u540E\u521B\u5EFA)"}`
+  ];
+  if (lastLog)
+    lines.push(`\xB7 \u6700\u8FD1\u6307\u4EE4:${lastLog.createdAt.slice(0, 16)} \xB7 ${lastLog.kind} \xB7 ${lastLog.replyDigest.slice(0, 40)}`);
+  else
+    lines.push("\xB7 \u6700\u8FD1\u6307\u4EE4:(\u6682\u65E0)");
+  return lines.join("\n");
+}
+function renderMenu(item) {
+  return `\u3010\u7ED3\u679C\u3011\u5DF2\u5B9A\u4F4D\u529F\u80FD:${item.name}
+\u6D4F\u89C8\u5668\u6253\u5F00\u76F4\u8FBE:${item.to}
+(\u6216\u56DE\u590D\u5E8F\u53F7\u9009\u62E9\u5019\u9009)`;
+}
+function renderMenuCandidates(hits) {
+  const lines = hits.map((h, i) => `${i + 1}. ${h.name}(${h.to})`);
+  return `\u3010\u83DC\u5355\u3011\u5339\u914D\u5230 ${hits.length} \u4E2A\u529F\u80FD:
+${lines.join("\n")}
+\u56DE\u590D\u5E8F\u53F7\u9009\u62E9,\u6216\u7EC6\u5316\u5173\u952E\u8BCD\u3002`;
+}
+function renderReport(r) {
+  const lines = [
+    `\u3010\u62A5\u8868\u3011\u6708\u5EA6\u4EBA\u529B \xB7 ${r.year}-${String(r.month).padStart(2, "0")}`,
+    ...r.rows.map((row) => `\xB7 ${row.metric}:${row.value}`),
+    "\u7528\u5DE5\u72B6\u6001\u5206\u5E03:" + r.dist.slice(0, 6).map((d) => `${d.state} ${d.count}`).join(" / "),
+    "\u8BF4\u660E:\u5B8C\u6574 xlsx \u8BF7\u5728\u5DE5\u4F5C\u53F0\u62A5\u8868\u4E2D\u5FC3\u5BFC\u51FA\u3002"
+  ];
+  return lines.join("\n");
+}
+
+// dist/wxbridge/exec.js
+var WORKBENCH_BASE = process.env.WXBRIDGE_BASE_URL || "http://127.0.0.1:8120";
+function getBridgeConfig() {
+  const r = db.prepare(`SELECT enabled, channel, triggers, allowFrom, cmdLevel, maskSensitive FROM wx_bridge_config WHERE id = 1`).get();
+  return r ?? { enabled: 0, channel: "local", triggers: "AIHR,AI HR,M10,M10HR,@AIHR", allowFrom: "self", cmdLevel: 0, maskSensitive: 1 };
+}
+function stripTrigger(text, triggers) {
+  const t = text.trim();
+  const sorted = [...triggers].sort((a, b) => b.trim().length - a.trim().length);
+  for (const trig of sorted) {
+    const k = trig.trim();
+    if (!k)
+      continue;
+    if (t.toLowerCase().startsWith(k.toLowerCase())) {
+      let rest = t.slice(k.length);
+      rest = rest.replace(/^[\s:：,，]+/, "");
+      return rest.trim();
+    }
+  }
+  return null;
+}
+function allowFromOk(fromId, allowFrom) {
+  const af = allowFrom.trim();
+  const bound = db.prepare(`SELECT fromId FROM wx_bridge_state WHERE fromId = ?`).get(fromId);
+  if (bound)
+    return true;
+  if (af === "self")
+    return fromId === "self" || fromId === "";
+  return af.split(",").map((x) => x.trim()).filter(Boolean).includes(fromId);
+}
+function parseReportIntent(text) {
+  if (!text.includes("\u62A5\u8868") && !text.includes("\u6708\u5EA6\u4EBA\u529B"))
+    return null;
+  const ym = text.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
+  if (ym)
+    return { year: Number(ym[1]), month: Number(ym[2]) };
+  const mo = text.match(/(\d{1,2})\s*月/);
+  if (mo) {
+    const m = Number(mo[1]);
+    const y = m > (/* @__PURE__ */ new Date()).getMonth() + 1 ? (/* @__PURE__ */ new Date()).getFullYear() - 1 : (/* @__PURE__ */ new Date()).getFullYear();
+    return { year: y, month: m };
+  }
+  const now = /* @__PURE__ */ new Date();
+  const pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  return { year: pm.getFullYear(), month: pm.getMonth() + 1 };
+}
+var BILL_INTENTS = [
+  { kind: "regular", label: "\u8F6C\u6B63\u7533\u8BF7\u5355", kws: ["\u8F6C\u6B63"], supported: true },
+  { kind: "contract-renew", label: "\u5408\u540C\u7EED\u7B7E\u7533\u8BF7\u5355", kws: ["\u7EED\u7B7E"], supported: true },
+  { kind: "contract-sign", label: "\u5408\u540C\u65B0\u7B7E\u7533\u8BF7\u5355", kws: ["\u65B0\u7B7E"], supported: false },
+  { kind: "contract-change", label: "\u5408\u540C\u53D8\u66F4\u7533\u8BF7\u5355", kws: ["\u53D8\u66F4"], supported: false },
+  { kind: "contract-end", label: "\u5408\u540C\u7EC8\u6B62\u7533\u8BF7\u5355", kws: ["\u7EC8\u6B62"], supported: false },
+  { kind: "contract-free", label: "\u5408\u540C\u89E3\u9664\u7533\u8BF7\u5355", kws: ["\u89E3\u9664"], supported: false },
+  { kind: "resign", label: "\u79BB\u804C\u7533\u8BF7\u5355", kws: ["\u79BB\u804C", "\u8F9E\u804C", "resign", "resignation"], supported: true },
+  { kind: "retire", label: "\u9000\u4F11\u7533\u8BF7\u5355", kws: ["\u9000\u4F11", "retire", "retirement"], supported: true },
+  { kind: "transfer", label: "\u8C03\u52A8\u7533\u8BF7\u5355", kws: ["\u8C03\u52A8", "\u8C03\u5C97", "transfer"], supported: false }
+];
+function parseBillIntent(text) {
+  for (const it of BILL_INTENTS)
+    if (it.kws.some((k) => text.includes(k)))
+      return it;
+  return null;
+}
+function extractEmpKw(text) {
+  const m = text.match(/给\s*([\u4e00-\u9fa50-9A-Za-z]{2,12}?)\s*(?=(?:办理|发起|申请|续签|做))/);
+  if (m)
+    return m[1].trim();
+  const m2 = text.match(/(?:帮|为)\s*([\u4e00-\u9fa50-9A-Za-z]{2,12})\s*(?:办理|发起|申请|续签)/);
+  if (m2)
+    return m2[1];
+  const en = text.match(/(?:for|to)\s+([A-Za-z0-9 ]{2,30}?)(?:[,.?!]|$)/i);
+  return en ? en[1].trim() : null;
+}
+function loadState(fromId) {
+  const r = db.prepare(`SELECT sessionId, sessionState FROM wx_bridge_state WHERE fromId = ?`).get(fromId);
+  return { sessionId: r?.sessionId ?? null, sessionState: r?.sessionState ? JSON.parse(r.sessionState) : null };
+}
+function saveState(fromId, sessionId, state) {
+  db.prepare(`INSERT INTO wx_bridge_state (fromId, sessionId, sessionState, updatedAt) VALUES (?,?,?,?)
+    ON CONFLICT(fromId) DO UPDATE SET sessionId = excluded.sessionId, sessionState = excluded.sessionState, updatedAt = excluded.updatedAt`).run(fromId, sessionId, state ? JSON.stringify(state) : null, (/* @__PURE__ */ new Date()).toISOString());
+}
+async function executeWxCommand(rawText, fromId, channel) {
+  const cfg = getBridgeConfig();
+  if (!allowFromOk(fromId, cfg.allowFrom))
+    return { handled: false, reply: "", sessionId: null, kind: "ignored" };
+  const st = loadState(fromId);
+  const done = (reply, kind, clearState = false, sessionId = st.sessionId) => {
+    if (clearState)
+      saveState(fromId, sessionId, null);
+    return { handled: true, reply, sessionId, kind };
+  };
   try {
-    if (!sessionId) {
-      sessionId = uuid();
-      db.prepare(`INSERT INTO ai_session (id, title, created_at, updated_at) VALUES (?,?,?,?)`).run(sessionId, content.slice(0, 20), now, now);
+    if (st.sessionState) {
+      const t = st.sessionState;
+      const body2 = rawText.trim();
+      if (t.step === "menu-pick") {
+        const idx = parseInt(body2, 10);
+        const hit = t.hits?.[idx - 1];
+        if (hit)
+          return done(renderMenu(hit), "menu", true);
+        saveState(fromId, st.sessionId, null);
+      } else if (t.step === "bill") {
+        if (t.candidates && !t.headId) {
+          const idx = parseInt(body2, 10);
+          const cand = t.candidates[idx - 1];
+          if (cand) {
+            const pr = prepareBill(t.kind, cand.headId);
+            if (pr.error)
+              return done(`\u3010\u9519\u8BEF\u3011${pr.error}`, "bill", true);
+            t.headId = cand.headId;
+            t.empLabel = pr.empLabel ?? cand.name;
+            t.prefilled = pr.prefilled;
+            t.missing = pr.missing;
+            t.missingKeys = pr.missingKeys;
+            t.candidates = void 0;
+            saveState(fromId, st.sessionId, t);
+            const lines = Object.entries(t.prefilled).map(([k, v]) => `\xB7 ${k}:${v}`);
+            return done(`\u3010${t.label}\u3011\u5DF2\u81EA\u52A8\u5E26\u51FA\u73B0\u503C:
+${lines.join("\n")}
+
+\u4EE5\u4E0B\u5FC5\u586B\u9879\u8BF7\u9010\u9879\u63D0\u4F9B(\u4E00\u6B21\u7B54\u4E00\u9879,\u53EF\u7528\u9017\u53F7\u4E00\u6B21\u7ED9\u591A\u9879):
+${t.missing.map((m, i) => `${i + 1}. ${m}`).join("\n")}
+
+\u968F\u65F6\u56DE\u590D\u300C\u53D6\u6D88\u300D\u9000\u51FA\u529E\u7406\u3002`, "bill");
+          }
+          const rr = resolveEmployee(body2);
+          if (!rr.candidates.length)
+            return done(`\u672A\u627E\u5230\u5339\u914D\u300C${body2}\u300D\u7684\u5458\u5DE5\u3002\u8BF7\u63D0\u4F9B\u5458\u5DE5\u7F16\u7801\u6216\u59D3\u540D,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+          t.candidates = rr.candidates;
+          saveState(fromId, st.sessionId, t);
+          return done(`\u5339\u914D\u5230 ${rr.candidates.length} \u540D\u5458\u5DE5:
+${rr.candidates.map((c, i) => `${i + 1}. ${c.code} ${c.name}(${c.posName ?? "\u2014"})`).join("\n")}
+\u56DE\u590D\u5E8F\u53F7\u9009\u62E9,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+        }
+        if (t.awaitConfirm) {
+          if (/^(取消|退出|不办了)/.test(body2)) {
+            saveState(fromId, st.sessionId, null);
+            return done("\u5DF2\u53D6\u6D88\u5F53\u524D\u5355\u636E\u529E\u7406\u3002", "bill", true);
+          }
+          let mode = "draft";
+          if (/(生效|3)/.test(body2))
+            mode = "effect";
+          else if (/(工作流|提交|2)/.test(body2))
+            mode = "submit";
+          else if (/(草稿|1)/.test(body2))
+            mode = "draft";
+          else
+            return done("\u8BF7\u56DE\u590D:\u751F\u6210\u8349\u7A3F / \u63D0\u4EA4\u5DE5\u4F5C\u6D41 / \u63D0\u4EA4\u5E76\u751F\u6548(\u6216\u300C\u53D6\u6D88\u300D\u9000\u51FA)\u3002", "bill");
+          if (mode === "effect")
+            return done("\u300C\u63D0\u4EA4\u5E76\u751F\u6548\u300D\u5728\u5FAE\u4FE1\u4FA7\u6C38\u4E45\u7981\u7528(\u5B89\u5168\u6863\u4F4D L2 \u53E3\u5F84)\u3002\u8BF7\u56DE\u590D\u3010\u751F\u6210\u8349\u7A3F\u3011\u6216\u3010\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u3011,\u751F\u6548\u8BF7\u5728\u5DE5\u4F5C\u53F0\u5355\u636E\u9875\u8D70\u5BA1\u6279\u3002", "bill");
+          if (mode === "submit" && cfg.cmdLevel < 1)
+            return done("\u5F53\u524D\u6743\u9650\u6863\u4F4D L0 \u4EC5\u652F\u6301\u300C\u751F\u6210\u8349\u7A3F\u300D;\u300C\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u300D\u9700\u5728\u5DE5\u4F5C\u53F0\u300C\u5FAE\u4FE1\u8054\u52A8\u300D\u5361\u663E\u5F0F\u5F00\u542F L1\u3002", "bill");
+          const fields = { ...t.fields ?? {} };
+          delete fields["__awaitConfirm"];
+          const r = await submitBill(t.kind, t.headId, fields, mode);
+          if (!r.ok)
+            return done(`\u3010\u9519\u8BEF\u3011\u6821\u9A8C\u672A\u901A\u8FC7:
+${r.errors.join("\n")}
+
+\u53EF\u76F4\u63A5\u56DE\u590D\u4FEE\u6B63\u503C(\u6309\u4E4B\u524D\u7F3A\u9879\u987A\u5E8F),\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u9000\u51FA\u3002`, "bill");
+          const stText = r.status === 1 ? "\u8349\u7A3F" : r.status === 2 ? "\u5F85\u5BA1\u6279" : `\u72B6\u6001${r.status}`;
+          saveState(fromId, st.sessionId, null);
+          return done(`\u2714 \u3010${t.label}\u3011${mode === "draft" ? "\u8349\u7A3F\u5DF2\u521B\u5EFA" : "\u5DF2\u63D0\u4EA4\u5DE5\u4F5C\u6D41"}
+\u5355\u636E\u7F16\u53F7:${r.billNo} \xB7 \u5F53\u524D\u72B6\u6001:${stText}
+${mode === "draft" ? "\u53EF\u5230\u5BF9\u5E94\u5355\u636E\u9875\u7EE7\u7EED\u7F16\u8F91\u540E\u63D0\u4EA4\u3002" : "\u53F0\u8D26/\u6863\u6848\u5C06\u968F\u5355\u636E\u751F\u6548\u81EA\u52A8\u66F4\u65B0;\u5982\u9700\u64A4\u9500\u8BF7\u5230\u5355\u636E\u4E2D\u5FC3\u6267\u884C\u53CD\u5BA1\u6279\u3002"}`, "bill", false, st.sessionId);
+        }
+        const parts = body2.split(/[，,;；]/).map((x) => x.trim()).filter((x) => x.length > 0);
+        for (const p of parts) {
+          if (!t.missingKeys?.length)
+            break;
+          const key = t.missingKeys[0];
+          (t.fields ??= {})[key] = p;
+          t.missingKeys.shift();
+          t.missing?.shift();
+        }
+        if ((t.missing?.length ?? 0) > 0) {
+          saveState(fromId, st.sessionId, t);
+          return done(`\u6536\u5230\u3002\u8FD8\u5DEE ${t.missing.length} \u9879:
+${t.missing.map((m, i) => `${i + 1}. ${m}`).join("\n")}`, "bill");
+        }
+        (t.fields ??= {})["__awaitConfirm"] = "1";
+        t.awaitConfirm = true;
+        saveState(fromId, st.sessionId, t);
+        const canSubmit = cfg.cmdLevel >= 1;
+        return done("\u4FE1\u606F\u5DF2\u9F50\u5168\u3002\u56DE\u590D:\u3010\u751F\u6210\u8349\u7A3F\u3011/\u3010\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u3011/" + (canSubmit ? "(\u6216\u3010\u63D0\u4EA4\u5E76\u751F\u6548\u3011\u2014\u2014\u5FAE\u4FE1\u4FA7\u7981\u7528)" : "(\u751F\u6210\u8349\u7A3F\u540E\u5230\u5355\u636E\u9875\u8D70\u5BA1\u6279)"), "bill");
+      }
     }
-    db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`).run(uuid(), sessionId, "user", content, now);
-    db.prepare(`UPDATE ai_session SET updated_at = ? WHERE id = ?`).run(now, sessionId);
-    db.exec("COMMIT");
+    if (!cfg.enabled)
+      return { handled: true, reply: "\u3010\u9519\u8BEF\u3011\u5FAE\u4FE1\u8054\u52A8\u672A\u542F\u7528,\u8BF7\u5230\u5DE5\u4F5C\u53F0\u80FD\u529B\u5165\u53E3\u5F00\u542F\u3002", sessionId: null, kind: "error" };
+    const body = stripTrigger(rawText, cfg.triggers.split(",").map((x) => x.trim()));
+    if (body === null)
+      return { handled: false, reply: "", sessionId: null, kind: "ignored" };
+    if (!body || /^(帮助|菜单|menu|功能)$/i.test(body)) {
+      return done(renderHelp(`${WORKBENCH_BASE}/ai`), "help");
+    }
+    if (/^(状态|微信状态|联动状态)$/.test(body)) {
+      const lastLog = db.prepare(`SELECT createdAt, kind, replyDigest FROM wx_bridge_log ORDER BY id DESC LIMIT 1`).get();
+      return done(renderStatus(cfg, st.sessionId, lastLog ?? null), "help");
+    }
+    if (/^(取消|退出|不办了)$/.test(body)) {
+      if (st.sessionState)
+        return done("\u5DF2\u53D6\u6D88\u5F53\u524D\u5355\u636E\u529E\u7406\u3002", "bill", true);
+      return done("\u5F53\u524D\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u4EFB\u52A1\u3002", "help");
+    }
+    if (st.sessionState?.step === "menu-pick") {
+      const idx = parseInt(body, 10);
+      const hit = st.sessionState.hits?.[idx - 1];
+      if (hit)
+        return done(renderMenu(hit), "menu", true);
+      saveState(fromId, st.sessionId, null);
+    }
+    if (st.sessionState?.step === "bill") {
+      const t = st.sessionState;
+      if (t.step === "bill" && t.candidates && !t.headId) {
+        const idx = parseInt(body, 10);
+        const cand = t.candidates[idx - 1];
+        if (cand) {
+          const pr = prepareBill(t.kind, cand.headId);
+          if (pr.error)
+            return done(`\u3010\u9519\u8BEF\u3011${pr.error}`, "bill", true);
+          t.headId = cand.headId;
+          t.empLabel = pr.empLabel ?? cand.name;
+          t.prefilled = pr.prefilled;
+          t.missing = pr.missing;
+          t.missingKeys = pr.missingKeys;
+          t.step = "bill";
+          t.candidates = void 0;
+          saveState(fromId, st.sessionId, t);
+          const lines = Object.entries(t.prefilled).map(([k, v]) => `\xB7 ${k}:${v}`);
+          return done(`\u3010${t.label}\u3011\u5DF2\u81EA\u52A8\u5E26\u51FA\u73B0\u503C:
+${lines.join("\n")}
+
+\u4EE5\u4E0B\u5FC5\u586B\u9879\u8BF7\u9010\u9879\u63D0\u4F9B(\u4E00\u6B21\u7B54\u4E00\u9879,\u53EF\u7528\u9017\u53F7\u4E00\u6B21\u7ED9\u591A\u9879):
+${t.missing.map((m, i) => `${i + 1}. ${m}`).join("\n")}
+
+\u968F\u65F6\u56DE\u590D\u300C\u53D6\u6D88\u300D\u9000\u51FA\u529E\u7406\u3002`, "bill");
+        }
+        const rr = resolveEmployee(body);
+        if (!rr.candidates.length)
+          return done(`\u672A\u627E\u5230\u5339\u914D\u300C${body}\u300D\u7684\u5458\u5DE5\u3002\u8BF7\u63D0\u4F9B\u5458\u5DE5\u7F16\u7801\u6216\u59D3\u540D,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+        if (rr.exact) {
+          st.sessionState.candidates = void 0;
+          saveState(fromId, st.sessionId, st.sessionState);
+          return done(`\u8BF7\u56DE\u590D\u5E8F\u53F7\u9009\u62E9,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+        }
+        st.sessionState.candidates = rr.candidates;
+        saveState(fromId, st.sessionId, st.sessionState);
+        return done(`\u5339\u914D\u5230 ${rr.candidates.length} \u540D\u5458\u5DE5:
+${rr.candidates.map((c, i) => `${i + 1}. ${c.code} ${c.name}(${c.posName ?? "\u2014"})`).join("\n")}
+\u56DE\u590D\u5E8F\u53F7\u9009\u62E9,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+      }
+      if (t.awaitConfirm) {
+        let mode = "draft";
+        if (/(生效|3)/.test(body))
+          mode = "effect";
+        else if (/(工作流|提交|2)/.test(body))
+          mode = "submit";
+        else if (/(草稿|1)/.test(body))
+          mode = "draft";
+        else
+          return done("\u8BF7\u56DE\u590D:\u751F\u6210\u8349\u7A3F / \u63D0\u4EA4\u5DE5\u4F5C\u6D41 / \u63D0\u4EA4\u5E76\u751F\u6548(\u6216\u300C\u53D6\u6D88\u300D\u9000\u51FA)\u3002", "bill");
+        if (mode === "effect")
+          return done("\u300C\u63D0\u4EA4\u5E76\u751F\u6548\u300D\u5728\u5FAE\u4FE1\u4FA7\u6C38\u4E45\u7981\u7528(\u5B89\u5168\u6863\u4F4D L2 \u53E3\u5F84)\u3002\u8BF7\u56DE\u590D\u3010\u751F\u6210\u8349\u7A3F\u3011\u6216\u3010\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u3011,\u751F\u6548\u8BF7\u5728\u5DE5\u4F5C\u53F0\u5355\u636E\u9875\u8D70\u5BA1\u6279\u3002", "bill");
+        if (mode === "submit" && cfg.cmdLevel < 1)
+          return done(`\u5F53\u524D\u6743\u9650\u6863\u4F4D L0 \u4EC5\u652F\u6301\u300C\u751F\u6210\u8349\u7A3F\u300D;\u300C\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u300D\u9700\u5728\u5DE5\u4F5C\u53F0\u300C\u5FAE\u4FE1\u8054\u52A8\u300D\u5361\u663E\u5F0F\u5F00\u542F L1\u3002`, "bill");
+        const fields = { ...t.fields ?? {} };
+        delete fields["__awaitConfirm"];
+        return (async () => {
+          const r = await submitBill(t.kind, t.headId, fields, mode);
+          if (!r.ok)
+            return done(`\u3010\u9519\u8BEF\u3011\u6821\u9A8C\u672A\u901A\u8FC7:
+${r.errors.join("\n")}
+
+\u53EF\u76F4\u63A5\u56DE\u590D\u4FEE\u6B63\u503C(\u6309\u4E4B\u524D\u7F3A\u9879\u987A\u5E8F),\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u9000\u51FA\u3002`, "bill");
+          const stText = r.status === 1 ? "\u8349\u7A3F" : r.status === 2 ? "\u5F85\u5BA1\u6279" : `\u72B6\u6001${r.status}`;
+          saveState(fromId, st.sessionId, null);
+          return done(`\u2714 \u3010${t.label}\u3011${mode === "draft" ? "\u8349\u7A3F\u5DF2\u521B\u5EFA" : "\u5DF2\u63D0\u4EA4\u5DE5\u4F5C\u6D41"}
+\u5355\u636E\u7F16\u53F7:${r.billNo} \xB7 \u5F53\u524D\u72B6\u6001:${stText}
+${mode === "draft" ? "\u53EF\u5230\u5BF9\u5E94\u5355\u636E\u9875\u7EE7\u7EED\u7F16\u8F91\u540E\u63D0\u4EA4\u3002" : "\u53F0\u8D26/\u6863\u6848\u5C06\u968F\u5355\u636E\u751F\u6548\u81EA\u52A8\u66F4\u65B0;\u5982\u9700\u64A4\u9500\u8BF7\u5230\u5355\u636E\u4E2D\u5FC3\u6267\u884C\u53CD\u5BA1\u6279\u3002"}`, "bill", false, st.sessionId);
+        })();
+      }
+      const parts = body.split(/[，,;；]/).map((x) => x.trim()).filter((x) => x.length > 0);
+      for (const p of parts) {
+        if (!t.missingKeys?.length)
+          break;
+        const key = t.missingKeys[0];
+        (t.fields ??= {})[key] = p;
+        t.missingKeys.shift();
+        t.missing?.shift();
+      }
+      if ((t.missing?.length ?? 0) > 0) {
+        saveState(fromId, st.sessionId, t);
+        return done(`\u6536\u5230\u3002\u8FD8\u5DEE ${t.missing.length} \u9879:
+${t.missing.map((m, i) => `${i + 1}. ${m}`).join("\n")}`, "bill");
+      }
+      (t.fields ??= {})["__awaitConfirm"] = "1";
+      t.awaitConfirm = true;
+      saveState(fromId, st.sessionId, t);
+      const canSubmit = cfg.cmdLevel >= 1;
+      return done("\u4FE1\u606F\u5DF2\u9F50\u5168\u3002\u56DE\u590D:\u3010\u751F\u6210\u8349\u7A3F\u3011/\u3010\u63D0\u4EA4\u5DE5\u4F5C\u6D41\u3011/" + (canSubmit ? "(\u6216\u3010\u63D0\u4EA4\u5E76\u751F\u6548\u3011\u2014\u2014\u5FAE\u4FE1\u4FA7\u7981\u7528)" : "(\u751F\u6210\u8349\u7A3F\u540E\u5230\u5355\u636E\u9875\u8D70\u5BA1\u6279)"), "bill");
+    }
+    const reportIntent = parseReportIntent(body);
+    if (reportIntent) {
+      const r = monthlyReport(reportIntent.year, reportIntent.month);
+      return done(renderReport(r), "report");
+    }
+    const menuKw = body.replace(/^打开\s*/, "").trim();
+    const menuHits = matchAiFunc(menuKw);
+    if (menuHits.length === 1)
+      return done(renderMenu(menuHits[0]), "menu");
+    if (menuHits.length > 1) {
+      saveState(fromId, st.sessionId, { step: "menu-pick", hits: menuHits.map((h) => ({ name: h.name, to: h.to })) });
+      return done(renderMenuCandidates(menuHits.map((h) => ({ name: h.name, to: h.to }))), "menu");
+    }
+    const intent = parseBillIntent(body);
+    if (intent) {
+      if (!intent.supported) {
+        return done(`\u3010${intent.label}\u3011\u6682\u4E0D\u652F\u6301\u5BF9\u8BDD\u529E\u7406,\u8BF7\u5230\u5BF9\u5E94\u9875\u9762\u64CD\u4F5C\u3002\u53EF\u5BF9\u6211\u8BF4\u300C\u6253\u5F00\u5458\u5DE5\u53D8\u52A8\u7BA1\u7406\u300D\u6216\u300C\u6253\u5F00\u52B3\u52A8\u5408\u540C\u53F0\u8D26\u300D\u76F4\u8FBE\u9875\u9762\u3002`, "bill");
+      }
+      const empKw = extractEmpKw(body);
+      if (!empKw) {
+        saveState(fromId, st.sessionId, { step: "bill", kind: intent.kind, label: intent.label });
+        return done(`\u597D\u7684,\u4E3A\u4F60\u53D1\u8D77\u3010${intent.label}\u3011\u3002\u8BF7\u63D0\u4F9B\u5458\u5DE5\u7F16\u7801\u6216\u59D3\u540D(\u5982:DP000132 \u6216 \u5F20\u5C0F\u67F3)\u3002`, "bill");
+      }
+      const rr = resolveEmployee(empKw);
+      if (!rr.candidates.length) {
+        saveState(fromId, st.sessionId, { step: "bill", kind: intent.kind, label: intent.label });
+        return done(`\u672A\u627E\u5230\u5339\u914D\u300C${empKw}\u300D\u7684\u5458\u5DE5\u3002\u8BF7\u63D0\u4F9B\u5458\u5DE5\u7F16\u7801\u6216\u59D3\u540D,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+      }
+      if (rr.exact) {
+        const pr = prepareBill(intent.kind, rr.exact.headId);
+        if (pr.error)
+          return done(`\u3010\u9519\u8BEF\u3011${pr.error}`, "bill");
+        saveState(fromId, st.sessionId, { step: "bill", kind: intent.kind, label: intent.label, headId: rr.exact.headId, empLabel: pr.empLabel ?? rr.exact.name, prefilled: pr.prefilled, missing: pr.missing, missingKeys: pr.missingKeys, fields: {} });
+        const lines = Object.entries(pr.prefilled).map(([k, v]) => `\xB7 ${k}:${v}`);
+        return done(`\u3010${intent.label}\u3011\u5DF2\u81EA\u52A8\u5E26\u51FA\u73B0\u503C:
+${lines.join("\n")}
+
+\u4EE5\u4E0B\u5FC5\u586B\u9879\u8BF7\u9010\u9879\u63D0\u4F9B(\u4E00\u6B21\u7B54\u4E00\u9879,\u53EF\u7528\u9017\u53F7\u4E00\u6B21\u7ED9\u591A\u9879):
+${pr.missing.map((m, i) => `${i + 1}. ${m}`).join("\n")}
+
+\u968F\u65F6\u56DE\u590D\u300C\u53D6\u6D88\u300D\u9000\u51FA\u529E\u7406\u3002`, "bill");
+      }
+      saveState(fromId, st.sessionId, { step: "bill", kind: intent.kind, label: intent.label, candidates: rr.candidates });
+      return done(`\u5339\u914D\u5230 ${rr.candidates.length} \u540D\u5458\u5DE5:
+${rr.candidates.map((c, i) => `${i + 1}. ${c.code} ${c.name}(${c.posName ?? "\u2014"})`).join("\n")}
+\u56DE\u590D\u5E8F\u53F7\u9009\u62E9,\u6216\u56DE\u590D\u300C\u53D6\u6D88\u300D\u3002`, "bill");
+    }
+    return (async () => {
+      let sid = st.sessionId;
+      const r = await chatOnce({ sessionId: sid, content: body, mountMemory: true, mountKnowledge: true, mountSkill: true });
+      if (!sid) {
+        sid = r.sessionId;
+        db.prepare(`UPDATE ai_session SET title = ? WHERE id = ?`).run(`\u5FAE\u4FE1 \xB7 ${body.slice(0, 16)}`, sid);
+      }
+      saveState(fromId, sid, st.sessionState);
+      return done(`\u3010\u7ED3\u679C\u3011${r.reply}`, "chat", false, sid);
+    })();
   } catch (e) {
-    db.exec("ROLLBACK");
-    throw e;
+    return done(renderError(`${e.code ?? "BRIDGE_ERROR"}\uFF1A${e.message}`), "error");
   }
+}
+
+// dist/wxbridge/adapters/testmp.js
+init_db();
+import { createHash as createHash2 } from "node:crypto";
+function testmpToken() {
+  const r = db.prepare(`SELECT secretEnc FROM wx_bridge_config WHERE id = 1`).get();
+  return r?.secretEnc ?? "";
+}
+function verifySignature(query) {
+  const token = testmpToken();
+  const sig = query.signature ?? "";
+  const ts = query.timestamp ?? "";
+  const nonce = query.nonce ?? "";
+  const echostr = query.echostr ?? "";
+  if (!token)
+    return { ok: false, reason: "C1 \u901A\u9053\u4EE4\u724C\u672A\u914D\u7F6E(\u5DE5\u4F5C\u53F0\u5FAE\u4FE1\u8054\u52A8\u5361\u586B\u5165\u6D4B\u8BD5\u53F7 Token)" };
+  if (!sig || !ts || !nonce)
+    return { ok: false, reason: "missing params" };
+  const expect = createHash2("sha1").update([token, ts, nonce].sort().join("")).digest("hex");
+  return sig === expect ? { ok: true, echostr } : { ok: false, reason: "signature mismatch" };
+}
+function xmlVal(xml, tag) {
+  const m = new RegExp(`<${tag}><!\\[CDATA\\[([\\s\\S]*?)\\]\\]></${tag}>|<${tag}>([^<]*)</${tag}>`).exec(xml);
+  return m ? m[1] ?? m[2] ?? "" : "";
+}
+function textReply(to, from, content) {
+  return `<xml><ToUserName><![CDATA[${to}]]></ToUserName><FromUserName><![CDATA[${from}]]></FromUserName><CreateTime>${Math.floor(Date.now() / 1e3)}</CreateTime><MsgType><![CDATA[text]]></MsgType><Content><![CDATA[${content}]]></Content></xml>`;
+}
+function allowOpenId(openId) {
+  const cfg = db.prepare(`SELECT allowFrom, enabled FROM wx_bridge_config WHERE id = 1`).get();
+  if (!cfg)
+    return { ok: false };
+  const af = cfg.allowFrom.trim();
+  if (af === "self") {
+    if (!cfg.enabled)
+      return { ok: false };
+    const has = db.prepare(`SELECT fromId FROM wx_bridge_state WHERE fromId = ?`).get(openId);
+    if (!has)
+      db.prepare(`INSERT INTO wx_bridge_state (fromId, sessionId, sessionState, updatedAt) VALUES (?,NULL,NULL,?)`).run(openId, (/* @__PURE__ */ new Date()).toISOString());
+    return { ok: true };
+  }
+  const list = af.split(",").map((x) => x.trim()).filter(Boolean);
+  if (list.includes(openId))
+    return { ok: true };
+  return { ok: false };
+}
+async function handleInbound(xml) {
+  const toUser = xmlVal(xml, "ToUserName");
+  const fromUser = xmlVal(xml, "FromUserName");
+  const msgType = xmlVal(xml, "MsgType");
+  const content = xmlVal(xml, "Content");
+  if (!fromUser)
+    return null;
+  if (msgType === "event") {
+    const ev = xmlVal(xml, "Event");
+    if (ev === "subscribe") {
+      const gate2 = allowOpenId(fromUser);
+      if (!gate2.ok)
+        return textReply(fromUser, toUser, "M10 AI HR \u672A\u5BF9\u5F53\u524D\u8D26\u53F7\u5F00\u653E\u3002");
+      return textReply(fromUser, toUser, "M10 AI HR \u5FAE\u4FE1\u8054\u52A8\u5DF2\u5C31\u7EEA\u3002\u53D1\u9001\u300CAIHR \u5E2E\u52A9\u300D\u67E5\u770B\u53EF\u6267\u884C\u8303\u56F4\u3002");
+    }
+    return null;
+  }
+  if (msgType !== "text")
+    return textReply(fromUser, toUser, "\u4EC5\u652F\u6301\u6587\u672C\u6307\u4EE4\u3002\u53D1\u9001\u300CAIHR \u5E2E\u52A9\u300D\u67E5\u770B\u53EF\u6267\u884C\u8303\u56F4\u3002");
+  if (!content.trim())
+    return null;
+  const cfg = db.prepare(`SELECT enabled FROM wx_bridge_config WHERE id = 1`).get();
+  if (!cfg?.enabled)
+    return textReply(fromUser, toUser, "M10 AI HR \u5FAE\u4FE1\u8054\u52A8\u672A\u542F\u7528,\u8BF7\u5230\u5DE5\u4F5C\u53F0\u80FD\u529B\u5165\u53E3\u5F00\u542F\u3002");
+  const gate = allowOpenId(fromUser);
+  if (!gate.ok)
+    return textReply(fromUser, toUser, "M10 AI HR \u672A\u5BF9\u5F53\u524D\u8D26\u53F7\u5F00\u653E\u3002");
+  const recent = db.prepare(`SELECT id FROM wx_bridge_log WHERE fromId = ? AND rawText = ? AND deliverStatus = 'sent' AND createdAt >= ?`).get(fromUser, content.slice(0, 500), new Date(Date.now() - 1e4).toISOString());
+  if (recent)
+    return null;
+  const maskSensitive2 = !!db.prepare(`SELECT maskSensitive FROM wx_bridge_config WHERE id = 1`).get()?.maskSensitive;
   let reply;
-  if (!modelReady()) {
-    reply = "\u5C1A\u672A\u914D\u7F6E\u5927\u6A21\u578B Key\u3002\u8BF7\u70B9\u51FB\u53F3\u4E0A\u89D2\u300C\u6A21\u578B\u914D\u7F6E\u300D\u586B\u5199 BaseURL / API Key / \u6A21\u578B\u540D(OpenAI \u517C\u5BB9\u534F\u8BAE);\u83DC\u5355\u76F4\u8FBE\u4E0E\u4ECA\u65E5\u5EFA\u8BAE\u4E0D\u4F9D\u8D56\u5927\u6A21\u578B,\u53EF\u6B63\u5E38\u4F7F\u7528\u3002";
-  } else {
-    const s = getSetting();
-    const ctx = [];
-    if (b.mountMemory !== false) {
-      const mems = db.prepare(`SELECT content FROM ai_memory WHERE is_enabled = 1 ORDER BY created_at DESC LIMIT 10`).all();
-      if (mems.length)
-        ctx.push({ role: "system", content: "\u7528\u6237\u957F\u671F\u8BB0\u5FC6:\n" + mems.map((m) => `- ${m.content}`).join("\n") });
-    }
-    if (b.mountKnowledge !== false) {
-      const kw = content.slice(0, 20);
-      const docs = db.prepare(`SELECT name, content FROM ai_knowledge_doc WHERE is_enabled = 1 AND content LIKE ? LIMIT 3`).all(`%${kw}%`);
-      for (const d of docs) {
-        const i = d.content.indexOf(kw);
-        ctx.push({ role: "system", content: `\u77E5\u8BC6\u5E93[${d.name}]\u7247\u6BB5:${d.content.slice(Math.max(0, i - 200), i + 400)}` });
-      }
-    }
-    const history = db.prepare(`SELECT role, content FROM ai_message WHERE session_id = ? ORDER BY created_at DESC LIMIT 10`).all(sessionId).reverse();
-    ctx.push(...history);
-    try {
-      const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
-        body: JSON.stringify({ model: s.model, temperature: s.temperature ?? 0.3, messages: ctx })
-      });
-      if (!r.ok) {
-        reply = `\u5927\u6A21\u578B\u8C03\u7528\u5931\u8D25(HTTP ${r.status}),\u8BF7\u68C0\u67E5\u6A21\u578B\u914D\u7F6E\u3002`;
-      } else {
-        const j = await r.json();
-        reply = j.choices?.[0]?.message?.content ?? "(\u7A7A\u56DE\u590D)";
-      }
-    } catch (e) {
-      reply = `\u5927\u6A21\u578B\u8FDE\u63A5\u5931\u8D25: ${e.message}`;
-    }
+  let kind;
+  try {
+    const r = await executeWxCommand(content, fromUser, "testmp");
+    reply = r.reply;
+    kind = r.kind;
+  } catch (e) {
+    reply = `\u3010\u9519\u8BEF\u3011${e.message}`;
+    kind = "error";
   }
-  db.prepare(`INSERT INTO ai_message (id, session_id, role, content, created_at) VALUES (?,?,?,?,?)`).run(uuid(), sessionId, "assistant", reply, (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { sessionId, reply, skillHit: null, citations: [] });
-}));
-aiRouter.get("/memories", wrap((_req, res) => {
-  const rows = db.prepare(`SELECT * FROM ai_memory ORDER BY created_at DESC`).all();
-  ok(res, rows.map((r) => ({ id: r.id, content: r.content, source: r.source, isEnabled: !!r.is_enabled, createdAt: r.created_at })));
-}));
-aiRouter.post("/memories", wrap((req, res) => {
-  const id = uuid();
-  db.prepare(`INSERT INTO ai_memory (id, content, source, is_enabled, created_at) VALUES (?,?,?,1,?)`).run(id, String(req.body.content || "").trim(), "\u5BF9\u8BDD\u63D0\u53D6", (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { id });
-}));
-aiRouter.put("/memories/:id", wrap((req, res) => {
-  const b = req.body;
-  if (b.isEnabled !== void 0)
-    db.prepare(`UPDATE ai_memory SET is_enabled = ? WHERE id = ?`).run(b.isEnabled ? 1 : 0, req.params.id);
-  if (b.content !== void 0)
-    db.prepare(`UPDATE ai_memory SET content = ? WHERE id = ?`).run(String(b.content), req.params.id);
-  ok(res, { saved: true });
-}));
-aiRouter.delete("/memories/:id", wrap((req, res) => {
-  db.prepare(`DELETE FROM ai_memory WHERE id = ?`).run(req.params.id);
-  ok(res, { deleted: true });
-}));
-var chunkCount = (text) => Math.max(1, Math.ceil(text.length / 400));
-aiRouter.get("/knowledge", wrap((_req, res) => {
-  const rows = db.prepare(`SELECT * FROM ai_knowledge_doc ORDER BY created_at DESC`).all();
-  ok(res, rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, sizeBytes: r.size_bytes, chunkCount: r.chunk_count, isEnabled: !!r.is_enabled, createdAt: r.created_at })));
-}));
-aiRouter.post("/knowledge/text", wrap((req, res) => {
-  const b = req.body;
-  if (!b.name?.trim() || !b.text?.trim())
-    throw new BizError("VALIDATION_FAILED", "\u540D\u79F0\u4E0E\u5185\u5BB9\u5FC5\u586B");
-  const id = uuid();
-  const text = b.text;
-  db.prepare(`INSERT INTO ai_knowledge_doc (id, name, kind, size_bytes, content, chunk_count, is_enabled, created_at) VALUES (?,?,?,?,?,?,1,?)`).run(id, b.name.trim(), "text", text.length, text, chunkCount(text), (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { id, chunks: chunkCount(text) });
-}));
-aiRouter.post("/knowledge/file", wrap((req, res) => {
-  const b = req.body;
-  const text = Buffer.from(b.bytesB64, "base64").toString("utf-8");
-  const id = uuid();
-  db.prepare(`INSERT INTO ai_knowledge_doc (id, name, kind, size_bytes, content, chunk_count, is_enabled, created_at) VALUES (?,?,?,?,?,?,1,?)`).run(id, b.fileName, "file", Buffer.byteLength(b.bytesB64, "base64"), text, chunkCount(text), (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { id, chunks: chunkCount(text) });
-}));
-aiRouter.post("/knowledge/:id/toggle", wrap((req, res) => {
-  const b = req.body;
-  db.prepare(`UPDATE ai_knowledge_doc SET is_enabled = ? WHERE id = ?`).run(b.isEnabled ? 1 : 0, req.params.id);
-  ok(res, { saved: true });
-}));
-aiRouter.delete("/knowledge/:id", wrap((req, res) => {
-  db.prepare(`DELETE FROM ai_knowledge_doc WHERE id = ?`).run(req.params.id);
-  ok(res, { deleted: true });
-}));
-aiRouter.post("/knowledge/search", wrap((req, res) => {
-  const q = String(req.body.query || "").trim();
-  if (!q) {
-    ok(res, []);
+  const out = finalize(reply, { mask: maskSensitive2 });
+  db.prepare(`INSERT INTO wx_bridge_log (createdAt, channel, fromId, rawText, kind, replyDigest, deliverStatus, sessionId)
+    VALUES (?,?,?,?,?,?,?,?)`).run((/* @__PURE__ */ new Date()).toISOString(), "testmp", fromUser, content.slice(0, 500), kind, out.slice(0, 200), "sent", "");
+  return textReply(fromUser, toUser, out);
+}
+
+// dist/routes/integrations.js
+var integrationsRouter = (0, import_express18.Router)();
+function ensureBridgeConfig() {
+  const row = db.prepare(`SELECT bridge_token FROM wx_bridge_config WHERE id = 1`).get();
+  if (row?.bridge_token)
+    return { bridgeToken: row.bridge_token };
+  const token = randomBytes(16).toString("hex");
+  db.prepare(`UPDATE wx_bridge_config SET bridge_token = ?, updatedAt = ? WHERE id = 1`).run(token, (/* @__PURE__ */ new Date()).toISOString());
+  return { bridgeToken: token };
+}
+function tokenOk(req) {
+  const { bridgeToken } = ensureBridgeConfig();
+  const h = String(req.headers["x-bridge-token"] ?? "");
+  return !!bridgeToken && h === bridgeToken;
+}
+var rateWindow = /* @__PURE__ */ new Map();
+function rateOk(fromId) {
+  const now = Date.now();
+  const arr = (rateWindow.get(fromId) ?? []).filter((t) => now - t < 6e4);
+  if (arr.length >= 10) {
+    rateWindow.set(fromId, arr);
+    return false;
+  }
+  arr.push(now);
+  rateWindow.set(fromId, arr);
+  return true;
+}
+function maskToken(t) {
+  if (!t)
+    return null;
+  return `${t.slice(0, 4)}\u2026${t.slice(-4)}`;
+}
+integrationsRouter.post("/command", wrap(async (req, res) => {
+  if (!tokenOk(req)) {
+    res.status(401).json({ ok: false, error: { code: "BRIDGE_AUTH", message: "X-Bridge-Token \u7F3A\u5931\u6216\u4E0D\u5339\u914D" } });
     return;
   }
-  const docs = db.prepare(`SELECT name, content FROM ai_knowledge_doc WHERE is_enabled = 1 AND content LIKE ? LIMIT 3`).all(`%${q}%`);
-  ok(res, docs.map((d) => {
-    const i = d.content.indexOf(q);
-    return { name: d.name, snippet: d.content.slice(Math.max(0, i - 60), i + 160) };
-  }));
-}));
-aiRouter.get("/report/monthly", wrap((req, res) => {
-  const y = parseInt(req.query.year || String((/* @__PURE__ */ new Date()).getFullYear()), 10);
-  const m = parseInt(req.query.month || String((/* @__PURE__ */ new Date()).getMonth() + 1), 10);
-  const monthStart = `${y}-${String(m).padStart(2, "0")}-01`;
-  const nm = m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
-  const onDuty = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from <= ? AND effective_to > ? AND relation_code NOT IN ('008','009','010','011','012','013')`).get(nm, nm).n;
-  const hires = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
-  const leaves = db.prepare(`SELECT COUNT(*) AS n FROM employee WHERE relation_code IN ('009','010','011','012','013') AND effective_from >= ? AND effective_from < ?`).get(monthStart, nm).n;
-  const contracts = db.prepare(`SELECT COUNT(*) AS n FROM contract WHERE sign_date >= ? AND sign_date < ?`).get(monthStart, nm).n;
-  const dist = db.prepare(`SELECT rs.name AS state, COUNT(*) AS count FROM employee e LEFT JOIN relation_state rs ON rs.code = e.relation_code WHERE e.effective_from <= ? AND e.effective_to > ? GROUP BY rs.name ORDER BY count DESC`).all(nm, nm);
-  ok(res, {
-    rows: [
-      { metric: `\u671F\u672B\u5728\u804C(${y}-${String(m).padStart(2, "0")})`, value: String(onDuty) },
-      { metric: "\u672C\u6708\u5165\u804C", value: String(hires) },
-      { metric: "\u672C\u6708\u79BB\u804C(\u542B\u9000\u4F11)", value: String(leaves) },
-      { metric: "\u672C\u6708\u65B0\u7B7E\u5408\u540C", value: String(contracts) }
-    ],
-    dist: dist.map((d) => ({ state: d.state ?? "\u672A\u77E5", count: d.count })),
-    year: y,
-    month: m
-  });
-}));
-function heuristicParse(text) {
-  const fields = {};
-  const pick = (re) => {
-    const m = re.exec(text);
-    return m ? m[1].trim() : null;
-  };
-  const nameHit = pick(/姓名[:：：]\s*([\u4e00-\u9fa5]{2,4})/);
-  if (nameHit)
-    fields["\u59D3\u540D"] = nameHit;
-  else {
-    const firstLine = text.split(/\r?\n/).map((l) => l.trim()).find((l) => /^[\u4e00-\u9fa5]{2,4}$/.test(l));
-    if (firstLine)
-      fields["\u59D3\u540D"] = firstLine;
-  }
-  const mobile = pick(/(?:手机|电话|联系方式)[:：：]?\s*(1[3-9]\d{9})/) || pick(/\b(1[3-9]\d{9})\b/);
-  if (mobile)
-    fields["\u624B\u673A\u53F7"] = mobile;
-  const email = pick(/([\w.+-]+@[\w-]+\.[\w.-]+)/);
-  if (email)
-    fields["\u90AE\u7BB1"] = email;
-  const idCard = pick(/(\d{17}[\dXx])/);
-  if (idCard)
-    fields["\u8EAB\u4EFD\u8BC1\u53F7"] = idCard;
-  const degree = pick(/(博士|硕士|MBA|本科|大专|专科)/);
-  if (degree)
-    fields["\u5B66\u5386"] = degree;
-  const years = pick(/(?:工作|从业|开发)[^\n]{0,6}?(\d+)\s*年/);
-  if (years)
-    fields["\u5DE5\u4F5C\u5E74\u9650"] = years + " \u5E74";
-  const pos = pick(/(?:期望职位|应聘岗位|求职意向|应聘职位)[:：：]\s*([^\n\r，,。；]{2,30})/);
-  if (pos)
-    fields["\u671F\u671B\u804C\u4F4D"] = pos;
-  const salary = pick(/(?:期望薪资|期望工资|薪资要求)[:：：]\s*([^\n\r，,。；]{2,20})/);
-  if (salary)
-    fields["\u671F\u671B\u85AA\u8D44"] = salary;
-  const gender = pick(/性别[:：：]\s*(男|女)/);
-  if (gender)
-    fields["\u6027\u522B"] = gender;
-  const skills = [...text.matchAll(/(Java|Python|Vue|React|SQL|Node|Go|Spring|Linux|英语六级|C\+\+|Photoshop)/g)].map((m) => m[1]);
-  if (skills.length)
-    fields["\u6280\u80FD"] = [...new Set(skills)].slice(0, 8).join("\u3001");
-  return fields;
-}
-async function llmParse(text) {
-  const s = getSetting();
-  if (!modelReady())
-    return null;
-  try {
-    const r = await fetch(`${String(s.base_url).replace(/\/$/, "")}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.api_key}` },
-      body: JSON.stringify({
-        model: s.model,
-        temperature: 0,
-        messages: [
-          { role: "system", content: "\u4ECE\u7B80\u5386\u6587\u672C\u63D0\u53D6\u5B57\u6BB5,\u53EA\u8F93\u51FA JSON(\u952E:\u59D3\u540D/\u6027\u522B/\u624B\u673A\u53F7/\u90AE\u7BB1/\u8EAB\u4EFD\u8BC1\u53F7/\u5B66\u5386/\u5DE5\u4F5C\u5E74\u9650/\u671F\u671B\u804C\u4F4D/\u671F\u671B\u85AA\u8D44/\u6280\u80FD),\u7F3A\u5931\u952E\u7701\u7565,\u4E0D\u8981\u8F93\u51FA\u5176\u4ED6\u5185\u5BB9\u3002" },
-          { role: "user", content: text.slice(0, 6e3) }
-        ]
-      })
-    });
-    if (!r.ok)
-      return null;
-    const j = await r.json();
-    const raw = j.choices?.[0]?.message?.content ?? "";
-    const m = /\{[\s\S]*\}/.exec(raw);
-    if (!m)
-      return null;
-    return JSON.parse(m[0]);
-  } catch {
-    return null;
-  }
-}
-aiRouter.post("/resume/parse", wrap(async (req, res) => {
   const b = req.body;
-  const buf = Buffer.from(b.bytesB64 || "", "base64");
-  let text = "";
-  let warn = null;
-  if ((b.fileName || "").toLowerCase().endsWith(".docx")) {
-    warn = "docx \u89E3\u6790\u4E8C\u671F\u652F\u6301,\u8BF7\u53E6\u5B58\u4E3A txt \u540E\u91CD\u65B0\u4E0A\u4F20";
-  } else {
-    text = buf.toString("utf-8").replace(/\u0000/g, "");
-    if (/[\ufffd]/.test(text.slice(0, 200))) {
-      text = buf.toString("utf-16le");
-    }
+  const text = String(b.text ?? "");
+  const fromId = String(b.fromId ?? "self");
+  const channel = String(b.channel ?? "local");
+  if (!text.trim()) {
+    ok(res, { ok: true, handled: false, reply: "", kind: "ignored" });
+    return;
   }
-  let fields = modelReady() ? await llmParse(text) : null;
-  let used = "\u5927\u6A21\u578B";
-  if (!fields || !Object.keys(fields).length) {
-    fields = heuristicParse(text);
-    used = "\u89C4\u5219\u542F\u53D1\u5F0F";
+  if (!(channel === "local" && fromId === "self") && !rateOk(fromId)) {
+    ok(res, { ok: true, handled: true, reply: "\u3010\u9519\u8BEF\u3011\u6307\u4EE4\u8FC7\u9891,\u8BF7\u7A0D\u540E\u518D\u8BD5\u3002", kind: "error" });
+    return;
   }
-  ok(res, { fields, fullText: text.slice(0, 4e3), warn: warn ?? (Object.keys(fields).length ? null : `\u672A\u63D0\u53D6\u5230\u5B57\u6BB5(${used})`) });
+  const cfg = db.prepare(`SELECT maskSensitive FROM wx_bridge_config WHERE id = 1`).get();
+  const r = await executeWxCommand(text, fromId, channel);
+  const reply = r.reply ? finalize(r.reply, { mask: !!cfg?.maskSensitive }) : "";
+  if (r.kind !== "ignored") {
+    db.prepare(`INSERT INTO wx_bridge_log (createdAt, channel, fromId, rawText, kind, replyDigest, deliverStatus, sessionId)
+      VALUES (?,?,?,?,?,?,?,?)`).run((/* @__PURE__ */ new Date()).toISOString(), channel, fromId, text.slice(0, 500), r.kind, reply.slice(0, 200), r.reply ? "sent" : "failed", r.sessionId);
+  }
+  ok(res, { ok: true, handled: r.handled, reply, sessionId: r.sessionId, kind: r.kind });
 }));
-aiRouter.post("/resume/topool", wrap((req, res) => {
-  const fields = req.body.fields || {};
-  const dictId = (type, text) => {
-    const hit = db.prepare(`SELECT id FROM dict_item WHERE type_code = ? AND (name = ? OR name LIKE ?) ORDER BY sort LIMIT 1`).get(type, text, `%${text}%`);
-    return hit?.id ?? null;
-  };
-  const fid = uuid();
-  const lastNum = db.prepare(`SELECT number FROM pre_entry_person WHERE number GLOB '[0-9]*' ORDER BY CAST(number AS INTEGER) DESC LIMIT 1`).get()?.number ?? "100000";
-  const number = String(parseInt(lastNum, 10) + 1);
-  const name = fields["\u59D3\u540D"] ?? null;
-  const gender = fields["\u6027\u522B"] === "\u5973" ? 2 : 1;
-  const degree = fields["\u5B66\u5386"] ? dictId("emp.HighestDegree", fields["\u5B66\u5386"]) : null;
-  const folk = fields["\u6C11\u65CF"] ? dictId("emp.Ethnicity", fields["\u6C11\u65CF"]) : null;
-  const political = fields["\u653F\u6CBB\u9762\u8C8C"] ? dictId("emp.PoliticalStatus", fields["\u653F\u6CBB\u9762\u8C8C"]) : null;
-  const wed = fields["\u5A5A\u59FB\u72B6\u51B5"] ? dictId("emp.MaritalStatus", fields["\u5A5A\u59FB\u72B6\u51B5"]) : null;
-  db.prepare(`INSERT INTO pre_entry_person (fid, number, name, gender, mobile, email, id_card_no, degree_eas_id,
-              folk_eas_id, political_eas_id, wed_eas_id, job_start_date, entered, created_at, updated_at)
-              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`).run(fid, number, name, gender, fields["\u624B\u673A\u53F7"] ?? null, fields["\u90AE\u7BB1"] ?? null, fields["\u8EAB\u4EFD\u8BC1\u53F7"] ?? null, degree, folk, political, wed, fields["\u5230\u5C97\u65F6\u95F4"] ?? today(), (/* @__PURE__ */ new Date()).toISOString(), (/* @__PURE__ */ new Date()).toISOString());
-  ok(res, { fid, number });
+integrationsRouter.get("/config", wrap((req, res) => {
+  if (!tokenOk(req)) {
+    res.status(401).json({ ok: false, error: { code: "BRIDGE_AUTH", message: "X-Bridge-Token \u7F3A\u5931\u6216\u4E0D\u5339\u914D" } });
+    return;
+  }
+  ensureBridgeConfig();
+  const r = db.prepare(`SELECT enabled, channel, triggers, allowFrom, cmdLevel, maskSensitive, bridge_token, updatedAt FROM wx_bridge_config WHERE id = 1`).get();
+  ok(res, { ...r, bridgeTokenMasked: maskToken(String(r.bridge_token ?? "")), bridge_token: void 0 });
+}));
+integrationsRouter.post("/config", wrap((req, res) => {
+  if (!tokenOk(req)) {
+    res.status(401).json({ ok: false, error: { code: "BRIDGE_AUTH", message: "X-Bridge-Token \u7F3A\u5931\u6216\u4E0D\u5339\u914D" } });
+    return;
+  }
+  const b = req.body;
+  const cmdLevel = Number(b.cmdLevel ?? 0);
+  const lv = Math.max(0, Math.min(1, cmdLevel));
+  db.prepare(`UPDATE wx_bridge_config SET enabled = ?, channel = ?, triggers = ?, allowFrom = ?, cmdLevel = ?, maskSensitive = ?, updatedAt = ? WHERE id = 1`).run(Number(b.enabled ?? 1), String(b.channel ?? "local"), String(b.triggers ?? "AIHR,AI HR,M10,M10HR,@AIHR"), String(b.allowFrom ?? "self"), lv, Number(b.maskSensitive ?? 1), (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { ok: true });
+}));
+integrationsRouter.post("/test", wrap(async (req, res) => {
+  if (!tokenOk(req)) {
+    res.status(401).json({ ok: false, error: { code: "BRIDGE_AUTH", message: "X-Bridge-Token \u7F3A\u5931\u6216\u4E0D\u5339\u914D" } });
+    return;
+  }
+  const b = req.body;
+  const text = String(b.text ?? "M10 AI HR \u6D4B\u8BD5\u6D88\u606F");
+  const cfg = db.prepare(`SELECT maskSensitive FROM wx_bridge_config WHERE id = 1`).get();
+  const r = await executeWxCommand(text, "self", "local");
+  const reply = r.reply ? finalize(r.reply, { mask: !!cfg?.maskSensitive }) : "";
+  ok(res, { ok: true, handled: r.handled, reply, kind: r.kind });
+}));
+integrationsRouter.get("/logs", wrap((req, res) => {
+  if (!tokenOk(req)) {
+    res.status(401).json({ ok: false, error: { code: "BRIDGE_AUTH", message: "X-Bridge-Token \u7F3A\u5931\u6216\u4E0D\u5339\u914D" } });
+    return;
+  }
+  const days = Math.max(1, Math.min(30, parseInt(String(req.query.days ?? "7"), 10) || 7));
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const rows = db.prepare(`SELECT createdAt, channel, fromId, rawText, kind, replyDigest, deliverStatus, sessionId FROM wx_bridge_log WHERE createdAt >= ? ORDER BY id DESC LIMIT 200`).all(since);
+  ok(res, { rows });
+}));
+integrationsRouter.get("/callback/testmp", wrap((req, res) => {
+  const v = verifySignature(req.query);
+  if (v.ok && v.echostr) {
+    res.send(v.echostr);
+    return;
+  }
+  res.status(v.reason === "signature mismatch" ? 403 : 400).send(v.reason ?? "verify failed");
+}));
+integrationsRouter.post("/callback/testmp", wrap(async (req, res) => {
+  const v = verifySignature(req.query);
+  if (!v.ok) {
+    res.status(v.reason === "signature mismatch" ? 403 : 400).send(v.reason ?? "verify failed");
+    return;
+  }
+  const xml = String(req.body ?? "");
+  const replyXml = await handleInbound(xml);
+  res.set("Content-Type", "application/xml");
+  res.send(replyXml ?? "success");
 }));
 
 // dist/routes/reports.js
-var import_express15 = __toESM(require_express2(), 1);
-var reportsRouter = (0, import_express15.Router)();
+var import_express19 = __toESM(require_express2(), 1);
+init_db();
+var reportsRouter = (0, import_express19.Router)();
 reportsRouter.get("/establishment", wrap((_req, res) => {
   const date = today();
   const orgs = db.prepare(`SELECT u.head_id, h.code, u.name, u.long_code, u.hierarchy_level FROM org_unit u JOIN org_unit_head h ON h.id = u.head_id WHERE u.effective_from <= ? AND u.effective_to > ? ORDER BY u.sort_code, u.long_code`).all(date, date);
@@ -27496,6 +29680,36 @@ reportsRouter.get("/establishment", wrap((_req, res) => {
   }), { headcount: 0, occupied: 0, asHeadcount: 0, vacancy: 0, overflow: 0, onDuty: 0 });
   ok(res, rows, { totals, asOf: date });
 }));
+reportsRouter.get("/establishment/detail", wrap((req, res) => {
+  const orgHeadId = String(req.query.orgHeadId ?? "");
+  if (!orgHeadId)
+    return fail(res, 400, "BAD_REQUEST", "orgHeadId \u5FC5\u586B");
+  const date = today();
+  const org = db.prepare(`SELECT h.code, u.name FROM org_unit u JOIN org_unit_head h ON h.id = u.head_id WHERE u.head_id = ? AND u.effective_from <= ? AND u.effective_to > ?`).get(orgHeadId, date, date);
+  if (!org)
+    return fail(res, 404, "NOT_FOUND", "\u7EC4\u7EC7\u4E0D\u5B58\u5728\u6216\u5DF2\u5931\u6548");
+  const positions = db.prepare(`SELECT h.id AS ph, h.code, p.name, COALESCE(p.headcount, 0) AS headcount
+      FROM position_head h JOIN position p ON p.head_id = h.id AND p.effective_from <= ? AND p.effective_to > ?
+      WHERE h.org_unit_head_id = ? AND h.is_deleted = 0
+      ORDER BY h.code`).all(date, date, orgHeadId);
+  const onDutyRows = db.prepare(`SELECT m.position_head_id, COUNT(*) AS n FROM position_member m
+      WHERE m.is_primary = 1 AND m.start_date <= ? AND m.end_date >= ?
+        AND EXISTS (SELECT 1 FROM employee e WHERE e.head_id = m.employee_head_id AND e.effective_from <= ? AND e.effective_to >= ? AND e.relation_code NOT IN ('008','009','010','011','012','013'))
+      GROUP BY m.position_head_id`).all(date, date, date, date);
+  const onDutyByPos = new Map(onDutyRows.map((r) => [r.position_head_id, r.n]));
+  const data = positions.map((p) => {
+    const od = onDutyByPos.get(p.ph) ?? 0;
+    return {
+      code: p.code,
+      name: p.name,
+      headcount: p.headcount,
+      onDuty: od,
+      vacancy: p.headcount > od ? p.headcount - od : null,
+      overflow: od > p.headcount ? od - p.headcount : null
+    };
+  });
+  ok(res, { org: { code: org.code, Name: org.name }, data });
+}));
 reportsRouter.get("/relation-dist", wrap((_req, res) => {
   const date = today();
   const rows = db.prepare(`SELECT rs.code AS state_id, rs.name AS state, rt.name AS type, rs.counts_against_est,
@@ -27517,12 +29731,19 @@ reportsRouter.get("/bills", wrap((_req, res) => {
   const rows = db.prepare(`SELECT bill_type, status, COUNT(*) AS count FROM bill GROUP BY bill_type, status ORDER BY bill_type`).all();
   ok(res, rows.map((r) => ({ billType: r.bill_type, status: r.status, count: r.count })), { total: rows.length });
 }));
+reportsRouter.get("/roster.csv", wrap((_req, res) => {
+  const csv = buildRosterCsv(EXPORT_FIELD_DEFS);
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="roster-${today()}.csv"`);
+  res.send(csv);
+}));
 
 // dist/hr-app.js
-var __dirname3 = path5.dirname(fileURLToPath3(import.meta.url));
+var __dirname3 = path7.dirname(fileURLToPath3(import.meta.url));
 function createHrApp(opts = {}) {
-  const app = (0, import_express16.default)();
-  app.use(import_express16.default.json({ limit: "50mb", strict: false }));
+  const app = (0, import_express20.default)();
+  app.use(import_express20.default.json({ limit: "50mb", strict: false }));
+  app.use("/api/integrations/wx/callback", import_express20.default.text({ type: ["text/xml", "application/xml", "text/plain"], limit: "64kb" }));
   app.get("/api/auth/me", (_req, res) => {
     res.json({ data: { id: "local", userName: "personal", displayName: "\u4E2A\u4EBA\u7248", isAdmin: true, permissions: ["*"] } });
   });
@@ -27540,21 +29761,60 @@ function createHrApp(opts = {}) {
   app.use("/api/emp/bills", billsRouter);
   app.use("/api/emp/contracts", contractsRouter);
   app.use("/api/emp/infosets", infosetsRouter);
+  app.use("/api/ai/infoset", infosetParseRouter);
+  app.use("/api/ai/report", aiReportRouter);
   app.use("/api/emp", preentryRouter);
   app.use("/api/rec", recRouter);
+  app.use("/api/recruit", recruitRouter);
   app.use("/api/ai", aiRouter);
+  app.use("/api/integrations/wx", integrationsRouter);
   app.use("/api/report", reportsRouter);
   app.use("/api/emp/attachments", attachRouter);
   app.use("/api/emp", empRouter);
   app.use("/api/emp", historyRouter);
   app.use("/api/emp", blacklistRouter);
   app.use("/api/emp/bills", historyRouter);
+  app.get("/api/init/status", (_req, res) => {
+    const cnt = (sql) => db.prepare(sql).get().c;
+    const now = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+    const orgN = cnt(`SELECT COUNT(*) AS c FROM org_unit_head`);
+    const posN = cnt(`SELECT COUNT(*) AS c FROM position_head WHERE is_deleted = 0`);
+    const empN = cnt(`SELECT COUNT(*) AS c FROM employee WHERE effective_from <= '${now}' AND effective_to > '${now}'`);
+    let gradeN = 0;
+    try {
+      gradeN = cnt(`SELECT COUNT(*) AS c FROM job_grade`);
+    } catch {
+      gradeN = 0;
+    }
+    let wfN = 0;
+    try {
+      wfN = cnt(`SELECT COUNT(*) AS c FROM wf_role`);
+    } catch {
+      wfN = 0;
+    }
+    const contractN = cnt(`SELECT COUNT(*) AS c FROM bill WHERE bill_type LIKE 'CONTRACT%'`);
+    const otherContractN = cnt(`SELECT COUNT(*) AS c FROM bill WHERE bill_type NOT LIKE 'CONTRACT%'`);
+    ok(res, {
+      freshInstall: orgN === 0 && empN === 0,
+      required: [
+        { kind: "org", done: orgN > 0 },
+        { kind: "position", done: posN > 0 },
+        { kind: "employee", done: empN > 0 }
+      ],
+      optional: [
+        { kind: "grade", done: gradeN > 0 },
+        { kind: "workflow", done: wfN > 0 },
+        { kind: "contract", done: contractN > 0 },
+        { kind: "other-contract", done: otherContractN > 0 }
+      ]
+    });
+  });
   app.use("/api", (_req, res) => fail(res, 404, "NOT_FOUND", "\u8BF7\u6C42\u672A\u547D\u4E2D\u4EFB\u4F55\u7AEF\u70B9\uFF08404\uFF09"));
-  const webDist = opts.webDistDir ?? path5.resolve(__dirname3, "..", "..", "web-dist");
+  const webDist = opts.webDistDir ?? path7.resolve(__dirname3, "..", "..", "web-dist");
   const spaPrefix = opts.spaPrefix ?? "";
-  const hasWeb = fs5.existsSync(path5.join(webDist, "index.html"));
+  const hasWeb = fs7.existsSync(path7.join(webDist, "index.html"));
   const serveIndex = (res) => {
-    let html = fs5.readFileSync(path5.join(webDist, "index.html"), "utf-8");
+    let html = fs7.readFileSync(path7.join(webDist, "index.html"), "utf-8");
     if (spaPrefix) {
       html = html.split('"/assets/').join(`"${spaPrefix}/app/assets/`);
       html = html.replace("</head>", "<style>.side{display:none!important}.layout,.layout.collapsed{grid-template-columns:1fr!important}</style></head>");
@@ -27572,8 +29832,13 @@ history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&
     res.send(html);
   };
   if (hasWeb) {
-    app.use("/app", import_express16.default.static(webDist));
-    app.use(import_express16.default.static(webDist));
+    if (spaPrefix) {
+      app.get(["/app", "/app/index.html"], (_req, res) => {
+        serveIndex(res);
+      });
+    }
+    app.use("/app", import_express20.default.static(webDist));
+    app.use(import_express20.default.static(webDist));
     app.get(/^\/(?!api\/).*/, (req, res) => {
       if (spaPrefix && (req.path === "/" || req.path === "/index.html")) {
         serveIndex(res);
@@ -27583,7 +29848,7 @@ history.replaceState=function(s,t,u){if(typeof u==='string'&&u.charAt(0)==='/'&&
         serveIndex(res);
         return;
       }
-      res.sendFile(path5.join(webDist, "index.html"));
+      res.sendFile(path7.join(webDist, "index.html"));
     });
   }
   const close = () => {

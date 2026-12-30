@@ -306,6 +306,74 @@ empRouter.put('/employees/:headId', wrap((req, res) => {
     db.prepare(`UPDATE employee_head SET updated_at = ? WHERE id = ?`).run(new Date().toISOString(), headId);
     ok(res, { data: true });
 }));
+/* PUT /employees/:headId/fields — 档案编辑态字段保存(P144:字段更新+write_journal 修改记录) */
+const PROFILE_FIELDS = {
+    name: 'name', enName: 'en_name', birthDate: 'birth_date', idCardNo: 'id_card_no', idCardAddress: 'id_card_address',
+    idCardValidFrom: 'id_card_valid_from', idCardValidTo: 'id_card_valid_to', idCardIssuer: 'id_card_issuer',
+    passportNo: 'passport_no', nativePlace: 'native_place', residencePlace: 'residence_place', address: 'address',
+    mobile: 'mobile', email: 'email', householdTypeId: 'household_type_id', ethnicityId: 'ethnicity_id',
+    politicalStatusId: 'political_status_id', maritalStatusId: 'marital_status_id', nationalityId: 'nationality_id',
+    highestEducationId: 'highest_education_id', highestDegreeId: 'highest_degree_id', healthId: 'health_id',
+    foreignLang: 'foreign_lang', bloodType: 'blood_type', height: 'height', weight: 'weight',
+    formalTitle: 'formal_title', workKindType: 'work_kind_type', workKindCategory: 'work_kind_category',
+    hireSourceId: 'hire_source_id', workPlace: 'work_place', computerSkill: 'computer_skill', recruiter: 'recruiter',
+    remark: 'remark', emergencyContact: 'emergency_contact', emergencyContactPhone: 'emergency_contact_phone',
+    detentionRecord: 'detention_record', dismissalRecord: 'dismissal_record', drugRecord: 'drug_record',
+    familyHistory: 'family_history', creditIssue: 'credit_issue', companyUnderstanding: 'company_understanding',
+    trafficSituation: 'traffic_situation', hobby: 'hobby', currentStatus: 'current_status',
+    probationMonths: 'probation_months', expectedRegularDate: 'expected_regular_date', gender: 'gender',
+    socialWorkYearsAdj: 'social_work_years_adj', groupYearsAdj: 'group_years_adj',
+};
+const PROFILE_NUM_KEYS = new Set(['bloodType', 'height', 'weight', 'probationMonths', 'gender', 'socialWorkYearsAdj', 'groupYearsAdj']);
+empRouter.put('/employees/:headId/fields', wrap((req, res) => {
+    const { headId } = req.params;
+    const r = openSeg(headId);
+    if (!r)
+        return fail404(res);
+    const b = req.body;
+    const beforeJson = JSON.stringify(r);
+    const sets = [];
+    const args = [];
+    for (const [api, col] of Object.entries(PROFILE_FIELDS)) {
+        if (!(api in b))
+            continue;
+        const v = b[api];
+        if (v === undefined || v === null || v === '') {
+            sets.push(`${col} = ?`);
+            args.push(null);
+            continue;
+        }
+        if (PROFILE_NUM_KEYS.has(api)) {
+            const n = Number(v);
+            if (Number.isNaN(n))
+                throw new BizError('VALIDATION_FAILED', `${api} 须为数字`);
+            sets.push(`${col} = ?`);
+            args.push(n);
+        }
+        else {
+            sets.push(`${col} = ?`);
+            args.push(String(v).trim() || null);
+        }
+    }
+    if ('code' in b) {
+        const nc = String(b.code).trim();
+        if (nc) {
+            if (db.prepare(`SELECT 1 FROM employee_head WHERE code = ? AND id != ?`).get(nc, headId))
+                throw new BizError('CONFLICT', `员工编码 ${nc} 已存在`);
+            db.prepare(`UPDATE employee_head SET code = ?, updated_at = ? WHERE id = ?`).run(nc, new Date().toISOString(), headId);
+        }
+    }
+    const journalId = uuid();
+    if (sets.length) {
+        args.push(r.id);
+        db.prepare(`UPDATE employee SET ${sets.join(', ')} WHERE id = ?`).run(...args);
+        db.prepare(`UPDATE employee_head SET updated_at = ? WHERE id = ?`).run(new Date().toISOString(), headId);
+        db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
+                VALUES (?,?,?,?,?,?,?,?,?)`)
+            .run(journalId, 'employee', 'id', r.id, 'update', 'PROFILE-EDIT-' + headId, beforeJson, JSON.stringify({ ...r, ...Object.fromEntries(Object.entries(PROFILE_FIELDS).filter(([api]) => api in b).map(([api, col]) => [col, b[api]])) }), new Date().toISOString());
+    }
+    ok(res, { headId, updated: sets.length, journalId: sets.length ? journalId : null });
+}));
 /* ---------- 工龄司龄调整 ---------- */
 empRouter.put('/employees/:headId/workage', wrap((req, res) => {
     const { headId } = req.params;
