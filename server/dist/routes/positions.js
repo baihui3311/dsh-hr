@@ -21,7 +21,7 @@ positionRouter.get('/positions', wrap((req, res) => {
     SELECT p.*, h.code AS code, h.id AS ph_id, h.org_unit_head_id AS org_head_id
     FROM position p JOIN position_head h ON h.id = p.head_id
     WHERE ${conds.join(' AND ')} ORDER BY h.code`).all(...args);
-    const orgInfo = new Map(db.prepare(`SELECT head_id, name, long_code FROM org_unit WHERE effective_to = ?`).all(OPEN_END).map(r => [r.head_id, r]));
+    const orgInfo = new Map(db.prepare(`SELECT u.head_id, u.name, u.long_code, h.code AS code FROM org_unit u JOIN org_unit_head h ON h.id = u.head_id WHERE u.effective_to = ?`).all(OPEN_END).map(r => [r.head_id, r]));
     const posHeadOrg = new Map(db.prepare(`SELECT id, org_unit_head_id FROM position_head`).all().map(r => [r.id, r.org_unit_head_id]));
     const grades = new Map(db.prepare(`SELECT id, name FROM job_grade`).all().map(r => [r.id, r.name]));
     const levels = new Map(db.prepare(`SELECT id, name FROM job_level`).all().map(r => [r.id, r.name]));
@@ -42,7 +42,7 @@ positionRouter.get('/positions', wrap((req, res) => {
             gradeId: r.grade_id, levelId: r.level_id,
             gradeName: r.grade_id ? grades.get(r.grade_id) ?? null : null,
             levelName: r.level_id ? levels.get(r.level_id) ?? null : null,
-            orgHeadId: orgHead, orgCode: null, orgLongCode: org?.long_code ?? null, orgType: null,
+            orgHeadId: orgHead, orgCode: org?.code ?? null, orgLongCode: org?.long_code ?? null, orgType: null,
         };
     });
     ok(res, data);
