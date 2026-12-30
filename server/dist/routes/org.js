@@ -8,6 +8,27 @@ const orgTypeName = (headId) => {
     return r?.n ?? null;
 };
 /* GET /api/org/units?parentId|asOf|search|all=true — 层级/拉平/搜索三种取数 */
+/* DELETE /api/org/units/:headId — 组织删除(2026-12-30 用户指定):仅当无下级组织且无职位时可删;
+   硬删现行版本行+头表行,write_journal 留 ORG-DELETE 痕迹;同编码可重建 */
+orgRouter.delete('/units/:headId', wrap((req, res) => {
+    const { headId } = req.params;
+    const head = db.prepare(`SELECT id, code, is_deleted FROM org_unit_head WHERE id = ?`).get(headId);
+    const cur = current(headId);
+    if (!head || head.is_deleted || !cur)
+        throw new BizError('NOT_FOUND', '组织不存在');
+    const child = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
+    if (child)
+        throw new BizError('CONFLICT', '该组织存在下级组织，请先删除或移出下级组织');
+    const pos = db.prepare(`SELECT 1 FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).get(headId);
+    if (pos)
+        throw new BizError('CONFLICT', '该组织存在职位，请先删除或移出职位');
+    const journalId = uuid();
+    db.prepare(`DELETE FROM org_unit WHERE head_id = ?`).run(headId);
+    db.prepare(`DELETE FROM org_unit_head WHERE id = ?`).run(headId);
+    db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
+        .run(journalId, 'org_unit_head', 'id', headId, 'delete', 'ORG-DELETE-' + headId, JSON.stringify({ code: head.code, name: cur.name }), null, new Date().toISOString());
+    ok(res, { headId, deleted: 1, journalId });
+}));
 /* GET/POST /api/org/import-logs — 组织/职位批量导入日志(P174 导入日志弹窗,2026-12-30 死端点补齐)
    org(OrgTree)与 position(PositionStaffing)两域共用;lines=[{line,ok,msg}] 原样留档供 xlsx 再生成 */
 orgRouter.post('/import-logs', wrap((req, res) => {

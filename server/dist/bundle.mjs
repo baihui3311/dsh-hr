@@ -24750,6 +24750,24 @@ var import_express = __toESM(require_express2(), 1);
 init_db();
 var orgRouter = (0, import_express.Router)();
 var current = (headId) => db.prepare(`SELECT * FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
+orgRouter.delete("/units/:headId", wrap((req, res) => {
+  const { headId } = req.params;
+  const head = db.prepare(`SELECT id, code, is_deleted FROM org_unit_head WHERE id = ?`).get(headId);
+  const cur = current(headId);
+  if (!head || head.is_deleted || !cur)
+    throw new BizError("NOT_FOUND", "\u7EC4\u7EC7\u4E0D\u5B58\u5728");
+  const child = db.prepare(`SELECT 1 FROM org_unit WHERE parent_head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
+  if (child)
+    throw new BizError("CONFLICT", "\u8BE5\u7EC4\u7EC7\u5B58\u5728\u4E0B\u7EA7\u7EC4\u7EC7\uFF0C\u8BF7\u5148\u5220\u9664\u6216\u79FB\u51FA\u4E0B\u7EA7\u7EC4\u7EC7");
+  const pos = db.prepare(`SELECT 1 FROM position_head WHERE org_unit_head_id = ? AND is_deleted = 0`).get(headId);
+  if (pos)
+    throw new BizError("CONFLICT", "\u8BE5\u7EC4\u7EC7\u5B58\u5728\u804C\u4F4D\uFF0C\u8BF7\u5148\u5220\u9664\u6216\u79FB\u51FA\u804C\u4F4D");
+  const journalId = uuid();
+  db.prepare(`DELETE FROM org_unit WHERE head_id = ?`).run(headId);
+  db.prepare(`DELETE FROM org_unit_head WHERE id = ?`).run(headId);
+  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(journalId, "org_unit_head", "id", headId, "delete", "ORG-DELETE-" + headId, JSON.stringify({ code: head.code, name: cur.name }), null, (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { headId, deleted: 1, journalId });
+}));
 orgRouter.post("/import-logs", wrap((req, res) => {
   const b = req.body;
   const kind = String(b.kind || "");
