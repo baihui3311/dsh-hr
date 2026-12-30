@@ -8,6 +8,30 @@ const orgTypeName = (headId) => {
     return r?.n ?? null;
 };
 /* GET /api/org/units?parentId|asOf|search|all=true — 层级/拉平/搜索三种取数 */
+/* GET/POST /api/org/import-logs — 组织/职位批量导入日志(P174 导入日志弹窗,2026-12-30 死端点补齐)
+   org(OrgTree)与 position(PositionStaffing)两域共用;lines=[{line,ok,msg}] 原样留档供 xlsx 再生成 */
+orgRouter.post('/import-logs', wrap((req, res) => {
+    const b = req.body;
+    const kind = String(b.kind || '');
+    if (kind !== 'org' && kind !== 'position')
+        throw new BizError('VALIDATION_FAILED', 'kind 仅支持 org/position');
+    const lines = Array.isArray(b.lines) ? b.lines.slice(0, 5000) : [];
+    const id = uuid();
+    const now = new Date().toISOString();
+    const okRows = lines.filter(l => l && l.ok === true).length;
+    db.prepare(`INSERT INTO org_import_log (id, kind, file_name, total_rows, ok_rows, fail_rows, lines_json, created_at) VALUES (?,?,?,?,?,?,?,?)`)
+        .run(id, kind, String(b.fileName || '') || null, lines.length, okRows, lines.length - okRows, JSON.stringify(lines), now);
+    ok(res, { id, saved: 1 });
+}));
+orgRouter.get('/import-logs', wrap((req, res) => {
+    const kind = String(req.query.kind || '');
+    if (kind !== 'org' && kind !== 'position')
+        throw new BizError('VALIDATION_FAILED', 'kind 仅支持 org/position');
+    const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+    const since = new Date(Date.now() - days * 86400000).toISOString();
+    const rows = db.prepare(`SELECT id, kind, file_name, total_rows, ok_rows, fail_rows, lines_json, created_at FROM org_import_log WHERE kind = ? AND created_at >= ? ORDER BY created_at DESC`).all(kind, since);
+    ok(res, rows.map(r => ({ id: r.id, importedAt: r.created_at, kind: r.kind, fileName: r.file_name, totalRows: r.total_rows, okRows: r.ok_rows, failRows: r.fail_rows, linesJson: r.lines_json ?? '[]' })));
+}));
 orgRouter.get('/units', wrap((req, res) => {
     const { parentId, search } = req.query;
     const date = req.query.asOf || today();

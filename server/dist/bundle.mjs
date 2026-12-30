@@ -24750,6 +24750,27 @@ var import_express = __toESM(require_express2(), 1);
 init_db();
 var orgRouter = (0, import_express.Router)();
 var current = (headId) => db.prepare(`SELECT * FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(headId, OPEN_END);
+orgRouter.post("/import-logs", wrap((req, res) => {
+  const b = req.body;
+  const kind = String(b.kind || "");
+  if (kind !== "org" && kind !== "position")
+    throw new BizError("VALIDATION_FAILED", "kind \u4EC5\u652F\u6301 org/position");
+  const lines = Array.isArray(b.lines) ? b.lines.slice(0, 5e3) : [];
+  const id = uuid();
+  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const okRows = lines.filter((l) => l && l.ok === true).length;
+  db.prepare(`INSERT INTO org_import_log (id, kind, file_name, total_rows, ok_rows, fail_rows, lines_json, created_at) VALUES (?,?,?,?,?,?,?,?)`).run(id, kind, String(b.fileName || "") || null, lines.length, okRows, lines.length - okRows, JSON.stringify(lines), now);
+  ok(res, { id, saved: 1 });
+}));
+orgRouter.get("/import-logs", wrap((req, res) => {
+  const kind = String(req.query.kind || "");
+  if (kind !== "org" && kind !== "position")
+    throw new BizError("VALIDATION_FAILED", "kind \u4EC5\u652F\u6301 org/position");
+  const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const rows = db.prepare(`SELECT id, kind, file_name, total_rows, ok_rows, fail_rows, lines_json, created_at FROM org_import_log WHERE kind = ? AND created_at >= ? ORDER BY created_at DESC`).all(kind, since);
+  ok(res, rows.map((r) => ({ id: r.id, importedAt: r.created_at, kind: r.kind, fileName: r.file_name, totalRows: r.total_rows, okRows: r.ok_rows, failRows: r.fail_rows, linesJson: r.lines_json ?? "[]" })));
+}));
 orgRouter.get("/units", wrap((req, res) => {
   const { parentId, search } = req.query;
   const date = req.query.asOf || today();
