@@ -25289,7 +25289,9 @@ positionRouter.get("/positions/next-code", wrap((req, res) => {
   }
 }));
 positionRouter.post("/positions", wrap((req, res) => {
-  const { orgUnitHeadId, name, headcount, parentHeadId, effectiveFrom } = req.body;
+  const bodyAll = req.body;
+  const { orgUnitHeadId, name, headcount, effectiveFrom } = bodyAll;
+  const parentHeadId = bodyAll.parentPositionHeadId ?? bodyAll.parentHeadId;
   let code = req.body.code ?? "";
   if (!name?.trim())
     throw new BizError("VALIDATION_FAILED", "\u804C\u4F4D\u540D\u79F0\u5FC5\u586B");
@@ -25313,7 +25315,9 @@ positionRouter.post("/positions", wrap((req, res) => {
 }));
 positionRouter.put("/positions/:headId", wrap((req, res) => {
   const { headId } = req.params;
-  const { name, headcount, parentHeadId, gradeId, levelId } = req.body;
+  const bodyAll = req.body;
+  const { name, headcount, gradeId, levelId } = bodyAll;
+  const parentHeadId = bodyAll.parentPositionHeadId ?? bodyAll.parentHeadId;
   const cur = current2(headId);
   if (!cur)
     throw new BizError("CONFLICT", "\u804C\u4F4D\u4E0D\u5B58\u5728");
@@ -25323,6 +25327,25 @@ positionRouter.put("/positions/:headId", wrap((req, res) => {
               parent_head_id = COALESCE(?, parent_head_id), grade_id = ?, level_id = ?
               WHERE id = ?`).run(name?.trim() ?? null, headcount ?? null, parentHeadId ?? null, gradeId === void 0 ? cur.grade_id : gradeId, levelId === void 0 ? cur.level_id : levelId, cur.id);
   ok(res, { id: headId });
+}));
+positionRouter.delete("/positions/:headId", wrap((req, res) => {
+  const { headId } = req.params;
+  const head = db.prepare(`SELECT id, code, is_deleted FROM position_head WHERE id = ?`).get(headId);
+  const cur = current2(headId);
+  if (!head || head.is_deleted || !cur)
+    throw new BizError("NOT_FOUND", "\u804C\u4F4D\u4E0D\u5B58\u5728");
+  const d = today();
+  const member = db.prepare(`SELECT 1 FROM position_member WHERE position_head_id = ? AND start_date <= ? AND (end_date IS NULL OR end_date >= ?)`).get(headId, d, d);
+  if (member)
+    throw new BizError("CONFLICT", "\u8BE5\u804C\u4F4D\u5B58\u5728\u5728\u4EFB\u4EBA\u5458\uFF0C\u8BF7\u5148\u8F6C\u79FB\u4EBA\u5458\u540E\u518D\u5220\u9664");
+  const child = db.prepare(`SELECT 1 FROM position p JOIN position_head h ON h.id = p.head_id AND h.is_deleted = 0 WHERE p.parent_head_id = ? AND p.effective_to = ?`).get(headId, OPEN_END);
+  if (child)
+    throw new BizError("CONFLICT", "\u8BE5\u804C\u4F4D\u5B58\u5728\u4E0B\u7EA7\u804C\u4F4D\uFF0C\u8BF7\u5148\u5220\u9664\u6216\u79FB\u51FA\u4E0B\u7EA7\u804C\u4F4D");
+  const journalId = uuid();
+  db.prepare(`DELETE FROM position WHERE head_id = ?`).run(headId);
+  db.prepare(`DELETE FROM position_head WHERE id = ?`).run(headId);
+  db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)`).run(journalId, "position_head", "id", headId, "delete", "POS-DELETE-" + headId, JSON.stringify({ code: head.code, name: cur.name }), null, (/* @__PURE__ */ new Date()).toISOString());
+  ok(res, { headId, deleted: 1, journalId });
 }));
 
 // dist/routes/sys.js

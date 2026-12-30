@@ -103,7 +103,10 @@ positionRouter.get('/positions/next-code', wrap((req, res) => {
 }));
 /* POST /api/org/positions {orgUnitHeadId, code, name, headcount?, parentHeadId?, effectiveFrom?} */
 positionRouter.post('/positions', wrap((req, res) => {
-    const { orgUnitHeadId, name, headcount, parentHeadId, effectiveFrom } = req.body;
+    /* 上级职位键兼容:前端/导入实发 parentPositionHeadId,旧文档键 parentHeadId——实测此前从未落库(2026-12-30 删职位守卫测试连带发现) */
+    const bodyAll = req.body;
+    const { orgUnitHeadId, name, headcount, effectiveFrom } = bodyAll;
+    const parentHeadId = bodyAll.parentPositionHeadId ?? bodyAll.parentHeadId;
     let code = req.body.code ?? '';
     if (!name?.trim())
         throw new BizError('VALIDATION_FAILED', '职位名称必填');
@@ -130,7 +133,9 @@ positionRouter.post('/positions', wrap((req, res) => {
 /* PUT /api/org/positions/:headId {name?, headcount?, parentHeadId?, gradeId?, levelId?} */
 positionRouter.put('/positions/:headId', wrap((req, res) => {
     const { headId } = req.params;
-    const { name, headcount, parentHeadId, gradeId, levelId } = req.body;
+    const bodyAll = req.body;
+    const { name, headcount, gradeId, levelId } = bodyAll;
+    const parentHeadId = bodyAll.parentPositionHeadId ?? bodyAll.parentHeadId;
     const cur = current(headId);
     if (!cur)
         throw new BizError('CONFLICT', '职位不存在');
@@ -141,4 +146,27 @@ positionRouter.put('/positions/:headId', wrap((req, res) => {
               WHERE id = ?`)
         .run(name?.trim() ?? null, headcount ?? null, parentHeadId ?? null, gradeId === undefined ? cur.grade_id : gradeId, levelId === undefined ? cur.level_id : levelId, cur.id);
     ok(res, { id: headId });
+}));
+/* DELETE /api/org/positions/:headId — 职位删除(2026-12-30 用户指定):前端勾选约束单次一个;
+   后端强校验:无在任人员(position_member 当前活跃段)+无下级职位(parent_head_id 引用);
+   硬删现行版本行+头表行,write_journal 留 POS-DELETE 痕迹;同编码可重建 */
+positionRouter.delete('/positions/:headId', wrap((req, res) => {
+    const { headId } = req.params;
+    const head = db.prepare(`SELECT id, code, is_deleted FROM position_head WHERE id = ?`).get(headId);
+    const cur = current(headId);
+    if (!head || head.is_deleted || !cur)
+        throw new BizError('NOT_FOUND', '职位不存在');
+    const d = today();
+    const member = db.prepare(`SELECT 1 FROM position_member WHERE position_head_id = ? AND start_date <= ? AND (end_date IS NULL OR end_date >= ?)`).get(headId, d, d);
+    if (member)
+        throw new BizError('CONFLICT', '该职位存在在任人员，请先转移人员后再删除');
+    const child = db.prepare(`SELECT 1 FROM position p JOIN position_head h ON h.id = p.head_id AND h.is_deleted = 0 WHERE p.parent_head_id = ? AND p.effective_to = ?`).get(headId, OPEN_END);
+    if (child)
+        throw new BizError('CONFLICT', '该职位存在下级职位，请先删除或移出下级职位');
+    const journalId = uuid();
+    db.prepare(`DELETE FROM position WHERE head_id = ?`).run(headId);
+    db.prepare(`DELETE FROM position_head WHERE id = ?`).run(headId);
+    db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)`)
+        .run(journalId, 'position_head', 'id', headId, 'delete', 'POS-DELETE-' + headId, JSON.stringify({ code: head.code, name: cur.name }), null, new Date().toISOString());
+    ok(res, { headId, deleted: 1, journalId });
 }));
