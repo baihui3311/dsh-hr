@@ -2,6 +2,15 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.13] - 2026-12-30
+
+### Added
+- **AI 工作台·对话式自定义报表引擎**：对话提供报表格式+取数规则自动取数成表（ai-report.ts 三端点：gen/csv/presets），LLM 生成只读 SQL（12 表白名单+单语句+关键字黑名单+强制 LIMIT 护栏），未配置 Key 时 7 类预置场景兜底（各组织人数/编制/花名册/入离职/单据/合同/状态分布），卡片含口径/SQL 折叠/导出 CSV，多轮对话调整。
+- **GET /api/init/status**：初始化向导状态端点补齐（按 org/position/employee/grade/workflow/contract 库态判定,历史死端点）。
+
+### Changed
+- 变动单流程跟踪状态下拉加宽 140px+flex:none（选项不再两字一换行）。
+
 ## [0.2.12] - 2026-12-30
 
 ### Changed
