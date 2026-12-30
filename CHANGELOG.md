@@ -2,6 +2,14 @@
 
 所有对外可见的变更记录于此，格式遵循 Keep a Changelog，版本语义遵循 SemVer。
 
+## [0.2.12] - 2026-12-30
+
+### Changed
+- **正式部署形态落地**：npm pack 0.2.12.tgz 整体装入 desktop profile（替代历轮手工文件级同步），profile 内 client.js/server bundle/web-dist 与开发目录完全一致。
+- **侧栏图标**：Harness 应用壳条目图标 = client.js SidebarIcon 组件（users 双人几何，随壳传参 size 16/18），icon.png/icon.svg 同步归档（不参与侧栏渲染）。
+- **内嵌服务端同步 2026-12-30 全部后端能力**：迁移 017~022（候选自助/池定薪/组织画像五列/导出申请表/任务名修复）、导出申请五端点、花名册 CSV（共享 roster.ts）、组织 versions/duty/profile 端点——内嵌 bundle.mjs 以 esbuild 按发布手册参数重建（1.4MB）。
+- **web-dist 同步 2026-12-30 前端**（index-jrRO-YIQ）：筛选区横排、分页经典格式三页、列宽拖动全量覆盖、组织抽屉、报表 404 自报路径仪表等当日全部 UI 变更。
+
 ## [0.2.11] - 2026-12-25
 
 ### Changed
