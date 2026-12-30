@@ -160,17 +160,18 @@ window.__ModuleLoader__.load({
     const ICON_DATA_URI = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJNMTAgQUkgSFIiPgogIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzM3NDE1MSIgc3Ryb2tlLXdpZHRoPSIzLjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTcgMTgpIj4KICAgIDxjaXJjbGUgY3g9IjEwIiBjeT0iOSIgcj0iNC40Ii8+CiAgICA8cGF0aCBkPSJNMi41IDIyLjVjMC00LjEgMy40LTcuNSA3LjUtNy41czcuNSAzLjQgNy41IDcuNSIvPgogICAgPGNpcmNsZSBjeD0iMjQuNSIgY3k9IjcuNSIgcj0iMy40Ii8+CiAgICA8cGF0aCBkPSJNMTkgMTguMmMwLTMuMiAyLjUtNS43IDUuNS01LjdzNS41IDIuNSA1LjUgNS43Ii8+CiAgPC9nPgo8L3N2Zz4K'
 
     function SidebarIcon() {
-      /* 方案 E(用户选定):22px 图标 + 2px 浅蓝圆角底衬,总外部约 26px */
-      return h('span', {
-        style: {
-          width: '22px', height: '22px', padding: '2px',
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          background: '#e8f0fe', borderRadius: '6px',
-        },
-      }, [h('img', {
-        src: ICON_DATA_URI, alt: 'M10 AI HR', draggable: false,
-        style: { width: '100%', height: '100%', display: 'block' },
-      })])
+      /* 与其他 M10 条目同构:裸 svg 20×20 stroke currentColor;26px 底衬 chip 曾致图标与 M10 文字不对齐(2026-12-30 用户报) */
+      return h('svg', {
+        width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.6,
+        strokeLinecap: 'round', strokeLinejoin: 'round',
+        focusable: 'false', 'aria-hidden': true,
+      }, [
+        h('path', { d: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2' }),
+        h('circle', { cx: 9, cy: 7, r: 4 }),
+        h('path', { d: 'M22 21v-2a4 4 0 0 0-3-3.87' }),
+        h('path', { d: 'M16 3.13a4 4 0 0 1 0 7.75' }),
+      ])
     }
 
     return {
