@@ -11,11 +11,20 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
-var __esm = (fn, res) => function __init() {
-  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
 };
 var __commonJS = (cb, mod) => function __require2() {
-  return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  try {
+    return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
+  } catch (e) {
+    throw mod = 0, e;
+  }
 };
 var __export = (target, all) => {
   for (var name in all)
@@ -38,7 +47,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// dist/db.js
+// server/dist/db.js
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
@@ -79,7 +88,7 @@ function wrap(fn) {
 }
 var __dirname, DATA_DIR, DB_PATH, db, uuid, today, OPEN_END, BizError;
 var init_db = __esm({
-  "dist/db.js"() {
+  "server/dist/db.js"() {
     __dirname = path.dirname(fileURLToPath(import.meta.url));
     DATA_DIR = path.resolve(__dirname, "..", "data");
     DB_PATH = process.env.HRNEXT_DB ?? path.join(DATA_DIR, "hrnext.db");
@@ -102,9 +111,9 @@ var init_db = __esm({
   }
 });
 
-// ../../../shrgr/server/node_modules/depd/index.js
+// ../../shrgr/server/node_modules/depd/index.js
 var require_depd = __commonJS({
-  "../../../shrgr/server/node_modules/depd/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/depd/index.js"(exports, module) {
     var relative = __require("path").relative;
     module.exports = depd;
     var basePath = process.cwd();
@@ -408,9 +417,9 @@ var require_depd = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/bytes/index.js
+// ../../shrgr/server/node_modules/bytes/index.js
 var require_bytes = __commonJS({
-  "../../../shrgr/server/node_modules/bytes/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/bytes/index.js"(exports, module) {
     "use strict";
     module.exports = bytes;
     module.exports.format = format;
@@ -497,9 +506,9 @@ var require_bytes = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/content-type/index.js
+// ../../shrgr/server/node_modules/content-type/index.js
 var require_content_type = __commonJS({
-  "../../../shrgr/server/node_modules/content-type/index.js"(exports) {
+  "../../shrgr/server/node_modules/content-type/index.js"(exports) {
     "use strict";
     var PARAM_REGEXP = /; *([!#$%&'*+.^_`|~0-9A-Za-z-]+) *= *("(?:[\u000b\u0020\u0021\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u000b\u0020-\u00ff])*"|[!#$%&'*+.^_`|~0-9A-Za-z-]+) */g;
     var TEXT_REGEXP = /^[\u000b\u0020-\u007e\u0080-\u00ff]+$/;
@@ -601,9 +610,9 @@ var require_content_type = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/setprototypeof/index.js
+// ../../shrgr/server/node_modules/setprototypeof/index.js
 var require_setprototypeof = __commonJS({
-  "../../../shrgr/server/node_modules/setprototypeof/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/setprototypeof/index.js"(exports, module) {
     "use strict";
     module.exports = Object.setPrototypeOf || ({ __proto__: [] } instanceof Array ? setProtoOf : mixinProperties);
     function setProtoOf(obj, proto) {
@@ -621,9 +630,9 @@ var require_setprototypeof = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/statuses/codes.json
+// ../../shrgr/server/node_modules/statuses/codes.json
 var require_codes = __commonJS({
-  "../../../shrgr/server/node_modules/statuses/codes.json"(exports, module) {
+  "../../shrgr/server/node_modules/statuses/codes.json"(exports, module) {
     module.exports = {
       "100": "Continue",
       "101": "Switching Protocols",
@@ -692,9 +701,9 @@ var require_codes = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/statuses/index.js
+// ../../shrgr/server/node_modules/statuses/index.js
 var require_statuses = __commonJS({
-  "../../../shrgr/server/node_modules/statuses/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/statuses/index.js"(exports, module) {
     "use strict";
     var codes = require_codes();
     module.exports = status;
@@ -763,9 +772,9 @@ var require_statuses = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/inherits/inherits_browser.js
+// ../../shrgr/server/node_modules/inherits/inherits_browser.js
 var require_inherits_browser = __commonJS({
-  "../../../shrgr/server/node_modules/inherits/inherits_browser.js"(exports, module) {
+  "../../shrgr/server/node_modules/inherits/inherits_browser.js"(exports, module) {
     if (typeof Object.create === "function") {
       module.exports = function inherits(ctor, superCtor) {
         if (superCtor) {
@@ -795,9 +804,9 @@ var require_inherits_browser = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/inherits/inherits.js
+// ../../shrgr/server/node_modules/inherits/inherits.js
 var require_inherits = __commonJS({
-  "../../../shrgr/server/node_modules/inherits/inherits.js"(exports, module) {
+  "../../shrgr/server/node_modules/inherits/inherits.js"(exports, module) {
     try {
       util = __require("util");
       if (typeof util.inherits !== "function") throw "";
@@ -809,9 +818,9 @@ var require_inherits = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/toidentifier/index.js
+// ../../shrgr/server/node_modules/toidentifier/index.js
 var require_toidentifier = __commonJS({
-  "../../../shrgr/server/node_modules/toidentifier/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/toidentifier/index.js"(exports, module) {
     "use strict";
     module.exports = toIdentifier;
     function toIdentifier(str) {
@@ -822,9 +831,9 @@ var require_toidentifier = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/http-errors/index.js
+// ../../shrgr/server/node_modules/http-errors/index.js
 var require_http_errors = __commonJS({
-  "../../../shrgr/server/node_modules/http-errors/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/http-errors/index.js"(exports, module) {
     "use strict";
     var deprecate = require_depd()("http-errors");
     var setPrototypeOf = require_setprototypeof();
@@ -986,9 +995,9 @@ var require_http_errors = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/ms/index.js
+// ../../shrgr/server/node_modules/ms/index.js
 var require_ms = __commonJS({
-  "../../../shrgr/server/node_modules/ms/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/ms/index.js"(exports, module) {
     var s = 1e3;
     var m = s * 60;
     var h = m * 60;
@@ -1088,9 +1097,9 @@ var require_ms = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/debug/src/debug.js
+// ../../shrgr/server/node_modules/debug/src/debug.js
 var require_debug = __commonJS({
-  "../../../shrgr/server/node_modules/debug/src/debug.js"(exports, module) {
+  "../../shrgr/server/node_modules/debug/src/debug.js"(exports, module) {
     exports = module.exports = createDebug.debug = createDebug["default"] = createDebug;
     exports.coerce = coerce;
     exports.disable = disable;
@@ -1193,9 +1202,9 @@ var require_debug = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/debug/src/browser.js
+// ../../shrgr/server/node_modules/debug/src/browser.js
 var require_browser = __commonJS({
-  "../../../shrgr/server/node_modules/debug/src/browser.js"(exports, module) {
+  "../../shrgr/server/node_modules/debug/src/browser.js"(exports, module) {
     exports = module.exports = require_debug();
     exports.log = log;
     exports.formatArgs = formatArgs;
@@ -1279,9 +1288,9 @@ var require_browser = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/debug/src/node.js
+// ../../shrgr/server/node_modules/debug/src/node.js
 var require_node = __commonJS({
-  "../../../shrgr/server/node_modules/debug/src/node.js"(exports, module) {
+  "../../shrgr/server/node_modules/debug/src/node.js"(exports, module) {
     var tty = __require("tty");
     var util = __require("util");
     exports = module.exports = require_debug();
@@ -1399,9 +1408,9 @@ var require_node = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/debug/src/index.js
+// ../../shrgr/server/node_modules/debug/src/index.js
 var require_src = __commonJS({
-  "../../../shrgr/server/node_modules/debug/src/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/debug/src/index.js"(exports, module) {
     if (typeof process !== "undefined" && process.type === "renderer") {
       module.exports = require_browser();
     } else {
@@ -1410,9 +1419,9 @@ var require_src = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/destroy/index.js
+// ../../shrgr/server/node_modules/destroy/index.js
 var require_destroy = __commonJS({
-  "../../../shrgr/server/node_modules/destroy/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/destroy/index.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var ReadStream = __require("fs").ReadStream;
@@ -1497,9 +1506,9 @@ var require_destroy = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/safer-buffer/safer.js
+// ../../shrgr/server/node_modules/safer-buffer/safer.js
 var require_safer = __commonJS({
-  "../../../shrgr/server/node_modules/safer-buffer/safer.js"(exports, module) {
+  "../../shrgr/server/node_modules/safer-buffer/safer.js"(exports, module) {
     "use strict";
     var buffer = __require("buffer");
     var Buffer2 = buffer.Buffer;
@@ -1565,9 +1574,9 @@ var require_safer = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/lib/bom-handling.js
+// ../../shrgr/server/node_modules/iconv-lite/lib/bom-handling.js
 var require_bom_handling = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/lib/bom-handling.js"(exports) {
+  "../../shrgr/server/node_modules/iconv-lite/lib/bom-handling.js"(exports) {
     "use strict";
     var BOMChar = "\uFEFF";
     exports.PrependBOM = PrependBOMWrapper;
@@ -1609,9 +1618,9 @@ var require_bom_handling = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/internal.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/internal.js
 var require_internal = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/internal.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/internal.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     module.exports = {
@@ -1753,9 +1762,9 @@ var require_internal = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/utf16.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/utf16.js
 var require_utf16 = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/utf16.js"(exports) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/utf16.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports.utf16be = Utf16BECodec;
@@ -1869,9 +1878,9 @@ var require_utf16 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/utf7.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/utf7.js
 var require_utf7 = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/utf7.js"(exports) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/utf7.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports.utf7 = Utf7Codec;
@@ -2070,9 +2079,9 @@ var require_utf7 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-codec.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-codec.js
 var require_sbcs_codec = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-codec.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports._sbcs = SBCSCodec;
@@ -2126,9 +2135,9 @@ var require_sbcs_codec = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data.js
 var require_sbcs_data = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data.js"(exports, module) {
     "use strict";
     module.exports = {
       // Not supported by iconv, not sure why.
@@ -2275,9 +2284,9 @@ var require_sbcs_data = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data-generated.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data-generated.js
 var require_sbcs_data_generated = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/sbcs-data-generated.js"(exports, module) {
     "use strict";
     module.exports = {
       "437": "cp437",
@@ -2730,9 +2739,9 @@ var require_sbcs_data_generated = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-codec.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-codec.js
 var require_dbcs_codec = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-codec.js"(exports) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     exports._dbcs = DBCSCodec;
@@ -3111,9 +3120,9 @@ var require_dbcs_codec = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/shiftjis.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/shiftjis.json
 var require_shiftjis = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/shiftjis.json"(exports, module) {
     module.exports = [
       ["0", "\0", 128],
       ["a1", "\uFF61", 62],
@@ -3242,9 +3251,9 @@ var require_shiftjis = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/eucjp.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/eucjp.json
 var require_eucjp = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/eucjp.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["8ea1", "\uFF61", 62],
@@ -3430,9 +3439,9 @@ var require_eucjp = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp936.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp936.json
 var require_cp936 = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp936.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127, "\u20AC"],
       ["8140", "\u4E02\u4E04\u4E05\u4E06\u4E0F\u4E12\u4E17\u4E1F\u4E20\u4E21\u4E23\u4E26\u4E29\u4E2E\u4E2F\u4E31\u4E33\u4E35\u4E37\u4E3C\u4E40\u4E41\u4E42\u4E44\u4E46\u4E4A\u4E51\u4E55\u4E57\u4E5A\u4E5B\u4E62\u4E63\u4E64\u4E65\u4E67\u4E68\u4E6A", 5, "\u4E72\u4E74", 9, "\u4E7F", 6, "\u4E87\u4E8A"],
@@ -3700,9 +3709,9 @@ var require_cp936 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/gbk-added.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/gbk-added.json
 var require_gbk_added = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/gbk-added.json"(exports, module) {
     module.exports = [
       ["a140", "\uE4C6", 62],
       ["a180", "\uE505", 32],
@@ -3761,16 +3770,16 @@ var require_gbk_added = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json
 var require_gb18030_ranges = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/gb18030-ranges.json"(exports, module) {
     module.exports = { uChars: [128, 165, 169, 178, 184, 216, 226, 235, 238, 244, 248, 251, 253, 258, 276, 284, 300, 325, 329, 334, 364, 463, 465, 467, 469, 471, 473, 475, 477, 506, 594, 610, 712, 716, 730, 930, 938, 962, 970, 1026, 1104, 1106, 8209, 8215, 8218, 8222, 8231, 8241, 8244, 8246, 8252, 8365, 8452, 8454, 8458, 8471, 8482, 8556, 8570, 8596, 8602, 8713, 8720, 8722, 8726, 8731, 8737, 8740, 8742, 8748, 8751, 8760, 8766, 8777, 8781, 8787, 8802, 8808, 8816, 8854, 8858, 8870, 8896, 8979, 9322, 9372, 9548, 9588, 9616, 9622, 9634, 9652, 9662, 9672, 9676, 9680, 9702, 9735, 9738, 9793, 9795, 11906, 11909, 11913, 11917, 11928, 11944, 11947, 11951, 11956, 11960, 11964, 11979, 12284, 12292, 12312, 12319, 12330, 12351, 12436, 12447, 12535, 12543, 12586, 12842, 12850, 12964, 13200, 13215, 13218, 13253, 13263, 13267, 13270, 13384, 13428, 13727, 13839, 13851, 14617, 14703, 14801, 14816, 14964, 15183, 15471, 15585, 16471, 16736, 17208, 17325, 17330, 17374, 17623, 17997, 18018, 18212, 18218, 18301, 18318, 18760, 18811, 18814, 18820, 18823, 18844, 18848, 18872, 19576, 19620, 19738, 19887, 40870, 59244, 59336, 59367, 59413, 59417, 59423, 59431, 59437, 59443, 59452, 59460, 59478, 59493, 63789, 63866, 63894, 63976, 63986, 64016, 64018, 64021, 64025, 64034, 64037, 64042, 65074, 65093, 65107, 65112, 65127, 65132, 65375, 65510, 65536], gbChars: [0, 36, 38, 45, 50, 81, 89, 95, 96, 100, 103, 104, 105, 109, 126, 133, 148, 172, 175, 179, 208, 306, 307, 308, 309, 310, 311, 312, 313, 341, 428, 443, 544, 545, 558, 741, 742, 749, 750, 805, 819, 820, 7922, 7924, 7925, 7927, 7934, 7943, 7944, 7945, 7950, 8062, 8148, 8149, 8152, 8164, 8174, 8236, 8240, 8262, 8264, 8374, 8380, 8381, 8384, 8388, 8390, 8392, 8393, 8394, 8396, 8401, 8406, 8416, 8419, 8424, 8437, 8439, 8445, 8482, 8485, 8496, 8521, 8603, 8936, 8946, 9046, 9050, 9063, 9066, 9076, 9092, 9100, 9108, 9111, 9113, 9131, 9162, 9164, 9218, 9219, 11329, 11331, 11334, 11336, 11346, 11361, 11363, 11366, 11370, 11372, 11375, 11389, 11682, 11686, 11687, 11692, 11694, 11714, 11716, 11723, 11725, 11730, 11736, 11982, 11989, 12102, 12336, 12348, 12350, 12384, 12393, 12395, 12397, 12510, 12553, 12851, 12962, 12973, 13738, 13823, 13919, 13933, 14080, 14298, 14585, 14698, 15583, 15847, 16318, 16434, 16438, 16481, 16729, 17102, 17122, 17315, 17320, 17402, 17418, 17859, 17909, 17911, 17915, 17916, 17936, 17939, 17961, 18664, 18703, 18814, 18962, 19043, 33469, 33470, 33471, 33484, 33485, 33490, 33497, 33501, 33505, 33513, 33520, 33536, 33550, 37845, 37921, 37948, 38029, 38038, 38064, 38065, 38066, 38069, 38075, 38076, 38078, 39108, 39109, 39113, 39114, 39115, 39116, 39265, 39394, 189e3] };
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp949.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp949.json
 var require_cp949 = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp949.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["8141", "\uAC02\uAC03\uAC05\uAC06\uAC0B", 4, "\uAC18\uAC1E\uAC1F\uAC21\uAC22\uAC23\uAC25", 6, "\uAC2E\uAC32\uAC33\uAC34"],
@@ -4047,9 +4056,9 @@ var require_cp949 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp950.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp950.json
 var require_cp950 = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/cp950.json"(exports, module) {
     module.exports = [
       ["0", "\0", 127],
       ["a140", "\u3000\uFF0C\u3001\u3002\uFF0E\u2027\uFF1B\uFF1A\uFF1F\uFF01\uFE30\u2026\u2025\uFE50\uFE51\uFE52\xB7\uFE54\uFE55\uFE56\uFE57\uFF5C\u2013\uFE31\u2014\uFE33\u2574\uFE34\uFE4F\uFF08\uFF09\uFE35\uFE36\uFF5B\uFF5D\uFE37\uFE38\u3014\u3015\uFE39\uFE3A\u3010\u3011\uFE3B\uFE3C\u300A\u300B\uFE3D\uFE3E\u3008\u3009\uFE3F\uFE40\u300C\u300D\uFE41\uFE42\u300E\u300F\uFE43\uFE44\uFE59\uFE5A"],
@@ -4230,9 +4239,9 @@ var require_cp950 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/tables/big5-added.json
+// ../../shrgr/server/node_modules/iconv-lite/encodings/tables/big5-added.json
 var require_big5_added = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/tables/big5-added.json"(exports, module) {
     module.exports = [
       ["8740", "\u43F0\u4C32\u4603\u45A6\u4578\u{27267}\u4D77\u45B3\u{27CB1}\u4CE2\u{27CC5}\u3B95\u4736\u4744\u4C47\u4C40\u{242BF}\u{23617}\u{27352}\u{26E8B}\u{270D2}\u4C57\u{2A351}\u474F\u45DA\u4C85\u{27C6C}\u4D07\u4AA4\u46A1\u{26B23}\u7225\u{25A54}\u{21A63}\u{23E06}\u{23F61}\u664D\u56FB"],
       ["8767", "\u7D95\u591D\u{28BB9}\u3DF4\u9734\u{27BEF}\u5BDB\u{21D5E}\u5AA4\u3625\u{29EB0}\u5AD1\u5BB7\u5CFC\u676E\u8593\u{29945}\u7461\u749D\u3875\u{21D53}\u{2369E}\u{26021}\u3EEC"],
@@ -4358,9 +4367,9 @@ var require_big5_added = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-data.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-data.js
 var require_dbcs_data = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/dbcs-data.js"(exports, module) {
     "use strict";
     module.exports = {
       // == Japanese/ShiftJIS ====================================================
@@ -4533,9 +4542,9 @@ var require_dbcs_data = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/encodings/index.js
+// ../../shrgr/server/node_modules/iconv-lite/encodings/index.js
 var require_encodings = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/encodings/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/encodings/index.js"(exports, module) {
     "use strict";
     var modules = [
       require_internal(),
@@ -4559,9 +4568,9 @@ var require_encodings = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/lib/streams.js
+// ../../shrgr/server/node_modules/iconv-lite/lib/streams.js
 var require_streams = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/lib/streams.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/lib/streams.js"(exports, module) {
     "use strict";
     var Buffer2 = __require("buffer").Buffer;
     var Transform = __require("stream").Transform;
@@ -4660,9 +4669,9 @@ var require_streams = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/lib/extend-node.js
+// ../../shrgr/server/node_modules/iconv-lite/lib/extend-node.js
 var require_extend_node = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/lib/extend-node.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/lib/extend-node.js"(exports, module) {
     "use strict";
     var Buffer2 = __require("buffer").Buffer;
     module.exports = function(iconv) {
@@ -4822,9 +4831,9 @@ var require_extend_node = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/iconv-lite/lib/index.js
+// ../../shrgr/server/node_modules/iconv-lite/lib/index.js
 var require_lib = __commonJS({
-  "../../../shrgr/server/node_modules/iconv-lite/lib/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/iconv-lite/lib/index.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safer().Buffer;
     var bomHandling = require_bom_handling();
@@ -4925,9 +4934,9 @@ var require_lib = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/unpipe/index.js
+// ../../shrgr/server/node_modules/unpipe/index.js
 var require_unpipe = __commonJS({
-  "../../../shrgr/server/node_modules/unpipe/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/unpipe/index.js"(exports, module) {
     "use strict";
     module.exports = unpipe;
     function hasPipeDataListeners(stream) {
@@ -4963,9 +4972,9 @@ var require_unpipe = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/raw-body/index.js
+// ../../shrgr/server/node_modules/raw-body/index.js
 var require_raw_body = __commonJS({
-  "../../../shrgr/server/node_modules/raw-body/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/raw-body/index.js"(exports, module) {
     "use strict";
     var asyncHooks = tryRequireAsyncHooks();
     var bytes = require_bytes();
@@ -5152,9 +5161,9 @@ var require_raw_body = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/ee-first/index.js
+// ../../shrgr/server/node_modules/ee-first/index.js
 var require_ee_first = __commonJS({
-  "../../../shrgr/server/node_modules/ee-first/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/ee-first/index.js"(exports, module) {
     "use strict";
     module.exports = first;
     function first(stuff, done) {
@@ -5208,9 +5217,9 @@ var require_ee_first = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/on-finished/index.js
+// ../../shrgr/server/node_modules/on-finished/index.js
 var require_on_finished = __commonJS({
-  "../../../shrgr/server/node_modules/on-finished/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/on-finished/index.js"(exports, module) {
     "use strict";
     module.exports = onFinished;
     module.exports.isFinished = isFinished;
@@ -5316,9 +5325,9 @@ var require_on_finished = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/lib/read.js
+// ../../shrgr/server/node_modules/body-parser/lib/read.js
 var require_read = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/lib/read.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/lib/read.js"(exports, module) {
     "use strict";
     var createError = require_http_errors();
     var destroy = require_destroy();
@@ -5454,9 +5463,9 @@ var require_read = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/media-typer/index.js
+// ../../shrgr/server/node_modules/media-typer/index.js
 var require_media_typer = __commonJS({
-  "../../../shrgr/server/node_modules/media-typer/index.js"(exports) {
+  "../../shrgr/server/node_modules/media-typer/index.js"(exports) {
     var paramRegExp = /; *([!#$%&'\*\+\-\.0-9A-Z\^_`a-z\|~]+) *= *("(?:[ !\u0023-\u005b\u005d-\u007e\u0080-\u00ff]|\\[\u0020-\u007e])*"|[!#$%&'\*\+\-\.0-9A-Z\^_`a-z\|~]+) */g;
     var textRegExp = /^[\u0020-\u007e\u0080-\u00ff]+$/;
     var tokenRegExp = /^[!#$%&'\*\+\-\.0-9A-Z\^_`a-z\|~]+$/;
@@ -5578,9 +5587,9 @@ var require_media_typer = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/mime-db/db.json
+// ../../shrgr/server/node_modules/mime-db/db.json
 var require_db = __commonJS({
-  "../../../shrgr/server/node_modules/mime-db/db.json"(exports, module) {
+  "../../shrgr/server/node_modules/mime-db/db.json"(exports, module) {
     module.exports = {
       "application/1d-interleaved-parityfec": {
         source: "iana"
@@ -14103,16 +14112,16 @@ var require_db = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/mime-db/index.js
+// ../../shrgr/server/node_modules/mime-db/index.js
 var require_mime_db = __commonJS({
-  "../../../shrgr/server/node_modules/mime-db/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/mime-db/index.js"(exports, module) {
     module.exports = require_db();
   }
 });
 
-// ../../../shrgr/server/node_modules/mime-types/index.js
+// ../../shrgr/server/node_modules/mime-types/index.js
 var require_mime_types = __commonJS({
-  "../../../shrgr/server/node_modules/mime-types/index.js"(exports) {
+  "../../shrgr/server/node_modules/mime-types/index.js"(exports) {
     "use strict";
     var db2 = require_mime_db();
     var extname = __require("path").extname;
@@ -14200,9 +14209,9 @@ var require_mime_types = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/type-is/index.js
+// ../../shrgr/server/node_modules/type-is/index.js
 var require_type_is = __commonJS({
-  "../../../shrgr/server/node_modules/type-is/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/type-is/index.js"(exports, module) {
     "use strict";
     var typer = require_media_typer();
     var mime = require_mime_types();
@@ -14305,9 +14314,9 @@ var require_type_is = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/lib/types/json.js
+// ../../shrgr/server/node_modules/body-parser/lib/types/json.js
 var require_json = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/lib/types/json.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/lib/types/json.js"(exports, module) {
     "use strict";
     var bytes = require_bytes();
     var contentType = require_content_type();
@@ -14439,9 +14448,9 @@ var require_json = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/lib/types/raw.js
+// ../../shrgr/server/node_modules/body-parser/lib/types/raw.js
 var require_raw = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/lib/types/raw.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/lib/types/raw.js"(exports, module) {
     "use strict";
     var bytes = require_bytes();
     var debug = require_src()("body-parser:raw");
@@ -14498,9 +14507,9 @@ var require_raw = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/lib/types/text.js
+// ../../shrgr/server/node_modules/body-parser/lib/types/text.js
 var require_text = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/lib/types/text.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/lib/types/text.js"(exports, module) {
     "use strict";
     var bytes = require_bytes();
     var contentType = require_content_type();
@@ -14567,24 +14576,24 @@ var require_text = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/type.js
+// ../../shrgr/server/node_modules/es-errors/type.js
 var require_type = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/type.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/type.js"(exports, module) {
     "use strict";
     module.exports = TypeError;
   }
 });
 
-// ../../../shrgr/server/node_modules/object-inspect/util.inspect.js
+// ../../shrgr/server/node_modules/object-inspect/util.inspect.js
 var require_util_inspect = __commonJS({
-  "../../../shrgr/server/node_modules/object-inspect/util.inspect.js"(exports, module) {
+  "../../shrgr/server/node_modules/object-inspect/util.inspect.js"(exports, module) {
     module.exports = __require("util").inspect;
   }
 });
 
-// ../../../shrgr/server/node_modules/object-inspect/stringWidthRanges.js
+// ../../shrgr/server/node_modules/object-inspect/stringWidthRanges.js
 var require_stringWidthRanges = __commonJS({
-  "../../../shrgr/server/node_modules/object-inspect/stringWidthRanges.js"(exports, module) {
+  "../../shrgr/server/node_modules/object-inspect/stringWidthRanges.js"(exports, module) {
     var $join = Array.prototype.join;
     module.exports = $join.call([
       "00.v,02n.w,0gw.33,07n.6,07b.18,01.0,01.1,01.1,01.0,01k.5,0a.a,01.0,01a.k,0g.0,02t.7,01.5,02.1,01.3,",
@@ -14619,9 +14628,9 @@ var require_stringWidthRanges = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/object-inspect/stringWidth.js
+// ../../shrgr/server/node_modules/object-inspect/stringWidth.js
 var require_stringWidth = __commonJS({
-  "../../../shrgr/server/node_modules/object-inspect/stringWidth.js"(exports, module) {
+  "../../shrgr/server/node_modules/object-inspect/stringWidth.js"(exports, module) {
     var $charCodeAt = String.prototype.charCodeAt;
     var $indexOf = String.prototype.indexOf;
     var $normalize = String.prototype.normalize;
@@ -14689,9 +14698,9 @@ var require_stringWidth = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/object-inspect/index.js
+// ../../shrgr/server/node_modules/object-inspect/index.js
 var require_object_inspect = __commonJS({
-  "../../../shrgr/server/node_modules/object-inspect/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/object-inspect/index.js"(exports, module) {
     var hasMap = typeof Map === "function" && Map.prototype;
     var mapSizeDescriptor = Object.getOwnPropertyDescriptor && hasMap ? Object.getOwnPropertyDescriptor(Map.prototype, "size") : null;
     var mapSize = hasMap && mapSizeDescriptor && typeof mapSizeDescriptor.get === "function" ? mapSizeDescriptor.get : null;
@@ -15488,9 +15497,9 @@ var require_object_inspect = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/side-channel-list/index.js
+// ../../shrgr/server/node_modules/side-channel-list/index.js
 var require_side_channel_list = __commonJS({
-  "../../../shrgr/server/node_modules/side-channel-list/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/side-channel-list/index.js"(exports, module) {
     "use strict";
     var inspect = require_object_inspect();
     var $TypeError = require_type();
@@ -15581,113 +15590,113 @@ var require_side_channel_list = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/es-object-atoms/index.js
+// ../../shrgr/server/node_modules/es-object-atoms/index.js
 var require_es_object_atoms = __commonJS({
-  "../../../shrgr/server/node_modules/es-object-atoms/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-object-atoms/index.js"(exports, module) {
     "use strict";
     module.exports = Object;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/index.js
+// ../../shrgr/server/node_modules/es-errors/index.js
 var require_es_errors = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/index.js"(exports, module) {
     "use strict";
     module.exports = Error;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/eval.js
+// ../../shrgr/server/node_modules/es-errors/eval.js
 var require_eval = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/eval.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/eval.js"(exports, module) {
     "use strict";
     module.exports = EvalError;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/range.js
+// ../../shrgr/server/node_modules/es-errors/range.js
 var require_range = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/range.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/range.js"(exports, module) {
     "use strict";
     module.exports = RangeError;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/ref.js
+// ../../shrgr/server/node_modules/es-errors/ref.js
 var require_ref = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/ref.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/ref.js"(exports, module) {
     "use strict";
     module.exports = ReferenceError;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/syntax.js
+// ../../shrgr/server/node_modules/es-errors/syntax.js
 var require_syntax = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/syntax.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/syntax.js"(exports, module) {
     "use strict";
     module.exports = SyntaxError;
   }
 });
 
-// ../../../shrgr/server/node_modules/es-errors/uri.js
+// ../../shrgr/server/node_modules/es-errors/uri.js
 var require_uri = __commonJS({
-  "../../../shrgr/server/node_modules/es-errors/uri.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-errors/uri.js"(exports, module) {
     "use strict";
     module.exports = URIError;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/abs.js
+// ../../shrgr/server/node_modules/math-intrinsics/abs.js
 var require_abs = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/abs.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/abs.js"(exports, module) {
     "use strict";
     module.exports = Math.abs;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/floor.js
+// ../../shrgr/server/node_modules/math-intrinsics/floor.js
 var require_floor = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/floor.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/floor.js"(exports, module) {
     "use strict";
     module.exports = Math.floor;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/max.js
+// ../../shrgr/server/node_modules/math-intrinsics/max.js
 var require_max = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/max.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/max.js"(exports, module) {
     "use strict";
     module.exports = Math.max;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/min.js
+// ../../shrgr/server/node_modules/math-intrinsics/min.js
 var require_min = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/min.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/min.js"(exports, module) {
     "use strict";
     module.exports = Math.min;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/pow.js
+// ../../shrgr/server/node_modules/math-intrinsics/pow.js
 var require_pow = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/pow.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/pow.js"(exports, module) {
     "use strict";
     module.exports = Math.pow;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/round.js
+// ../../shrgr/server/node_modules/math-intrinsics/round.js
 var require_round = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/round.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/round.js"(exports, module) {
     "use strict";
     module.exports = Math.round;
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/isNaN.js
+// ../../shrgr/server/node_modules/math-intrinsics/isNaN.js
 var require_isNaN = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/isNaN.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/isNaN.js"(exports, module) {
     "use strict";
     module.exports = Number.isNaN || function isNaN2(a) {
       return a !== a;
@@ -15695,9 +15704,9 @@ var require_isNaN = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/math-intrinsics/sign.js
+// ../../shrgr/server/node_modules/math-intrinsics/sign.js
 var require_sign = __commonJS({
-  "../../../shrgr/server/node_modules/math-intrinsics/sign.js"(exports, module) {
+  "../../shrgr/server/node_modules/math-intrinsics/sign.js"(exports, module) {
     "use strict";
     var $isNaN = require_isNaN();
     module.exports = function sign(number) {
@@ -15709,17 +15718,17 @@ var require_sign = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/gopd/gOPD.js
+// ../../shrgr/server/node_modules/gopd/gOPD.js
 var require_gOPD = __commonJS({
-  "../../../shrgr/server/node_modules/gopd/gOPD.js"(exports, module) {
+  "../../shrgr/server/node_modules/gopd/gOPD.js"(exports, module) {
     "use strict";
     module.exports = Object.getOwnPropertyDescriptor;
   }
 });
 
-// ../../../shrgr/server/node_modules/gopd/index.js
+// ../../shrgr/server/node_modules/gopd/index.js
 var require_gopd = __commonJS({
-  "../../../shrgr/server/node_modules/gopd/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/gopd/index.js"(exports, module) {
     "use strict";
     var $gOPD = require_gOPD();
     if ($gOPD) {
@@ -15733,9 +15742,9 @@ var require_gopd = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/es-define-property/index.js
+// ../../shrgr/server/node_modules/es-define-property/index.js
 var require_es_define_property = __commonJS({
-  "../../../shrgr/server/node_modules/es-define-property/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/es-define-property/index.js"(exports, module) {
     "use strict";
     var $defineProperty = Object.defineProperty || false;
     if ($defineProperty) {
@@ -15749,9 +15758,9 @@ var require_es_define_property = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/has-symbols/shams.js
+// ../../shrgr/server/node_modules/has-symbols/shams.js
 var require_shams = __commonJS({
-  "../../../shrgr/server/node_modules/has-symbols/shams.js"(exports, module) {
+  "../../shrgr/server/node_modules/has-symbols/shams.js"(exports, module) {
     "use strict";
     module.exports = function hasSymbols() {
       if (typeof Symbol !== "function" || typeof Object.getOwnPropertySymbols !== "function") {
@@ -15761,7 +15770,7 @@ var require_shams = __commonJS({
         return true;
       }
       var obj = {};
-      var sym = Symbol("test");
+      var sym = /* @__PURE__ */ Symbol("test");
       var symObj = Object(sym);
       if (typeof sym === "string") {
         return false;
@@ -15804,9 +15813,9 @@ var require_shams = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/has-symbols/index.js
+// ../../shrgr/server/node_modules/has-symbols/index.js
 var require_has_symbols = __commonJS({
-  "../../../shrgr/server/node_modules/has-symbols/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/has-symbols/index.js"(exports, module) {
     "use strict";
     var origSymbol = typeof Symbol !== "undefined" && Symbol;
     var hasSymbolSham = require_shams();
@@ -15820,7 +15829,7 @@ var require_has_symbols = __commonJS({
       if (typeof origSymbol("foo") !== "symbol") {
         return false;
       }
-      if (typeof Symbol("bar") !== "symbol") {
+      if (typeof /* @__PURE__ */ Symbol("bar") !== "symbol") {
         return false;
       }
       return hasSymbolSham();
@@ -15828,26 +15837,26 @@ var require_has_symbols = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/get-proto/Reflect.getPrototypeOf.js
+// ../../shrgr/server/node_modules/get-proto/Reflect.getPrototypeOf.js
 var require_Reflect_getPrototypeOf = __commonJS({
-  "../../../shrgr/server/node_modules/get-proto/Reflect.getPrototypeOf.js"(exports, module) {
+  "../../shrgr/server/node_modules/get-proto/Reflect.getPrototypeOf.js"(exports, module) {
     "use strict";
     module.exports = typeof Reflect !== "undefined" && Reflect.getPrototypeOf || null;
   }
 });
 
-// ../../../shrgr/server/node_modules/get-proto/Object.getPrototypeOf.js
+// ../../shrgr/server/node_modules/get-proto/Object.getPrototypeOf.js
 var require_Object_getPrototypeOf = __commonJS({
-  "../../../shrgr/server/node_modules/get-proto/Object.getPrototypeOf.js"(exports, module) {
+  "../../shrgr/server/node_modules/get-proto/Object.getPrototypeOf.js"(exports, module) {
     "use strict";
     var $Object = require_es_object_atoms();
     module.exports = $Object.getPrototypeOf || null;
   }
 });
 
-// ../../../shrgr/server/node_modules/function-bind/implementation.js
+// ../../shrgr/server/node_modules/function-bind/implementation.js
 var require_implementation = __commonJS({
-  "../../../shrgr/server/node_modules/function-bind/implementation.js"(exports, module) {
+  "../../shrgr/server/node_modules/function-bind/implementation.js"(exports, module) {
     "use strict";
     var ERROR_MESSAGE = "Function.prototype.bind called on incompatible ";
     var toStr = Object.prototype.toString;
@@ -15921,42 +15930,42 @@ var require_implementation = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/function-bind/index.js
+// ../../shrgr/server/node_modules/function-bind/index.js
 var require_function_bind = __commonJS({
-  "../../../shrgr/server/node_modules/function-bind/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/function-bind/index.js"(exports, module) {
     "use strict";
     var implementation = require_implementation();
     module.exports = Function.prototype.bind || implementation;
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bind-apply-helpers/functionCall.js
+// ../../shrgr/server/node_modules/call-bind-apply-helpers/functionCall.js
 var require_functionCall = __commonJS({
-  "../../../shrgr/server/node_modules/call-bind-apply-helpers/functionCall.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bind-apply-helpers/functionCall.js"(exports, module) {
     "use strict";
     module.exports = Function.prototype.call;
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bind-apply-helpers/functionApply.js
+// ../../shrgr/server/node_modules/call-bind-apply-helpers/functionApply.js
 var require_functionApply = __commonJS({
-  "../../../shrgr/server/node_modules/call-bind-apply-helpers/functionApply.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bind-apply-helpers/functionApply.js"(exports, module) {
     "use strict";
     module.exports = Function.prototype.apply;
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bind-apply-helpers/reflectApply.js
+// ../../shrgr/server/node_modules/call-bind-apply-helpers/reflectApply.js
 var require_reflectApply = __commonJS({
-  "../../../shrgr/server/node_modules/call-bind-apply-helpers/reflectApply.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bind-apply-helpers/reflectApply.js"(exports, module) {
     "use strict";
     module.exports = typeof Reflect !== "undefined" && Reflect && Reflect.apply;
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bind-apply-helpers/actualApply.js
+// ../../shrgr/server/node_modules/call-bind-apply-helpers/actualApply.js
 var require_actualApply = __commonJS({
-  "../../../shrgr/server/node_modules/call-bind-apply-helpers/actualApply.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bind-apply-helpers/actualApply.js"(exports, module) {
     "use strict";
     var bind = require_function_bind();
     var $apply = require_functionApply();
@@ -15966,9 +15975,9 @@ var require_actualApply = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bind-apply-helpers/index.js
+// ../../shrgr/server/node_modules/call-bind-apply-helpers/index.js
 var require_call_bind_apply_helpers = __commonJS({
-  "../../../shrgr/server/node_modules/call-bind-apply-helpers/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bind-apply-helpers/index.js"(exports, module) {
     "use strict";
     var bind = require_function_bind();
     var $TypeError = require_type();
@@ -15983,9 +15992,9 @@ var require_call_bind_apply_helpers = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/dunder-proto/get.js
+// ../../shrgr/server/node_modules/dunder-proto/get.js
 var require_get = __commonJS({
-  "../../../shrgr/server/node_modules/dunder-proto/get.js"(exports, module) {
+  "../../shrgr/server/node_modules/dunder-proto/get.js"(exports, module) {
     "use strict";
     var callBind = require_call_bind_apply_helpers();
     var gOPD = require_gopd();
@@ -16014,9 +16023,9 @@ var require_get = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/get-proto/index.js
+// ../../shrgr/server/node_modules/get-proto/index.js
 var require_get_proto = __commonJS({
-  "../../../shrgr/server/node_modules/get-proto/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/get-proto/index.js"(exports, module) {
     "use strict";
     var reflectGetProto = require_Reflect_getPrototypeOf();
     var originalGetProto = require_Object_getPrototypeOf();
@@ -16034,9 +16043,9 @@ var require_get_proto = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/hasown/index.js
+// ../../shrgr/server/node_modules/hasown/index.js
 var require_hasown = __commonJS({
-  "../../../shrgr/server/node_modules/hasown/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/hasown/index.js"(exports, module) {
     "use strict";
     var call = Function.prototype.call;
     var $hasOwn = Object.prototype.hasOwnProperty;
@@ -16045,9 +16054,9 @@ var require_hasown = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/get-intrinsic/index.js
+// ../../shrgr/server/node_modules/get-intrinsic/index.js
 var require_get_intrinsic = __commonJS({
-  "../../../shrgr/server/node_modules/get-intrinsic/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/get-intrinsic/index.js"(exports, module) {
     "use strict";
     var undefined2;
     var $Object = require_es_object_atoms();
@@ -16077,7 +16086,7 @@ var require_get_intrinsic = __commonJS({
     var throwTypeError = function() {
       throw new $TypeError();
     };
-    var ThrowTypeError = $gOPD ? function() {
+    var ThrowTypeError = $gOPD ? (function() {
       try {
         arguments.callee;
         return throwTypeError;
@@ -16088,7 +16097,7 @@ var require_get_intrinsic = __commonJS({
           return throwTypeError;
         }
       }
-    }() : throwTypeError;
+    })() : throwTypeError;
     var hasSymbols = require_has_symbols()();
     var getProto = require_get_proto();
     var $ObjectGPO = require_Object_getPrototypeOf();
@@ -16352,7 +16361,7 @@ var require_get_intrinsic = __commonJS({
             if (!allowMissing) {
               throw new $TypeError("base intrinsic for " + name + " exists, but the property is not available.");
             }
-            return void 0;
+            return void undefined2;
           }
           if ($gOPD && i + 1 >= parts.length) {
             var desc = $gOPD(value, part);
@@ -16376,9 +16385,9 @@ var require_get_intrinsic = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/call-bound/index.js
+// ../../shrgr/server/node_modules/call-bound/index.js
 var require_call_bound = __commonJS({
-  "../../../shrgr/server/node_modules/call-bound/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/call-bound/index.js"(exports, module) {
     "use strict";
     var GetIntrinsic = require_get_intrinsic();
     var callBindBasic = require_call_bind_apply_helpers();
@@ -16399,9 +16408,9 @@ var require_call_bound = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/side-channel-map/index.js
+// ../../shrgr/server/node_modules/side-channel-map/index.js
 var require_side_channel_map = __commonJS({
-  "../../../shrgr/server/node_modules/side-channel-map/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/side-channel-map/index.js"(exports, module) {
     "use strict";
     var GetIntrinsic = require_get_intrinsic();
     var callBound = require_call_bound();
@@ -16455,9 +16464,9 @@ var require_side_channel_map = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/side-channel-weakmap/index.js
+// ../../shrgr/server/node_modules/side-channel-weakmap/index.js
 var require_side_channel_weakmap = __commonJS({
-  "../../../shrgr/server/node_modules/side-channel-weakmap/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/side-channel-weakmap/index.js"(exports, module) {
     "use strict";
     var GetIntrinsic = require_get_intrinsic();
     var callBound = require_call_bound();
@@ -16528,9 +16537,9 @@ var require_side_channel_weakmap = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/side-channel/index.js
+// ../../shrgr/server/node_modules/side-channel/index.js
 var require_side_channel = __commonJS({
-  "../../../shrgr/server/node_modules/side-channel/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/side-channel/index.js"(exports, module) {
     "use strict";
     var $TypeError = require_type();
     var inspect = require_object_inspect();
@@ -16568,9 +16577,9 @@ var require_side_channel = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/qs/lib/formats.js
+// ../../shrgr/server/node_modules/qs/lib/formats.js
 var require_formats = __commonJS({
-  "../../../shrgr/server/node_modules/qs/lib/formats.js"(exports, module) {
+  "../../shrgr/server/node_modules/qs/lib/formats.js"(exports, module) {
     "use strict";
     var replace = String.prototype.replace;
     var percentTwenties = /%20/g;
@@ -16594,9 +16603,9 @@ var require_formats = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/qs/lib/utils.js
+// ../../shrgr/server/node_modules/qs/lib/utils.js
 var require_utils = __commonJS({
-  "../../../shrgr/server/node_modules/qs/lib/utils.js"(exports, module) {
+  "../../shrgr/server/node_modules/qs/lib/utils.js"(exports, module) {
     "use strict";
     var formats = require_formats();
     var getSideChannel = require_side_channel();
@@ -16637,13 +16646,13 @@ var require_utils = __commonJS({
       var index = parseInt(key, 10);
       return String(index) === key && index >= 0;
     };
-    var hexTable = function() {
+    var hexTable = (function() {
       var array = [];
       for (var i = 0; i < 256; ++i) {
         array[array.length] = "%" + ((i < 16 ? "0" : "") + i.toString(16)).toUpperCase();
       }
       return array;
-    }();
+    })();
     var arrayIndices = function arrayIndices2(arr) {
       var keys = Object.keys(arr);
       var indices = [];
@@ -17148,9 +17157,9 @@ var require_utils = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/qs/lib/stringify.js
+// ../../shrgr/server/node_modules/qs/lib/stringify.js
 var require_stringify = __commonJS({
-  "../../../shrgr/server/node_modules/qs/lib/stringify.js"(exports, module) {
+  "../../shrgr/server/node_modules/qs/lib/stringify.js"(exports, module) {
     "use strict";
     var getSideChannel = require_side_channel();
     var utils = require_utils();
@@ -17473,9 +17482,9 @@ var require_stringify = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/qs/lib/parse.js
+// ../../shrgr/server/node_modules/qs/lib/parse.js
 var require_parse = __commonJS({
-  "../../../shrgr/server/node_modules/qs/lib/parse.js"(exports, module) {
+  "../../shrgr/server/node_modules/qs/lib/parse.js"(exports, module) {
     "use strict";
     var getSideChannel = require_side_channel();
     var utils = require_utils();
@@ -17937,9 +17946,9 @@ var require_parse = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/qs/lib/index.js
+// ../../shrgr/server/node_modules/qs/lib/index.js
 var require_lib2 = __commonJS({
-  "../../../shrgr/server/node_modules/qs/lib/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/qs/lib/index.js"(exports, module) {
     "use strict";
     var stringify = require_stringify();
     var parse = require_parse();
@@ -17952,9 +17961,9 @@ var require_lib2 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/lib/types/urlencoded.js
+// ../../shrgr/server/node_modules/body-parser/lib/types/urlencoded.js
 var require_urlencoded = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/lib/types/urlencoded.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/lib/types/urlencoded.js"(exports, module) {
     "use strict";
     var bytes = require_bytes();
     var contentType = require_content_type();
@@ -18128,9 +18137,9 @@ var require_urlencoded = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/body-parser/index.js
+// ../../shrgr/server/node_modules/body-parser/index.js
 var require_body_parser = __commonJS({
-  "../../../shrgr/server/node_modules/body-parser/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/body-parser/index.js"(exports, module) {
     "use strict";
     var deprecate = require_depd()("body-parser");
     var parsers = /* @__PURE__ */ Object.create(null);
@@ -18205,9 +18214,9 @@ var require_body_parser = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/merge-descriptors/index.js
+// ../../shrgr/server/node_modules/merge-descriptors/index.js
 var require_merge_descriptors = __commonJS({
-  "../../../shrgr/server/node_modules/merge-descriptors/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/merge-descriptors/index.js"(exports, module) {
     "use strict";
     module.exports = merge;
     var hasOwnProperty = Object.prototype.hasOwnProperty;
@@ -18233,9 +18242,9 @@ var require_merge_descriptors = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/encodeurl/index.js
+// ../../shrgr/server/node_modules/encodeurl/index.js
 var require_encodeurl = __commonJS({
-  "../../../shrgr/server/node_modules/encodeurl/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/encodeurl/index.js"(exports, module) {
     "use strict";
     module.exports = encodeUrl;
     var ENCODE_CHARS_REGEXP = /(?:[^\x21\x23-\x3B\x3D\x3F-\x5F\x61-\x7A\x7C\x7E]+|%+(?![0-9A-Fa-f]{2})){1,1024}/g;
@@ -18248,9 +18257,9 @@ var require_encodeurl = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/escape-html/index.js
+// ../../shrgr/server/node_modules/escape-html/index.js
 var require_escape_html = __commonJS({
-  "../../../shrgr/server/node_modules/escape-html/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/escape-html/index.js"(exports, module) {
     "use strict";
     var matchHtmlRegExp = /["'&<>]/;
     module.exports = escapeHtml;
@@ -18295,9 +18304,9 @@ var require_escape_html = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/parseurl/index.js
+// ../../shrgr/server/node_modules/parseurl/index.js
 var require_parseurl = __commonJS({
-  "../../../shrgr/server/node_modules/parseurl/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/parseurl/index.js"(exports, module) {
     "use strict";
     var url = __require("url");
     var parse = url.parse;
@@ -18347,11 +18356,17 @@ var require_parseurl = __commonJS({
             }
             break;
           case 9:
+          /* \t */
           case 10:
+          /* \n */
           case 12:
+          /* \f */
           case 13:
+          /* \r */
           case 32:
+          /*    */
           case 35:
+          /* #  */
           case 160:
           case 65279:
             return parse(str);
@@ -18373,9 +18388,9 @@ var require_parseurl = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/finalhandler/index.js
+// ../../shrgr/server/node_modules/finalhandler/index.js
 var require_finalhandler = __commonJS({
-  "../../../shrgr/server/node_modules/finalhandler/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/finalhandler/index.js"(exports, module) {
     "use strict";
     var debug = require_src()("finalhandler");
     var encodeUrl = require_encodeurl();
@@ -18523,9 +18538,9 @@ var require_finalhandler = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/array-flatten/array-flatten.js
+// ../../shrgr/server/node_modules/array-flatten/array-flatten.js
 var require_array_flatten = __commonJS({
-  "../../../shrgr/server/node_modules/array-flatten/array-flatten.js"(exports, module) {
+  "../../shrgr/server/node_modules/array-flatten/array-flatten.js"(exports, module) {
     "use strict";
     module.exports = arrayFlatten;
     function flattenWithDepth(array, result, depth) {
@@ -18559,9 +18574,9 @@ var require_array_flatten = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/path-to-regexp/index.js
+// ../../shrgr/server/node_modules/path-to-regexp/index.js
 var require_path_to_regexp = __commonJS({
-  "../../../shrgr/server/node_modules/path-to-regexp/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/path-to-regexp/index.js"(exports, module) {
     module.exports = pathToRegexp;
     var MATCHING_GROUP_REGEXP = /\\.|\((?:\?<(.*?)>)?(?!\?)/g;
     function pathToRegexp(path8, keys, options) {
@@ -18668,9 +18683,9 @@ var require_path_to_regexp = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/router/layer.js
+// ../../shrgr/server/node_modules/express/lib/router/layer.js
 var require_layer = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/router/layer.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/router/layer.js"(exports, module) {
     "use strict";
     var pathRegexp = require_path_to_regexp();
     var debug = require_src()("express:router:layer");
@@ -18763,9 +18778,9 @@ var require_layer = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/methods/index.js
+// ../../shrgr/server/node_modules/methods/index.js
 var require_methods = __commonJS({
-  "../../../shrgr/server/node_modules/methods/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/methods/index.js"(exports, module) {
     "use strict";
     var http = __require("http");
     module.exports = getCurrentNodeMethods() || getBasicNodeMethods();
@@ -18807,9 +18822,9 @@ var require_methods = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/router/route.js
+// ../../shrgr/server/node_modules/express/lib/router/route.js
 var require_route = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/router/route.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/router/route.js"(exports, module) {
     "use strict";
     var debug = require_src()("express:router:route");
     var flatten = require_array_flatten();
@@ -18919,9 +18934,9 @@ var require_route = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/utils-merge/index.js
+// ../../shrgr/server/node_modules/utils-merge/index.js
 var require_utils_merge = __commonJS({
-  "../../../shrgr/server/node_modules/utils-merge/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/utils-merge/index.js"(exports, module) {
     exports = module.exports = function(a, b) {
       if (a && b) {
         for (var key in b) {
@@ -18933,9 +18948,9 @@ var require_utils_merge = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/router/index.js
+// ../../shrgr/server/node_modules/express/lib/router/index.js
 var require_router = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/router/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/router/index.js"(exports, module) {
     "use strict";
     var Route = require_route();
     var Layer = require_layer();
@@ -19316,9 +19331,9 @@ var require_router = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/middleware/init.js
+// ../../shrgr/server/node_modules/express/lib/middleware/init.js
 var require_init = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/middleware/init.js"(exports) {
+  "../../shrgr/server/node_modules/express/lib/middleware/init.js"(exports) {
     "use strict";
     var setPrototypeOf = require_setprototypeof();
     exports.init = function(app) {
@@ -19336,9 +19351,9 @@ var require_init = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/middleware/query.js
+// ../../shrgr/server/node_modules/express/lib/middleware/query.js
 var require_query = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/middleware/query.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/middleware/query.js"(exports, module) {
     "use strict";
     var merge = require_utils_merge();
     var parseUrl = require_parseurl();
@@ -19364,9 +19379,9 @@ var require_query = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/view.js
+// ../../shrgr/server/node_modules/express/lib/view.js
 var require_view = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/view.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/view.js"(exports, module) {
     "use strict";
     var debug = require_src()("express:view");
     var path8 = __require("path");
@@ -19444,9 +19459,9 @@ var require_view = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/safe-buffer/index.js
+// ../../shrgr/server/node_modules/safe-buffer/index.js
 var require_safe_buffer = __commonJS({
-  "../../../shrgr/server/node_modules/safe-buffer/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/safe-buffer/index.js"(exports, module) {
     var buffer = __require("buffer");
     var Buffer2 = buffer.Buffer;
     function copyProps(src, dst) {
@@ -19502,9 +19517,9 @@ var require_safe_buffer = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/content-disposition/index.js
+// ../../shrgr/server/node_modules/content-disposition/index.js
 var require_content_disposition = __commonJS({
-  "../../../shrgr/server/node_modules/content-disposition/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/content-disposition/index.js"(exports, module) {
     "use strict";
     module.exports = contentDisposition;
     module.exports.parse = parse;
@@ -19665,9 +19680,9 @@ var require_content_disposition = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/etag/index.js
+// ../../shrgr/server/node_modules/etag/index.js
 var require_etag = __commonJS({
-  "../../../shrgr/server/node_modules/etag/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/etag/index.js"(exports, module) {
     "use strict";
     module.exports = etag;
     var crypto3 = __require("crypto");
@@ -19707,9 +19722,9 @@ var require_etag = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/fresh/index.js
+// ../../shrgr/server/node_modules/fresh/index.js
 var require_fresh = __commonJS({
-  "../../../shrgr/server/node_modules/fresh/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/fresh/index.js"(exports, module) {
     "use strict";
     var CACHE_CONTROL_NO_CACHE_REGEXP = /(?:^|,)\s*?no-cache\s*?(?:,|$)/;
     module.exports = fresh;
@@ -19780,16 +19795,16 @@ var require_fresh = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/mime/types.json
+// ../../shrgr/server/node_modules/mime/types.json
 var require_types = __commonJS({
-  "../../../shrgr/server/node_modules/mime/types.json"(exports, module) {
+  "../../shrgr/server/node_modules/mime/types.json"(exports, module) {
     module.exports = { "application/andrew-inset": ["ez"], "application/applixware": ["aw"], "application/atom+xml": ["atom"], "application/atomcat+xml": ["atomcat"], "application/atomsvc+xml": ["atomsvc"], "application/bdoc": ["bdoc"], "application/ccxml+xml": ["ccxml"], "application/cdmi-capability": ["cdmia"], "application/cdmi-container": ["cdmic"], "application/cdmi-domain": ["cdmid"], "application/cdmi-object": ["cdmio"], "application/cdmi-queue": ["cdmiq"], "application/cu-seeme": ["cu"], "application/dash+xml": ["mpd"], "application/davmount+xml": ["davmount"], "application/docbook+xml": ["dbk"], "application/dssc+der": ["dssc"], "application/dssc+xml": ["xdssc"], "application/ecmascript": ["ecma"], "application/emma+xml": ["emma"], "application/epub+zip": ["epub"], "application/exi": ["exi"], "application/font-tdpfr": ["pfr"], "application/font-woff": [], "application/font-woff2": [], "application/geo+json": ["geojson"], "application/gml+xml": ["gml"], "application/gpx+xml": ["gpx"], "application/gxf": ["gxf"], "application/gzip": ["gz"], "application/hyperstudio": ["stk"], "application/inkml+xml": ["ink", "inkml"], "application/ipfix": ["ipfix"], "application/java-archive": ["jar", "war", "ear"], "application/java-serialized-object": ["ser"], "application/java-vm": ["class"], "application/javascript": ["js", "mjs"], "application/json": ["json", "map"], "application/json5": ["json5"], "application/jsonml+json": ["jsonml"], "application/ld+json": ["jsonld"], "application/lost+xml": ["lostxml"], "application/mac-binhex40": ["hqx"], "application/mac-compactpro": ["cpt"], "application/mads+xml": ["mads"], "application/manifest+json": ["webmanifest"], "application/marc": ["mrc"], "application/marcxml+xml": ["mrcx"], "application/mathematica": ["ma", "nb", "mb"], "application/mathml+xml": ["mathml"], "application/mbox": ["mbox"], "application/mediaservercontrol+xml": ["mscml"], "application/metalink+xml": ["metalink"], "application/metalink4+xml": ["meta4"], "application/mets+xml": ["mets"], "application/mods+xml": ["mods"], "application/mp21": ["m21", "mp21"], "application/mp4": ["mp4s", "m4p"], "application/msword": ["doc", "dot"], "application/mxf": ["mxf"], "application/octet-stream": ["bin", "dms", "lrf", "mar", "so", "dist", "distz", "pkg", "bpk", "dump", "elc", "deploy", "exe", "dll", "deb", "dmg", "iso", "img", "msi", "msp", "msm", "buffer"], "application/oda": ["oda"], "application/oebps-package+xml": ["opf"], "application/ogg": ["ogx"], "application/omdoc+xml": ["omdoc"], "application/onenote": ["onetoc", "onetoc2", "onetmp", "onepkg"], "application/oxps": ["oxps"], "application/patch-ops-error+xml": ["xer"], "application/pdf": ["pdf"], "application/pgp-encrypted": ["pgp"], "application/pgp-signature": ["asc", "sig"], "application/pics-rules": ["prf"], "application/pkcs10": ["p10"], "application/pkcs7-mime": ["p7m", "p7c"], "application/pkcs7-signature": ["p7s"], "application/pkcs8": ["p8"], "application/pkix-attr-cert": ["ac"], "application/pkix-cert": ["cer"], "application/pkix-crl": ["crl"], "application/pkix-pkipath": ["pkipath"], "application/pkixcmp": ["pki"], "application/pls+xml": ["pls"], "application/postscript": ["ai", "eps", "ps"], "application/prs.cww": ["cww"], "application/pskc+xml": ["pskcxml"], "application/raml+yaml": ["raml"], "application/rdf+xml": ["rdf"], "application/reginfo+xml": ["rif"], "application/relax-ng-compact-syntax": ["rnc"], "application/resource-lists+xml": ["rl"], "application/resource-lists-diff+xml": ["rld"], "application/rls-services+xml": ["rs"], "application/rpki-ghostbusters": ["gbr"], "application/rpki-manifest": ["mft"], "application/rpki-roa": ["roa"], "application/rsd+xml": ["rsd"], "application/rss+xml": ["rss"], "application/rtf": ["rtf"], "application/sbml+xml": ["sbml"], "application/scvp-cv-request": ["scq"], "application/scvp-cv-response": ["scs"], "application/scvp-vp-request": ["spq"], "application/scvp-vp-response": ["spp"], "application/sdp": ["sdp"], "application/set-payment-initiation": ["setpay"], "application/set-registration-initiation": ["setreg"], "application/shf+xml": ["shf"], "application/smil+xml": ["smi", "smil"], "application/sparql-query": ["rq"], "application/sparql-results+xml": ["srx"], "application/srgs": ["gram"], "application/srgs+xml": ["grxml"], "application/sru+xml": ["sru"], "application/ssdl+xml": ["ssdl"], "application/ssml+xml": ["ssml"], "application/tei+xml": ["tei", "teicorpus"], "application/thraud+xml": ["tfi"], "application/timestamped-data": ["tsd"], "application/vnd.3gpp.pic-bw-large": ["plb"], "application/vnd.3gpp.pic-bw-small": ["psb"], "application/vnd.3gpp.pic-bw-var": ["pvb"], "application/vnd.3gpp2.tcap": ["tcap"], "application/vnd.3m.post-it-notes": ["pwn"], "application/vnd.accpac.simply.aso": ["aso"], "application/vnd.accpac.simply.imp": ["imp"], "application/vnd.acucobol": ["acu"], "application/vnd.acucorp": ["atc", "acutc"], "application/vnd.adobe.air-application-installer-package+zip": ["air"], "application/vnd.adobe.formscentral.fcdt": ["fcdt"], "application/vnd.adobe.fxp": ["fxp", "fxpl"], "application/vnd.adobe.xdp+xml": ["xdp"], "application/vnd.adobe.xfdf": ["xfdf"], "application/vnd.ahead.space": ["ahead"], "application/vnd.airzip.filesecure.azf": ["azf"], "application/vnd.airzip.filesecure.azs": ["azs"], "application/vnd.amazon.ebook": ["azw"], "application/vnd.americandynamics.acc": ["acc"], "application/vnd.amiga.ami": ["ami"], "application/vnd.android.package-archive": ["apk"], "application/vnd.anser-web-certificate-issue-initiation": ["cii"], "application/vnd.anser-web-funds-transfer-initiation": ["fti"], "application/vnd.antix.game-component": ["atx"], "application/vnd.apple.installer+xml": ["mpkg"], "application/vnd.apple.mpegurl": ["m3u8"], "application/vnd.apple.pkpass": ["pkpass"], "application/vnd.aristanetworks.swi": ["swi"], "application/vnd.astraea-software.iota": ["iota"], "application/vnd.audiograph": ["aep"], "application/vnd.blueice.multipass": ["mpm"], "application/vnd.bmi": ["bmi"], "application/vnd.businessobjects": ["rep"], "application/vnd.chemdraw+xml": ["cdxml"], "application/vnd.chipnuts.karaoke-mmd": ["mmd"], "application/vnd.cinderella": ["cdy"], "application/vnd.claymore": ["cla"], "application/vnd.cloanto.rp9": ["rp9"], "application/vnd.clonk.c4group": ["c4g", "c4d", "c4f", "c4p", "c4u"], "application/vnd.cluetrust.cartomobile-config": ["c11amc"], "application/vnd.cluetrust.cartomobile-config-pkg": ["c11amz"], "application/vnd.commonspace": ["csp"], "application/vnd.contact.cmsg": ["cdbcmsg"], "application/vnd.cosmocaller": ["cmc"], "application/vnd.crick.clicker": ["clkx"], "application/vnd.crick.clicker.keyboard": ["clkk"], "application/vnd.crick.clicker.palette": ["clkp"], "application/vnd.crick.clicker.template": ["clkt"], "application/vnd.crick.clicker.wordbank": ["clkw"], "application/vnd.criticaltools.wbs+xml": ["wbs"], "application/vnd.ctc-posml": ["pml"], "application/vnd.cups-ppd": ["ppd"], "application/vnd.curl.car": ["car"], "application/vnd.curl.pcurl": ["pcurl"], "application/vnd.dart": ["dart"], "application/vnd.data-vision.rdz": ["rdz"], "application/vnd.dece.data": ["uvf", "uvvf", "uvd", "uvvd"], "application/vnd.dece.ttml+xml": ["uvt", "uvvt"], "application/vnd.dece.unspecified": ["uvx", "uvvx"], "application/vnd.dece.zip": ["uvz", "uvvz"], "application/vnd.denovo.fcselayout-link": ["fe_launch"], "application/vnd.dna": ["dna"], "application/vnd.dolby.mlp": ["mlp"], "application/vnd.dpgraph": ["dpg"], "application/vnd.dreamfactory": ["dfac"], "application/vnd.ds-keypoint": ["kpxx"], "application/vnd.dvb.ait": ["ait"], "application/vnd.dvb.service": ["svc"], "application/vnd.dynageo": ["geo"], "application/vnd.ecowin.chart": ["mag"], "application/vnd.enliven": ["nml"], "application/vnd.epson.esf": ["esf"], "application/vnd.epson.msf": ["msf"], "application/vnd.epson.quickanime": ["qam"], "application/vnd.epson.salt": ["slt"], "application/vnd.epson.ssf": ["ssf"], "application/vnd.eszigno3+xml": ["es3", "et3"], "application/vnd.ezpix-album": ["ez2"], "application/vnd.ezpix-package": ["ez3"], "application/vnd.fdf": ["fdf"], "application/vnd.fdsn.mseed": ["mseed"], "application/vnd.fdsn.seed": ["seed", "dataless"], "application/vnd.flographit": ["gph"], "application/vnd.fluxtime.clip": ["ftc"], "application/vnd.framemaker": ["fm", "frame", "maker", "book"], "application/vnd.frogans.fnc": ["fnc"], "application/vnd.frogans.ltf": ["ltf"], "application/vnd.fsc.weblaunch": ["fsc"], "application/vnd.fujitsu.oasys": ["oas"], "application/vnd.fujitsu.oasys2": ["oa2"], "application/vnd.fujitsu.oasys3": ["oa3"], "application/vnd.fujitsu.oasysgp": ["fg5"], "application/vnd.fujitsu.oasysprs": ["bh2"], "application/vnd.fujixerox.ddd": ["ddd"], "application/vnd.fujixerox.docuworks": ["xdw"], "application/vnd.fujixerox.docuworks.binder": ["xbd"], "application/vnd.fuzzysheet": ["fzs"], "application/vnd.genomatix.tuxedo": ["txd"], "application/vnd.geogebra.file": ["ggb"], "application/vnd.geogebra.tool": ["ggt"], "application/vnd.geometry-explorer": ["gex", "gre"], "application/vnd.geonext": ["gxt"], "application/vnd.geoplan": ["g2w"], "application/vnd.geospace": ["g3w"], "application/vnd.gmx": ["gmx"], "application/vnd.google-apps.document": ["gdoc"], "application/vnd.google-apps.presentation": ["gslides"], "application/vnd.google-apps.spreadsheet": ["gsheet"], "application/vnd.google-earth.kml+xml": ["kml"], "application/vnd.google-earth.kmz": ["kmz"], "application/vnd.grafeq": ["gqf", "gqs"], "application/vnd.groove-account": ["gac"], "application/vnd.groove-help": ["ghf"], "application/vnd.groove-identity-message": ["gim"], "application/vnd.groove-injector": ["grv"], "application/vnd.groove-tool-message": ["gtm"], "application/vnd.groove-tool-template": ["tpl"], "application/vnd.groove-vcard": ["vcg"], "application/vnd.hal+xml": ["hal"], "application/vnd.handheld-entertainment+xml": ["zmm"], "application/vnd.hbci": ["hbci"], "application/vnd.hhe.lesson-player": ["les"], "application/vnd.hp-hpgl": ["hpgl"], "application/vnd.hp-hpid": ["hpid"], "application/vnd.hp-hps": ["hps"], "application/vnd.hp-jlyt": ["jlt"], "application/vnd.hp-pcl": ["pcl"], "application/vnd.hp-pclxl": ["pclxl"], "application/vnd.hydrostatix.sof-data": ["sfd-hdstx"], "application/vnd.ibm.minipay": ["mpy"], "application/vnd.ibm.modcap": ["afp", "listafp", "list3820"], "application/vnd.ibm.rights-management": ["irm"], "application/vnd.ibm.secure-container": ["sc"], "application/vnd.iccprofile": ["icc", "icm"], "application/vnd.igloader": ["igl"], "application/vnd.immervision-ivp": ["ivp"], "application/vnd.immervision-ivu": ["ivu"], "application/vnd.insors.igm": ["igm"], "application/vnd.intercon.formnet": ["xpw", "xpx"], "application/vnd.intergeo": ["i2g"], "application/vnd.intu.qbo": ["qbo"], "application/vnd.intu.qfx": ["qfx"], "application/vnd.ipunplugged.rcprofile": ["rcprofile"], "application/vnd.irepository.package+xml": ["irp"], "application/vnd.is-xpr": ["xpr"], "application/vnd.isac.fcs": ["fcs"], "application/vnd.jam": ["jam"], "application/vnd.jcp.javame.midlet-rms": ["rms"], "application/vnd.jisp": ["jisp"], "application/vnd.joost.joda-archive": ["joda"], "application/vnd.kahootz": ["ktz", "ktr"], "application/vnd.kde.karbon": ["karbon"], "application/vnd.kde.kchart": ["chrt"], "application/vnd.kde.kformula": ["kfo"], "application/vnd.kde.kivio": ["flw"], "application/vnd.kde.kontour": ["kon"], "application/vnd.kde.kpresenter": ["kpr", "kpt"], "application/vnd.kde.kspread": ["ksp"], "application/vnd.kde.kword": ["kwd", "kwt"], "application/vnd.kenameaapp": ["htke"], "application/vnd.kidspiration": ["kia"], "application/vnd.kinar": ["kne", "knp"], "application/vnd.koan": ["skp", "skd", "skt", "skm"], "application/vnd.kodak-descriptor": ["sse"], "application/vnd.las.las+xml": ["lasxml"], "application/vnd.llamagraphics.life-balance.desktop": ["lbd"], "application/vnd.llamagraphics.life-balance.exchange+xml": ["lbe"], "application/vnd.lotus-1-2-3": ["123"], "application/vnd.lotus-approach": ["apr"], "application/vnd.lotus-freelance": ["pre"], "application/vnd.lotus-notes": ["nsf"], "application/vnd.lotus-organizer": ["org"], "application/vnd.lotus-screencam": ["scm"], "application/vnd.lotus-wordpro": ["lwp"], "application/vnd.macports.portpkg": ["portpkg"], "application/vnd.mcd": ["mcd"], "application/vnd.medcalcdata": ["mc1"], "application/vnd.mediastation.cdkey": ["cdkey"], "application/vnd.mfer": ["mwf"], "application/vnd.mfmp": ["mfm"], "application/vnd.micrografx.flo": ["flo"], "application/vnd.micrografx.igx": ["igx"], "application/vnd.mif": ["mif"], "application/vnd.mobius.daf": ["daf"], "application/vnd.mobius.dis": ["dis"], "application/vnd.mobius.mbk": ["mbk"], "application/vnd.mobius.mqy": ["mqy"], "application/vnd.mobius.msl": ["msl"], "application/vnd.mobius.plc": ["plc"], "application/vnd.mobius.txf": ["txf"], "application/vnd.mophun.application": ["mpn"], "application/vnd.mophun.certificate": ["mpc"], "application/vnd.mozilla.xul+xml": ["xul"], "application/vnd.ms-artgalry": ["cil"], "application/vnd.ms-cab-compressed": ["cab"], "application/vnd.ms-excel": ["xls", "xlm", "xla", "xlc", "xlt", "xlw"], "application/vnd.ms-excel.addin.macroenabled.12": ["xlam"], "application/vnd.ms-excel.sheet.binary.macroenabled.12": ["xlsb"], "application/vnd.ms-excel.sheet.macroenabled.12": ["xlsm"], "application/vnd.ms-excel.template.macroenabled.12": ["xltm"], "application/vnd.ms-fontobject": ["eot"], "application/vnd.ms-htmlhelp": ["chm"], "application/vnd.ms-ims": ["ims"], "application/vnd.ms-lrm": ["lrm"], "application/vnd.ms-officetheme": ["thmx"], "application/vnd.ms-outlook": ["msg"], "application/vnd.ms-pki.seccat": ["cat"], "application/vnd.ms-pki.stl": ["stl"], "application/vnd.ms-powerpoint": ["ppt", "pps", "pot"], "application/vnd.ms-powerpoint.addin.macroenabled.12": ["ppam"], "application/vnd.ms-powerpoint.presentation.macroenabled.12": ["pptm"], "application/vnd.ms-powerpoint.slide.macroenabled.12": ["sldm"], "application/vnd.ms-powerpoint.slideshow.macroenabled.12": ["ppsm"], "application/vnd.ms-powerpoint.template.macroenabled.12": ["potm"], "application/vnd.ms-project": ["mpp", "mpt"], "application/vnd.ms-word.document.macroenabled.12": ["docm"], "application/vnd.ms-word.template.macroenabled.12": ["dotm"], "application/vnd.ms-works": ["wps", "wks", "wcm", "wdb"], "application/vnd.ms-wpl": ["wpl"], "application/vnd.ms-xpsdocument": ["xps"], "application/vnd.mseq": ["mseq"], "application/vnd.musician": ["mus"], "application/vnd.muvee.style": ["msty"], "application/vnd.mynfc": ["taglet"], "application/vnd.neurolanguage.nlu": ["nlu"], "application/vnd.nitf": ["ntf", "nitf"], "application/vnd.noblenet-directory": ["nnd"], "application/vnd.noblenet-sealer": ["nns"], "application/vnd.noblenet-web": ["nnw"], "application/vnd.nokia.n-gage.data": ["ngdat"], "application/vnd.nokia.n-gage.symbian.install": ["n-gage"], "application/vnd.nokia.radio-preset": ["rpst"], "application/vnd.nokia.radio-presets": ["rpss"], "application/vnd.novadigm.edm": ["edm"], "application/vnd.novadigm.edx": ["edx"], "application/vnd.novadigm.ext": ["ext"], "application/vnd.oasis.opendocument.chart": ["odc"], "application/vnd.oasis.opendocument.chart-template": ["otc"], "application/vnd.oasis.opendocument.database": ["odb"], "application/vnd.oasis.opendocument.formula": ["odf"], "application/vnd.oasis.opendocument.formula-template": ["odft"], "application/vnd.oasis.opendocument.graphics": ["odg"], "application/vnd.oasis.opendocument.graphics-template": ["otg"], "application/vnd.oasis.opendocument.image": ["odi"], "application/vnd.oasis.opendocument.image-template": ["oti"], "application/vnd.oasis.opendocument.presentation": ["odp"], "application/vnd.oasis.opendocument.presentation-template": ["otp"], "application/vnd.oasis.opendocument.spreadsheet": ["ods"], "application/vnd.oasis.opendocument.spreadsheet-template": ["ots"], "application/vnd.oasis.opendocument.text": ["odt"], "application/vnd.oasis.opendocument.text-master": ["odm"], "application/vnd.oasis.opendocument.text-template": ["ott"], "application/vnd.oasis.opendocument.text-web": ["oth"], "application/vnd.olpc-sugar": ["xo"], "application/vnd.oma.dd2+xml": ["dd2"], "application/vnd.openofficeorg.extension": ["oxt"], "application/vnd.openxmlformats-officedocument.presentationml.presentation": ["pptx"], "application/vnd.openxmlformats-officedocument.presentationml.slide": ["sldx"], "application/vnd.openxmlformats-officedocument.presentationml.slideshow": ["ppsx"], "application/vnd.openxmlformats-officedocument.presentationml.template": ["potx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ["xlsx"], "application/vnd.openxmlformats-officedocument.spreadsheetml.template": ["xltx"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ["docx"], "application/vnd.openxmlformats-officedocument.wordprocessingml.template": ["dotx"], "application/vnd.osgeo.mapguide.package": ["mgp"], "application/vnd.osgi.dp": ["dp"], "application/vnd.osgi.subsystem": ["esa"], "application/vnd.palm": ["pdb", "pqa", "oprc"], "application/vnd.pawaafile": ["paw"], "application/vnd.pg.format": ["str"], "application/vnd.pg.osasli": ["ei6"], "application/vnd.picsel": ["efif"], "application/vnd.pmi.widget": ["wg"], "application/vnd.pocketlearn": ["plf"], "application/vnd.powerbuilder6": ["pbd"], "application/vnd.previewsystems.box": ["box"], "application/vnd.proteus.magazine": ["mgz"], "application/vnd.publishare-delta-tree": ["qps"], "application/vnd.pvi.ptid1": ["ptid"], "application/vnd.quark.quarkxpress": ["qxd", "qxt", "qwd", "qwt", "qxl", "qxb"], "application/vnd.realvnc.bed": ["bed"], "application/vnd.recordare.musicxml": ["mxl"], "application/vnd.recordare.musicxml+xml": ["musicxml"], "application/vnd.rig.cryptonote": ["cryptonote"], "application/vnd.rim.cod": ["cod"], "application/vnd.rn-realmedia": ["rm"], "application/vnd.rn-realmedia-vbr": ["rmvb"], "application/vnd.route66.link66+xml": ["link66"], "application/vnd.sailingtracker.track": ["st"], "application/vnd.seemail": ["see"], "application/vnd.sema": ["sema"], "application/vnd.semd": ["semd"], "application/vnd.semf": ["semf"], "application/vnd.shana.informed.formdata": ["ifm"], "application/vnd.shana.informed.formtemplate": ["itp"], "application/vnd.shana.informed.interchange": ["iif"], "application/vnd.shana.informed.package": ["ipk"], "application/vnd.simtech-mindmapper": ["twd", "twds"], "application/vnd.smaf": ["mmf"], "application/vnd.smart.teacher": ["teacher"], "application/vnd.solent.sdkm+xml": ["sdkm", "sdkd"], "application/vnd.spotfire.dxp": ["dxp"], "application/vnd.spotfire.sfs": ["sfs"], "application/vnd.stardivision.calc": ["sdc"], "application/vnd.stardivision.draw": ["sda"], "application/vnd.stardivision.impress": ["sdd"], "application/vnd.stardivision.math": ["smf"], "application/vnd.stardivision.writer": ["sdw", "vor"], "application/vnd.stardivision.writer-global": ["sgl"], "application/vnd.stepmania.package": ["smzip"], "application/vnd.stepmania.stepchart": ["sm"], "application/vnd.sun.wadl+xml": ["wadl"], "application/vnd.sun.xml.calc": ["sxc"], "application/vnd.sun.xml.calc.template": ["stc"], "application/vnd.sun.xml.draw": ["sxd"], "application/vnd.sun.xml.draw.template": ["std"], "application/vnd.sun.xml.impress": ["sxi"], "application/vnd.sun.xml.impress.template": ["sti"], "application/vnd.sun.xml.math": ["sxm"], "application/vnd.sun.xml.writer": ["sxw"], "application/vnd.sun.xml.writer.global": ["sxg"], "application/vnd.sun.xml.writer.template": ["stw"], "application/vnd.sus-calendar": ["sus", "susp"], "application/vnd.svd": ["svd"], "application/vnd.symbian.install": ["sis", "sisx"], "application/vnd.syncml+xml": ["xsm"], "application/vnd.syncml.dm+wbxml": ["bdm"], "application/vnd.syncml.dm+xml": ["xdm"], "application/vnd.tao.intent-module-archive": ["tao"], "application/vnd.tcpdump.pcap": ["pcap", "cap", "dmp"], "application/vnd.tmobile-livetv": ["tmo"], "application/vnd.trid.tpt": ["tpt"], "application/vnd.triscape.mxs": ["mxs"], "application/vnd.trueapp": ["tra"], "application/vnd.ufdl": ["ufd", "ufdl"], "application/vnd.uiq.theme": ["utz"], "application/vnd.umajin": ["umj"], "application/vnd.unity": ["unityweb"], "application/vnd.uoml+xml": ["uoml"], "application/vnd.vcx": ["vcx"], "application/vnd.visio": ["vsd", "vst", "vss", "vsw"], "application/vnd.visionary": ["vis"], "application/vnd.vsf": ["vsf"], "application/vnd.wap.wbxml": ["wbxml"], "application/vnd.wap.wmlc": ["wmlc"], "application/vnd.wap.wmlscriptc": ["wmlsc"], "application/vnd.webturbo": ["wtb"], "application/vnd.wolfram.player": ["nbp"], "application/vnd.wordperfect": ["wpd"], "application/vnd.wqd": ["wqd"], "application/vnd.wt.stf": ["stf"], "application/vnd.xara": ["xar"], "application/vnd.xfdl": ["xfdl"], "application/vnd.yamaha.hv-dic": ["hvd"], "application/vnd.yamaha.hv-script": ["hvs"], "application/vnd.yamaha.hv-voice": ["hvp"], "application/vnd.yamaha.openscoreformat": ["osf"], "application/vnd.yamaha.openscoreformat.osfpvg+xml": ["osfpvg"], "application/vnd.yamaha.smaf-audio": ["saf"], "application/vnd.yamaha.smaf-phrase": ["spf"], "application/vnd.yellowriver-custom-menu": ["cmp"], "application/vnd.zul": ["zir", "zirz"], "application/vnd.zzazz.deck+xml": ["zaz"], "application/voicexml+xml": ["vxml"], "application/wasm": ["wasm"], "application/widget": ["wgt"], "application/winhlp": ["hlp"], "application/wsdl+xml": ["wsdl"], "application/wspolicy+xml": ["wspolicy"], "application/x-7z-compressed": ["7z"], "application/x-abiword": ["abw"], "application/x-ace-compressed": ["ace"], "application/x-apple-diskimage": [], "application/x-arj": ["arj"], "application/x-authorware-bin": ["aab", "x32", "u32", "vox"], "application/x-authorware-map": ["aam"], "application/x-authorware-seg": ["aas"], "application/x-bcpio": ["bcpio"], "application/x-bdoc": [], "application/x-bittorrent": ["torrent"], "application/x-blorb": ["blb", "blorb"], "application/x-bzip": ["bz"], "application/x-bzip2": ["bz2", "boz"], "application/x-cbr": ["cbr", "cba", "cbt", "cbz", "cb7"], "application/x-cdlink": ["vcd"], "application/x-cfs-compressed": ["cfs"], "application/x-chat": ["chat"], "application/x-chess-pgn": ["pgn"], "application/x-chrome-extension": ["crx"], "application/x-cocoa": ["cco"], "application/x-conference": ["nsc"], "application/x-cpio": ["cpio"], "application/x-csh": ["csh"], "application/x-debian-package": ["udeb"], "application/x-dgc-compressed": ["dgc"], "application/x-director": ["dir", "dcr", "dxr", "cst", "cct", "cxt", "w3d", "fgd", "swa"], "application/x-doom": ["wad"], "application/x-dtbncx+xml": ["ncx"], "application/x-dtbook+xml": ["dtb"], "application/x-dtbresource+xml": ["res"], "application/x-dvi": ["dvi"], "application/x-envoy": ["evy"], "application/x-eva": ["eva"], "application/x-font-bdf": ["bdf"], "application/x-font-ghostscript": ["gsf"], "application/x-font-linux-psf": ["psf"], "application/x-font-pcf": ["pcf"], "application/x-font-snf": ["snf"], "application/x-font-type1": ["pfa", "pfb", "pfm", "afm"], "application/x-freearc": ["arc"], "application/x-futuresplash": ["spl"], "application/x-gca-compressed": ["gca"], "application/x-glulx": ["ulx"], "application/x-gnumeric": ["gnumeric"], "application/x-gramps-xml": ["gramps"], "application/x-gtar": ["gtar"], "application/x-hdf": ["hdf"], "application/x-httpd-php": ["php"], "application/x-install-instructions": ["install"], "application/x-iso9660-image": [], "application/x-java-archive-diff": ["jardiff"], "application/x-java-jnlp-file": ["jnlp"], "application/x-latex": ["latex"], "application/x-lua-bytecode": ["luac"], "application/x-lzh-compressed": ["lzh", "lha"], "application/x-makeself": ["run"], "application/x-mie": ["mie"], "application/x-mobipocket-ebook": ["prc", "mobi"], "application/x-ms-application": ["application"], "application/x-ms-shortcut": ["lnk"], "application/x-ms-wmd": ["wmd"], "application/x-ms-wmz": ["wmz"], "application/x-ms-xbap": ["xbap"], "application/x-msaccess": ["mdb"], "application/x-msbinder": ["obd"], "application/x-mscardfile": ["crd"], "application/x-msclip": ["clp"], "application/x-msdos-program": [], "application/x-msdownload": ["com", "bat"], "application/x-msmediaview": ["mvb", "m13", "m14"], "application/x-msmetafile": ["wmf", "emf", "emz"], "application/x-msmoney": ["mny"], "application/x-mspublisher": ["pub"], "application/x-msschedule": ["scd"], "application/x-msterminal": ["trm"], "application/x-mswrite": ["wri"], "application/x-netcdf": ["nc", "cdf"], "application/x-ns-proxy-autoconfig": ["pac"], "application/x-nzb": ["nzb"], "application/x-perl": ["pl", "pm"], "application/x-pilot": [], "application/x-pkcs12": ["p12", "pfx"], "application/x-pkcs7-certificates": ["p7b", "spc"], "application/x-pkcs7-certreqresp": ["p7r"], "application/x-rar-compressed": ["rar"], "application/x-redhat-package-manager": ["rpm"], "application/x-research-info-systems": ["ris"], "application/x-sea": ["sea"], "application/x-sh": ["sh"], "application/x-shar": ["shar"], "application/x-shockwave-flash": ["swf"], "application/x-silverlight-app": ["xap"], "application/x-sql": ["sql"], "application/x-stuffit": ["sit"], "application/x-stuffitx": ["sitx"], "application/x-subrip": ["srt"], "application/x-sv4cpio": ["sv4cpio"], "application/x-sv4crc": ["sv4crc"], "application/x-t3vm-image": ["t3"], "application/x-tads": ["gam"], "application/x-tar": ["tar"], "application/x-tcl": ["tcl", "tk"], "application/x-tex": ["tex"], "application/x-tex-tfm": ["tfm"], "application/x-texinfo": ["texinfo", "texi"], "application/x-tgif": ["obj"], "application/x-ustar": ["ustar"], "application/x-virtualbox-hdd": ["hdd"], "application/x-virtualbox-ova": ["ova"], "application/x-virtualbox-ovf": ["ovf"], "application/x-virtualbox-vbox": ["vbox"], "application/x-virtualbox-vbox-extpack": ["vbox-extpack"], "application/x-virtualbox-vdi": ["vdi"], "application/x-virtualbox-vhd": ["vhd"], "application/x-virtualbox-vmdk": ["vmdk"], "application/x-wais-source": ["src"], "application/x-web-app-manifest+json": ["webapp"], "application/x-x509-ca-cert": ["der", "crt", "pem"], "application/x-xfig": ["fig"], "application/x-xliff+xml": ["xlf"], "application/x-xpinstall": ["xpi"], "application/x-xz": ["xz"], "application/x-zmachine": ["z1", "z2", "z3", "z4", "z5", "z6", "z7", "z8"], "application/xaml+xml": ["xaml"], "application/xcap-diff+xml": ["xdf"], "application/xenc+xml": ["xenc"], "application/xhtml+xml": ["xhtml", "xht"], "application/xml": ["xml", "xsl", "xsd", "rng"], "application/xml-dtd": ["dtd"], "application/xop+xml": ["xop"], "application/xproc+xml": ["xpl"], "application/xslt+xml": ["xslt"], "application/xspf+xml": ["xspf"], "application/xv+xml": ["mxml", "xhvml", "xvml", "xvm"], "application/yang": ["yang"], "application/yin+xml": ["yin"], "application/zip": ["zip"], "audio/3gpp": [], "audio/adpcm": ["adp"], "audio/basic": ["au", "snd"], "audio/midi": ["mid", "midi", "kar", "rmi"], "audio/mp3": [], "audio/mp4": ["m4a", "mp4a"], "audio/mpeg": ["mpga", "mp2", "mp2a", "mp3", "m2a", "m3a"], "audio/ogg": ["oga", "ogg", "spx"], "audio/s3m": ["s3m"], "audio/silk": ["sil"], "audio/vnd.dece.audio": ["uva", "uvva"], "audio/vnd.digital-winds": ["eol"], "audio/vnd.dra": ["dra"], "audio/vnd.dts": ["dts"], "audio/vnd.dts.hd": ["dtshd"], "audio/vnd.lucent.voice": ["lvp"], "audio/vnd.ms-playready.media.pya": ["pya"], "audio/vnd.nuera.ecelp4800": ["ecelp4800"], "audio/vnd.nuera.ecelp7470": ["ecelp7470"], "audio/vnd.nuera.ecelp9600": ["ecelp9600"], "audio/vnd.rip": ["rip"], "audio/wav": ["wav"], "audio/wave": [], "audio/webm": ["weba"], "audio/x-aac": ["aac"], "audio/x-aiff": ["aif", "aiff", "aifc"], "audio/x-caf": ["caf"], "audio/x-flac": ["flac"], "audio/x-m4a": [], "audio/x-matroska": ["mka"], "audio/x-mpegurl": ["m3u"], "audio/x-ms-wax": ["wax"], "audio/x-ms-wma": ["wma"], "audio/x-pn-realaudio": ["ram", "ra"], "audio/x-pn-realaudio-plugin": ["rmp"], "audio/x-realaudio": [], "audio/x-wav": [], "audio/xm": ["xm"], "chemical/x-cdx": ["cdx"], "chemical/x-cif": ["cif"], "chemical/x-cmdf": ["cmdf"], "chemical/x-cml": ["cml"], "chemical/x-csml": ["csml"], "chemical/x-xyz": ["xyz"], "font/collection": ["ttc"], "font/otf": ["otf"], "font/ttf": ["ttf"], "font/woff": ["woff"], "font/woff2": ["woff2"], "image/apng": ["apng"], "image/bmp": ["bmp"], "image/cgm": ["cgm"], "image/g3fax": ["g3"], "image/gif": ["gif"], "image/ief": ["ief"], "image/jp2": ["jp2", "jpg2"], "image/jpeg": ["jpeg", "jpg", "jpe"], "image/jpm": ["jpm"], "image/jpx": ["jpx", "jpf"], "image/ktx": ["ktx"], "image/png": ["png"], "image/prs.btif": ["btif"], "image/sgi": ["sgi"], "image/svg+xml": ["svg", "svgz"], "image/tiff": ["tiff", "tif"], "image/vnd.adobe.photoshop": ["psd"], "image/vnd.dece.graphic": ["uvi", "uvvi", "uvg", "uvvg"], "image/vnd.djvu": ["djvu", "djv"], "image/vnd.dvb.subtitle": [], "image/vnd.dwg": ["dwg"], "image/vnd.dxf": ["dxf"], "image/vnd.fastbidsheet": ["fbs"], "image/vnd.fpx": ["fpx"], "image/vnd.fst": ["fst"], "image/vnd.fujixerox.edmics-mmr": ["mmr"], "image/vnd.fujixerox.edmics-rlc": ["rlc"], "image/vnd.ms-modi": ["mdi"], "image/vnd.ms-photo": ["wdp"], "image/vnd.net-fpx": ["npx"], "image/vnd.wap.wbmp": ["wbmp"], "image/vnd.xiff": ["xif"], "image/webp": ["webp"], "image/x-3ds": ["3ds"], "image/x-cmu-raster": ["ras"], "image/x-cmx": ["cmx"], "image/x-freehand": ["fh", "fhc", "fh4", "fh5", "fh7"], "image/x-icon": ["ico"], "image/x-jng": ["jng"], "image/x-mrsid-image": ["sid"], "image/x-ms-bmp": [], "image/x-pcx": ["pcx"], "image/x-pict": ["pic", "pct"], "image/x-portable-anymap": ["pnm"], "image/x-portable-bitmap": ["pbm"], "image/x-portable-graymap": ["pgm"], "image/x-portable-pixmap": ["ppm"], "image/x-rgb": ["rgb"], "image/x-tga": ["tga"], "image/x-xbitmap": ["xbm"], "image/x-xpixmap": ["xpm"], "image/x-xwindowdump": ["xwd"], "message/rfc822": ["eml", "mime"], "model/gltf+json": ["gltf"], "model/gltf-binary": ["glb"], "model/iges": ["igs", "iges"], "model/mesh": ["msh", "mesh", "silo"], "model/vnd.collada+xml": ["dae"], "model/vnd.dwf": ["dwf"], "model/vnd.gdl": ["gdl"], "model/vnd.gtw": ["gtw"], "model/vnd.mts": ["mts"], "model/vnd.vtu": ["vtu"], "model/vrml": ["wrl", "vrml"], "model/x3d+binary": ["x3db", "x3dbz"], "model/x3d+vrml": ["x3dv", "x3dvz"], "model/x3d+xml": ["x3d", "x3dz"], "text/cache-manifest": ["appcache", "manifest"], "text/calendar": ["ics", "ifb"], "text/coffeescript": ["coffee", "litcoffee"], "text/css": ["css"], "text/csv": ["csv"], "text/hjson": ["hjson"], "text/html": ["html", "htm", "shtml"], "text/jade": ["jade"], "text/jsx": ["jsx"], "text/less": ["less"], "text/markdown": ["markdown", "md"], "text/mathml": ["mml"], "text/n3": ["n3"], "text/plain": ["txt", "text", "conf", "def", "list", "log", "in", "ini"], "text/prs.lines.tag": ["dsc"], "text/richtext": ["rtx"], "text/rtf": [], "text/sgml": ["sgml", "sgm"], "text/slim": ["slim", "slm"], "text/stylus": ["stylus", "styl"], "text/tab-separated-values": ["tsv"], "text/troff": ["t", "tr", "roff", "man", "me", "ms"], "text/turtle": ["ttl"], "text/uri-list": ["uri", "uris", "urls"], "text/vcard": ["vcard"], "text/vnd.curl": ["curl"], "text/vnd.curl.dcurl": ["dcurl"], "text/vnd.curl.mcurl": ["mcurl"], "text/vnd.curl.scurl": ["scurl"], "text/vnd.dvb.subtitle": ["sub"], "text/vnd.fly": ["fly"], "text/vnd.fmi.flexstor": ["flx"], "text/vnd.graphviz": ["gv"], "text/vnd.in3d.3dml": ["3dml"], "text/vnd.in3d.spot": ["spot"], "text/vnd.sun.j2me.app-descriptor": ["jad"], "text/vnd.wap.wml": ["wml"], "text/vnd.wap.wmlscript": ["wmls"], "text/vtt": ["vtt"], "text/x-asm": ["s", "asm"], "text/x-c": ["c", "cc", "cxx", "cpp", "h", "hh", "dic"], "text/x-component": ["htc"], "text/x-fortran": ["f", "for", "f77", "f90"], "text/x-handlebars-template": ["hbs"], "text/x-java-source": ["java"], "text/x-lua": ["lua"], "text/x-markdown": ["mkd"], "text/x-nfo": ["nfo"], "text/x-opml": ["opml"], "text/x-org": [], "text/x-pascal": ["p", "pas"], "text/x-processing": ["pde"], "text/x-sass": ["sass"], "text/x-scss": ["scss"], "text/x-setext": ["etx"], "text/x-sfv": ["sfv"], "text/x-suse-ymp": ["ymp"], "text/x-uuencode": ["uu"], "text/x-vcalendar": ["vcs"], "text/x-vcard": ["vcf"], "text/xml": [], "text/yaml": ["yaml", "yml"], "video/3gpp": ["3gp", "3gpp"], "video/3gpp2": ["3g2"], "video/h261": ["h261"], "video/h263": ["h263"], "video/h264": ["h264"], "video/jpeg": ["jpgv"], "video/jpm": ["jpgm"], "video/mj2": ["mj2", "mjp2"], "video/mp2t": ["ts"], "video/mp4": ["mp4", "mp4v", "mpg4"], "video/mpeg": ["mpeg", "mpg", "mpe", "m1v", "m2v"], "video/ogg": ["ogv"], "video/quicktime": ["qt", "mov"], "video/vnd.dece.hd": ["uvh", "uvvh"], "video/vnd.dece.mobile": ["uvm", "uvvm"], "video/vnd.dece.pd": ["uvp", "uvvp"], "video/vnd.dece.sd": ["uvs", "uvvs"], "video/vnd.dece.video": ["uvv", "uvvv"], "video/vnd.dvb.file": ["dvb"], "video/vnd.fvt": ["fvt"], "video/vnd.mpegurl": ["mxu", "m4u"], "video/vnd.ms-playready.media.pyv": ["pyv"], "video/vnd.uvvu.mp4": ["uvu", "uvvu"], "video/vnd.vivo": ["viv"], "video/webm": ["webm"], "video/x-f4v": ["f4v"], "video/x-fli": ["fli"], "video/x-flv": ["flv"], "video/x-m4v": ["m4v"], "video/x-matroska": ["mkv", "mk3d", "mks"], "video/x-mng": ["mng"], "video/x-ms-asf": ["asf", "asx"], "video/x-ms-vob": ["vob"], "video/x-ms-wm": ["wm"], "video/x-ms-wmv": ["wmv"], "video/x-ms-wmx": ["wmx"], "video/x-ms-wvx": ["wvx"], "video/x-msvideo": ["avi"], "video/x-sgi-movie": ["movie"], "video/x-smv": ["smv"], "x-conference/x-cooltalk": ["ice"] };
   }
 });
 
-// ../../../shrgr/server/node_modules/mime/mime.js
+// ../../shrgr/server/node_modules/mime/mime.js
 var require_mime = __commonJS({
-  "../../../shrgr/server/node_modules/mime/mime.js"(exports, module) {
+  "../../shrgr/server/node_modules/mime/mime.js"(exports, module) {
     var path8 = __require("path");
     var fs8 = __require("fs");
     function Mime() {
@@ -19841,9 +19856,9 @@ var require_mime = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/send/node_modules/ms/index.js
+// ../../shrgr/server/node_modules/send/node_modules/ms/index.js
 var require_ms2 = __commonJS({
-  "../../../shrgr/server/node_modules/send/node_modules/ms/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/send/node_modules/ms/index.js"(exports, module) {
     var s = 1e3;
     var m = s * 60;
     var h = m * 60;
@@ -19957,9 +19972,9 @@ var require_ms2 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/range-parser/index.js
+// ../../shrgr/server/node_modules/range-parser/index.js
 var require_range_parser = __commonJS({
-  "../../../shrgr/server/node_modules/range-parser/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/range-parser/index.js"(exports, module) {
     "use strict";
     module.exports = rangeParser;
     function rangeParser(size, str, options) {
@@ -20038,9 +20053,9 @@ var require_range_parser = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/send/index.js
+// ../../shrgr/server/node_modules/send/index.js
 var require_send = __commonJS({
-  "../../../shrgr/server/node_modules/send/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/send/index.js"(exports, module) {
     "use strict";
     var createError = require_http_errors();
     var debug = require_src()("send");
@@ -20583,9 +20598,9 @@ var require_send = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/forwarded/index.js
+// ../../shrgr/server/node_modules/forwarded/index.js
 var require_forwarded = __commonJS({
-  "../../../shrgr/server/node_modules/forwarded/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/forwarded/index.js"(exports, module) {
     "use strict";
     module.exports = forwarded;
     function forwarded(req) {
@@ -20630,9 +20645,9 @@ var require_forwarded = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/ipaddr.js/lib/ipaddr.js
+// ../../shrgr/server/node_modules/ipaddr.js/lib/ipaddr.js
 var require_ipaddr = __commonJS({
-  "../../../shrgr/server/node_modules/ipaddr.js/lib/ipaddr.js"(exports, module) {
+  "../../shrgr/server/node_modules/ipaddr.js/lib/ipaddr.js"(exports, module) {
     (function() {
       var expandIPv6, ipaddr, ipv4Part, ipv4Regexes, ipv6Part, ipv6Regexes, matchCIDR, root, zoneIndex;
       ipaddr = {};
@@ -20682,7 +20697,7 @@ var require_ipaddr = __commonJS({
         }
         return defaultName;
       };
-      ipaddr.IPv4 = function() {
+      ipaddr.IPv4 = (function() {
         function IPv4(octets) {
           var k, len, octet;
           if (octets.length !== 4) {
@@ -20767,7 +20782,7 @@ var require_ipaddr = __commonJS({
           return 32 - cidr;
         };
         return IPv4;
-      }();
+      })();
       ipv4Part = "(0?\\d+|0x[a-f0-9]+)";
       ipv4Regexes = {
         fourOctet: new RegExp("^" + ipv4Part + "\\." + ipv4Part + "\\." + ipv4Part + "\\." + ipv4Part + "$", "i"),
@@ -20783,7 +20798,7 @@ var require_ipaddr = __commonJS({
           }
         };
         if (match = string.match(ipv4Regexes.fourOctet)) {
-          return function() {
+          return (function() {
             var k, len, ref, results;
             ref = match.slice(1, 6);
             results = [];
@@ -20792,25 +20807,25 @@ var require_ipaddr = __commonJS({
               results.push(parseIntAuto(part));
             }
             return results;
-          }();
+          })();
         } else if (match = string.match(ipv4Regexes.longValue)) {
           value = parseIntAuto(match[1]);
           if (value > 4294967295 || value < 0) {
             throw new Error("ipaddr: address outside defined range");
           }
-          return function() {
+          return (function() {
             var k, results;
             results = [];
             for (shift = k = 0; k <= 24; shift = k += 8) {
               results.push(value >> shift & 255);
             }
             return results;
-          }().reverse();
+          })().reverse();
         } else {
           return null;
         }
       };
-      ipaddr.IPv6 = function() {
+      ipaddr.IPv6 = (function() {
         function IPv6(parts, zoneId) {
           var i, k, l, len, part, ref;
           if (parts.length === 16) {
@@ -20870,7 +20885,7 @@ var require_ipaddr = __commonJS({
         };
         IPv6.prototype.toNormalizedString = function() {
           var addr, part, suffix;
-          addr = function() {
+          addr = (function() {
             var k, len, ref, results;
             ref = this.parts;
             results = [];
@@ -20879,7 +20894,7 @@ var require_ipaddr = __commonJS({
               results.push(part.toString(16));
             }
             return results;
-          }.call(this).join(":");
+          }).call(this).join(":");
           suffix = "";
           if (this.zoneId) {
             suffix = "%" + this.zoneId;
@@ -20888,7 +20903,7 @@ var require_ipaddr = __commonJS({
         };
         IPv6.prototype.toFixedLengthString = function() {
           var addr, part, suffix;
-          addr = function() {
+          addr = (function() {
             var k, len, ref, results;
             ref = this.parts;
             results = [];
@@ -20897,7 +20912,7 @@ var require_ipaddr = __commonJS({
               results.push(part.toString(16).padStart(4, "0"));
             }
             return results;
-          }.call(this).join(":");
+          }).call(this).join(":");
           suffix = "";
           if (this.zoneId) {
             suffix = "%" + this.zoneId;
@@ -20982,7 +20997,7 @@ var require_ipaddr = __commonJS({
           return 128 - cidr;
         };
         return IPv6;
-      }();
+      })();
       ipv6Part = "(?:[0-9a-f]+::?)+";
       zoneIndex = "%[0-9a-z]{1,}";
       ipv6Regexes = {
@@ -21026,7 +21041,7 @@ var require_ipaddr = __commonJS({
         if (string[string.length - 1] === ":") {
           string = string.slice(0, -1);
         }
-        parts = function() {
+        parts = (function() {
           var k, len, ref, results;
           ref = string.split(":");
           results = [];
@@ -21035,7 +21050,7 @@ var require_ipaddr = __commonJS({
             results.push(parseInt(part, 16));
           }
           return results;
-        }();
+        })();
         return {
           parts,
           zoneId
@@ -21252,9 +21267,9 @@ var require_ipaddr = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/proxy-addr/index.js
+// ../../shrgr/server/node_modules/proxy-addr/index.js
 var require_proxy_addr = __commonJS({
-  "../../../shrgr/server/node_modules/proxy-addr/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/proxy-addr/index.js"(exports, module) {
     "use strict";
     module.exports = proxyaddr;
     module.exports.all = alladdrs;
@@ -21427,9 +21442,9 @@ var require_proxy_addr = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/utils.js
+// ../../shrgr/server/node_modules/express/lib/utils.js
 var require_utils2 = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/utils.js"(exports) {
+  "../../shrgr/server/node_modules/express/lib/utils.js"(exports) {
     "use strict";
     var Buffer2 = require_safe_buffer().Buffer;
     var contentDisposition = require_content_disposition();
@@ -21565,9 +21580,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/application.js
+// ../../shrgr/server/node_modules/express/lib/application.js
 var require_application = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/application.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/application.js"(exports, module) {
     "use strict";
     var finalhandler = require_finalhandler();
     var Router20 = require_router();
@@ -21841,9 +21856,9 @@ var require_application = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/negotiator/lib/charset.js
+// ../../shrgr/server/node_modules/negotiator/lib/charset.js
 var require_charset = __commonJS({
-  "../../../shrgr/server/node_modules/negotiator/lib/charset.js"(exports, module) {
+  "../../shrgr/server/node_modules/negotiator/lib/charset.js"(exports, module) {
     "use strict";
     module.exports = preferredCharsets;
     module.exports.preferredCharsets = preferredCharsets;
@@ -21928,9 +21943,9 @@ var require_charset = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/negotiator/lib/encoding.js
+// ../../shrgr/server/node_modules/negotiator/lib/encoding.js
 var require_encoding = __commonJS({
-  "../../../shrgr/server/node_modules/negotiator/lib/encoding.js"(exports, module) {
+  "../../shrgr/server/node_modules/negotiator/lib/encoding.js"(exports, module) {
     "use strict";
     module.exports = preferredEncodings;
     module.exports.preferredEncodings = preferredEncodings;
@@ -22041,9 +22056,9 @@ var require_encoding = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/negotiator/lib/language.js
+// ../../shrgr/server/node_modules/negotiator/lib/language.js
 var require_language = __commonJS({
-  "../../../shrgr/server/node_modules/negotiator/lib/language.js"(exports, module) {
+  "../../shrgr/server/node_modules/negotiator/lib/language.js"(exports, module) {
     "use strict";
     module.exports = preferredLanguages;
     module.exports.preferredLanguages = preferredLanguages;
@@ -22136,9 +22151,9 @@ var require_language = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/negotiator/lib/mediaType.js
+// ../../shrgr/server/node_modules/negotiator/lib/mediaType.js
 var require_mediaType = __commonJS({
-  "../../../shrgr/server/node_modules/negotiator/lib/mediaType.js"(exports, module) {
+  "../../shrgr/server/node_modules/negotiator/lib/mediaType.js"(exports, module) {
     "use strict";
     module.exports = preferredMediaTypes;
     module.exports.preferredMediaTypes = preferredMediaTypes;
@@ -22292,9 +22307,9 @@ var require_mediaType = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/negotiator/index.js
+// ../../shrgr/server/node_modules/negotiator/index.js
 var require_negotiator = __commonJS({
-  "../../../shrgr/server/node_modules/negotiator/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/negotiator/index.js"(exports, module) {
     "use strict";
     var preferredCharsets = require_charset();
     var preferredEncodings = require_encoding();
@@ -22347,9 +22362,9 @@ var require_negotiator = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/accepts/index.js
+// ../../shrgr/server/node_modules/accepts/index.js
 var require_accepts = __commonJS({
-  "../../../shrgr/server/node_modules/accepts/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/accepts/index.js"(exports, module) {
     "use strict";
     var Negotiator = require_negotiator();
     var mime = require_mime_types();
@@ -22428,9 +22443,9 @@ var require_accepts = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/request.js
+// ../../shrgr/server/node_modules/express/lib/request.js
 var require_request = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/request.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/request.js"(exports, module) {
     "use strict";
     var accepts = require_accepts();
     var deprecate = require_depd()("express");
@@ -22592,9 +22607,9 @@ var require_request = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/cookie-signature/index.js
+// ../../shrgr/server/node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
-  "../../../shrgr/server/node_modules/cookie-signature/index.js"(exports) {
+  "../../shrgr/server/node_modules/cookie-signature/index.js"(exports) {
     var crypto3 = __require("crypto");
     exports.sign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
@@ -22613,9 +22628,9 @@ var require_cookie_signature = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/cookie/index.js
+// ../../shrgr/server/node_modules/cookie/index.js
 var require_cookie = __commonJS({
-  "../../../shrgr/server/node_modules/cookie/index.js"(exports) {
+  "../../shrgr/server/node_modules/cookie/index.js"(exports) {
     "use strict";
     exports.parse = parse;
     exports.serialize = serialize;
@@ -22779,9 +22794,9 @@ var require_cookie = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/vary/index.js
+// ../../shrgr/server/node_modules/vary/index.js
 var require_vary = __commonJS({
-  "../../../shrgr/server/node_modules/vary/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/vary/index.js"(exports, module) {
     "use strict";
     module.exports = vary;
     module.exports.append = append;
@@ -22852,9 +22867,9 @@ var require_vary = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/response.js
+// ../../shrgr/server/node_modules/express/lib/response.js
 var require_response = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/response.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/response.js"(exports, module) {
     "use strict";
     var Buffer2 = require_safe_buffer().Buffer;
     var contentDisposition = require_content_disposition();
@@ -22920,6 +22935,7 @@ var require_response = __commonJS({
         chunk = statuses.message[chunk];
       }
       switch (typeof chunk) {
+        // string defaulting to html
         case "string":
           if (!this.get("Content-Type")) {
             this.type("html");
@@ -23382,6 +23398,7 @@ var require_response = __commonJS({
               return "\\u003e";
             case 38:
               return "\\u0026";
+            /* istanbul ignore next: unreachable default */
             default:
               return c;
           }
@@ -23392,9 +23409,9 @@ var require_response = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/serve-static/index.js
+// ../../shrgr/server/node_modules/serve-static/index.js
 var require_serve_static = __commonJS({
-  "../../../shrgr/server/node_modules/serve-static/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/serve-static/index.js"(exports, module) {
     "use strict";
     var encodeUrl = require_encodeurl();
     var escapeHtml = require_escape_html();
@@ -23497,9 +23514,9 @@ var require_serve_static = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/lib/express.js
+// ../../shrgr/server/node_modules/express/lib/express.js
 var require_express = __commonJS({
-  "../../../shrgr/server/node_modules/express/lib/express.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/lib/express.js"(exports, module) {
     "use strict";
     var bodyParser = require_body_parser();
     var EventEmitter = __require("events").EventEmitter;
@@ -23566,18 +23583,18 @@ var require_express = __commonJS({
   }
 });
 
-// ../../../shrgr/server/node_modules/express/index.js
+// ../../shrgr/server/node_modules/express/index.js
 var require_express2 = __commonJS({
-  "../../../shrgr/server/node_modules/express/index.js"(exports, module) {
+  "../../shrgr/server/node_modules/express/index.js"(exports, module) {
     "use strict";
     module.exports = require_express();
   }
 });
 
-// dist/routes/history.js
+// server/dist/routes/history.js
 var import_express7, historyRouter, billsHistoryHandler;
 var init_history = __esm({
-  "dist/routes/history.js"() {
+  "server/dist/routes/history.js"() {
     import_express7 = __toESM(require_express2(), 1);
     init_db();
     historyRouter = (0, import_express7.Router)();
@@ -23643,7 +23660,7 @@ var init_history = __esm({
   }
 });
 
-// dist/routes/bills.js
+// server/dist/routes/bills.js
 var bills_exports = {};
 __export(bills_exports, {
   billsRouter: () => billsRouter,
@@ -23999,6 +24016,7 @@ function unapplyByType(bill) {
     case "PluralityAdd":
     case "LoanOut":
       break;
+    /* 已按 source_bill_id 删除 */
     case "PluralityDel":
     case "LoanBack": {
       db.prepare(`UPDATE position_member SET end_date = ? WHERE employee_head_id = ? AND assignment_type IN (2,3) AND end_date = ?`).run(OPEN_END, headId, plan);
@@ -24056,7 +24074,7 @@ function posShape(headId) {
 }
 var import_express9, billsRouter, PREFIX, TITLE, transit;
 var init_bills = __esm({
-  "dist/routes/bills.js"() {
+  "server/dist/routes/bills.js"() {
     import_express9 = __toESM(require_express2(), 1);
     init_db();
     init_history();
@@ -24735,17 +24753,17 @@ var init_bills = __esm({
   }
 });
 
-// bundle-entry.mjs
+// server/bundle-entry.mjs
 init_db();
 
-// dist/hr-app.js
+// server/dist/hr-app.js
 var import_express20 = __toESM(require_express2(), 1);
 init_db();
 import fs7 from "node:fs";
 import path7 from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 
-// dist/routes/org.js
+// server/dist/routes/org.js
 var import_express = __toESM(require_express2(), 1);
 init_db();
 var orgRouter = (0, import_express.Router)();
@@ -25179,7 +25197,7 @@ orgRouter.put("/gradeplan/:kind/:id", wrap((req, res) => {
   ok(res, { data: true });
 }));
 
-// dist/routes/positions.js
+// server/dist/routes/positions.js
 var import_express2 = __toESM(require_express2(), 1);
 init_db();
 var positionRouter = (0, import_express2.Router)();
@@ -25348,11 +25366,11 @@ positionRouter.delete("/positions/:headId", wrap((req, res) => {
   ok(res, { headId, deleted: 1, journalId });
 }));
 
-// dist/routes/sys.js
+// server/dist/routes/sys.js
 var import_express3 = __toESM(require_express2(), 1);
 init_db();
 
-// dist/roster.js
+// server/dist/roster.js
 init_db();
 var EXPORT_FIELD_DEFS = [
   { key: "Code", label: "\u5DE5\u53F7", sensitive: false },
@@ -25418,7 +25436,7 @@ var buildRosterCsv = (fields) => {
   return "\uFEFF" + lines.join("\r\n");
 };
 
-// dist/routes/sys.js
+// server/dist/routes/sys.js
 import { createHash } from "node:crypto";
 var sysRouter = (0, import_express3.Router)();
 sysRouter.get("/dictionaries", (req, res) => {
@@ -25653,13 +25671,13 @@ sysRouter.get("/exports/:id/download", (req, res) => {
   res.send(csv);
 });
 
-// dist/routes/emp.js
+// server/dist/routes/emp.js
 var import_express5 = __toESM(require_express2(), 1);
 init_db();
 import fs3 from "node:fs";
 import path3 from "node:path";
 
-// dist/routes/attachments.js
+// server/dist/routes/attachments.js
 var import_express4 = __toESM(require_express2(), 1);
 init_db();
 import fs2 from "node:fs";
@@ -25759,7 +25777,7 @@ attachRouter.delete("/:attId", wrap((req, res) => {
   ok(res, { deleted: true });
 }));
 
-// dist/routes/emp.js
+// server/dist/routes/emp.js
 var empRouter = (0, import_express5.Router)();
 var maskId = (v) => !v ? null : v.length >= 11 ? v.slice(0, 6) + "********" + v.slice(-4) : "****";
 var dictName = new Map(db.prepare(`SELECT id, name FROM dict_item`).all().map((r) => [r.id, r.name]));
@@ -26557,7 +26575,7 @@ empRouter.delete("/employees/:headId/photo", wrap((req, res) => {
   ok(res, { deleted: true });
 }));
 
-// dist/routes/blacklist.js
+// server/dist/routes/blacklist.js
 var import_express6 = __toESM(require_express2(), 1);
 init_db();
 var blacklistRouter = (0, import_express6.Router)();
@@ -26624,10 +26642,10 @@ blacklistRouter.delete("/blacklist/:headId", wrap((req, res) => {
   ok(res, { data: true });
 }));
 
-// dist/hr-app.js
+// server/dist/hr-app.js
 init_history();
 
-// dist/routes/settings.js
+// server/dist/routes/settings.js
 var import_express8 = __toESM(require_express2(), 1);
 init_db();
 var settingsRouter = (0, import_express8.Router)();
@@ -26775,10 +26793,10 @@ stateRulesRouter.put("/:code", wrap((req, res) => {
   ok(res, { data: true });
 }));
 
-// dist/hr-app.js
+// server/dist/hr-app.js
 init_bills();
 
-// dist/routes/contracts.js
+// server/dist/routes/contracts.js
 var import_express10 = __toESM(require_express2(), 1);
 init_db();
 var contractsRouter = (0, import_express10.Router)();
@@ -26830,6 +26848,31 @@ function shape(r) {
     scope: r.scope
   };
 }
+function colText(s) {
+  const v = (k) => String(s[k] ?? "");
+  const pk = Number(s.periodKind);
+  return {
+    emp: `${v("empCode")} ${v("empName")}`.trim(),
+    pos: v("posName"),
+    contractNo: v("contractNo"),
+    typeName: v("typeName"),
+    partyA: v("partyA"),
+    partyRep: v("partyRep"),
+    partyAddr: v("partyAddr"),
+    partyAddrB: v("partyAddrB"),
+    periodKind: pk === 1 ? "\u56FA\u5B9A\u671F\u9650" : pk === 2 ? "\u65E0\u56FA\u5B9A\u671F\u9650" : pk === 3 ? "\u4EE5\u5B8C\u6210\u4E00\u5B9A\u5DE5\u4F5C\u4EFB\u52A1\u4E3A\u671F\u9650" : "",
+    signedOn: v("signedOn"),
+    startDate: v("startDate"),
+    endDate: s.endDate == null || s.endDate === "" ? "\u957F\u671F" : v("endDate"),
+    freeDate: v("freeDate"),
+    termDate: v("termDate"),
+    actualYears: "",
+    statusName: v("statusName"),
+    srcContractNo: v("srcContractNo"),
+    signNo: v("signNo"),
+    remark: v("remark")
+  };
+}
 contractsRouter.get("/", wrap((req, res) => {
   const q = req.query;
   if (q.employeeHeadId) {
@@ -26850,7 +26893,20 @@ contractsRouter.get("/", wrap((req, res) => {
     args.push(`%${q.kw.trim()}%`, `%${q.kw.trim()}%`, `%${q.kw.trim()}%`);
   }
   const rows0 = db.prepare(`SELECT * FROM contract WHERE ${conds.join(" AND ")} ORDER BY created_at DESC`).all(...args);
-  const filtered = q.status ? rows0.filter((r) => statusNameOf(r) === { 1: "\u5C65\u884C\u4E2D", 2: "\u5DF2\u89E3\u9664", 3: "\u5DF2\u7EC8\u6B62", 4: "\u5DF2\u7EED\u7B7E" }[Number(q.status)]) : rows0;
+  let filtered = q.status ? rows0.filter((r) => statusNameOf(r) === { 1: "\u5C65\u884C\u4E2D", 2: "\u5DF2\u89E3\u9664", 3: "\u5DF2\u7EC8\u6B62", 4: "\u5DF2\u7EED\u7B7E" }[Number(q.status)]) : rows0;
+  if (q.cols && q.cols.trim()) {
+    try {
+      const cols = JSON.parse(q.cols);
+      filtered = filtered.filter((r) => {
+        const t = colText(shape(r));
+        return Object.entries(cols).every(([k, v]) => {
+          const needle = String(v).trim().toLowerCase();
+          return !needle || (t[k] ?? "").toLowerCase().includes(needle);
+        });
+      });
+    } catch {
+    }
+  }
   const total = filtered.length;
   ok(res, filtered.slice((page - 1) * size, page * size).map(shape), { total, page, size });
 }));
@@ -26918,7 +26974,7 @@ contractsRouter.delete("/:id/attachments/:attId", wrap((req, res) => {
   ok(res, { deleted: true });
 }));
 
-// dist/routes/infosets.js
+// server/dist/routes/infosets.js
 var import_express11 = __toESM(require_express2(), 1);
 init_db();
 import fs4 from "node:fs";
@@ -27142,15 +27198,15 @@ function fail4042(res) {
   res.status(404).json({ error: { code: "NOT_FOUND", message: "\u8BF7\u6C42\u672A\u547D\u4E2D\u4EFB\u4F55\u7AEF\u70B9\uFF08404\uFF09", traceId: `local-${Date.now()}` } });
 }
 
-// dist/routes/infoset-parse.js
+// server/dist/routes/infoset-parse.js
 var import_express13 = __toESM(require_express2(), 1);
 init_db();
 
-// dist/routes/ai.js
+// server/dist/routes/ai.js
 var import_express12 = __toESM(require_express2(), 1);
 init_db();
 
-// dist/ai/chat-service.js
+// server/dist/ai/chat-service.js
 init_db();
 async function chatOnce(b) {
   const content = (b.content || "").trim();
@@ -27212,7 +27268,7 @@ async function chatOnce(b) {
   return { sessionId, reply, skillHit: null, citations: [] };
 }
 
-// dist/ai/report-service.js
+// server/dist/ai/report-service.js
 init_db();
 function monthlyReport(year, month) {
   const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
@@ -27235,7 +27291,7 @@ function monthlyReport(year, month) {
   };
 }
 
-// dist/ai/bill-service.js
+// server/dist/ai/bill-service.js
 init_db();
 var BILL_FIELD_CONF = {
   resign: {
@@ -27365,7 +27421,7 @@ async function submitBill(kind, employeeHeadId, fields, mode) {
   return { ok: true, billNo: f.billNo, billId: f.id, status, errors: [] };
 }
 
-// dist/routes/ai.js
+// server/dist/routes/ai.js
 var aiRouter = (0, import_express12.Router)();
 var getSetting = () => db.prepare(`SELECT * FROM ai_setting WHERE id = 1`).get() ?? { enabled: 0 };
 var modelReady = () => {
@@ -27630,7 +27686,7 @@ aiRouter.post("/bill/submit", wrap(async (req, res) => {
   ok(res, await submitBill(String(b.kind ?? ""), String(b.employeeHeadId ?? ""), b.fields ?? {}, b.mode ?? "draft"));
 }));
 
-// dist/routes/infoset-parse.js
+// server/dist/routes/infoset-parse.js
 var infosetParseRouter = (0, import_express13.Router)();
 var CONF = {
   education: {
@@ -27898,7 +27954,7 @@ async function chatExtract(system, text) {
   }
 }
 
-// dist/routes/ai-report.js
+// server/dist/routes/ai-report.js
 var import_express14 = __toESM(require_express2(), 1);
 init_db();
 var aiReportRouter = (0, import_express14.Router)();
@@ -27916,6 +27972,7 @@ function guardSql(sql) {
   if (noStr.includes(";"))
     return "\u4EC5\u5141\u8BB8\u5355\u6761\u8BED\u53E5";
   for (const t of DATA_TABLES) {
+    void t;
   }
   return null;
 }
@@ -28159,7 +28216,7 @@ aiReportRouter.get("/presets", wrap((_req, res) => {
   ok(res, PRESETS.map((p, i) => ({ id: i, name: p.make().title, keys: p.keys })));
 }));
 
-// dist/routes/preentry.js
+// server/dist/routes/preentry.js
 var import_express15 = __toESM(require_express2(), 1);
 init_db();
 import fs5 from "node:fs";
@@ -28402,7 +28459,7 @@ var rehireCheckHandler = wrap((req, res) => {
   ok(res, hit ? { headId: hit.id, code: hit.code, name: hit.name, stateName: hit.state_name } : null);
 });
 
-// dist/routes/rec.js
+// server/dist/routes/rec.js
 var import_express16 = __toESM(require_express2(), 1);
 init_db();
 var recRouter = (0, import_express16.Router)();
@@ -28779,7 +28836,7 @@ recRouter.post("/collect/resumes/:id/analyze", wrap((req, res) => {
   ok(res, { id, grade: "", bucket: "", score: 0, comment: "POC \u9636\u6BB5:AI \u5206\u6790\u670D\u52A1\u672A\u90E8\u7F72", filled: [], source: "", tags: null });
 }));
 
-// dist/routes/recruit.js
+// server/dist/routes/recruit.js
 var import_express17 = __toESM(require_express2(), 1);
 init_db();
 import fs6 from "node:fs";
@@ -29018,15 +29075,15 @@ recruitRouter.post("/subs", wrap((req, res) => {
   ok(res, { saved });
 }));
 
-// dist/routes/integrations.js
+// server/dist/routes/integrations.js
 var import_express18 = __toESM(require_express2(), 1);
 init_db();
 import { randomBytes } from "node:crypto";
 
-// dist/wxbridge/exec.js
+// server/dist/wxbridge/exec.js
 init_db();
 
-// dist/ai/ai-menu.js
+// server/dist/ai/ai-menu.js
 var AI_FUNCS = [
   { icon: "\u{1F3E2}", name: "\u7EC4\u7EC7\u67B6\u6784", en: "Org Structure", enk: "org structure company department tree", group: "\u7EC4\u7EC7\u7BA1\u7406", to: "/org", kw: "\u7EC4\u7EC7 \u516C\u53F8 \u90E8\u95E8 \u6811 \u67B6\u6784" },
   { icon: "\u{1F4BC}", name: "\u804C\u4F4D", en: "Positions", enk: "position establishment post", group: "\u7EC4\u7EC7\u7BA1\u7406", to: "/org/positions", kw: "\u804C\u4F4D \u7F16\u5236 \u5C97\u4F4D" },
@@ -29060,7 +29117,7 @@ function matchAiFunc(kw) {
   return hits;
 }
 
-// dist/wxbridge/render.js
+// server/dist/wxbridge/render.js
 var TRUNCATE_LIMIT = 1800;
 function maskSensitive(text) {
   return text.replace(/(\d{3})\d{11}(\d{3}[Xx\d])?/g, (m, a, b) => b ? `${a}*************${b}` : `${a}**********`).replace(/(?<!\d)(1[3-9]\d)\d{4}(\d{4})(?!\d)/g, "$1****$2").replace(/(?<!\d)(\d{4})\d{8,12}(\d{4})(?!\d)/g, "$1**********$2");
@@ -29139,7 +29196,7 @@ function renderReport(r) {
   return lines.join("\n");
 }
 
-// dist/wxbridge/exec.js
+// server/dist/wxbridge/exec.js
 var WORKBENCH_BASE = process.env.WXBRIDGE_BASE_URL || "http://127.0.0.1:8120";
 function getBridgeConfig() {
   const r = db.prepare(`SELECT enabled, channel, triggers, allowFrom, cmdLevel, maskSensitive FROM wx_bridge_config WHERE id = 1`).get();
@@ -29502,7 +29559,7 @@ ${rr.candidates.map((c, i) => `${i + 1}. ${c.code} ${c.name}(${c.posName ?? "\u2
   }
 }
 
-// dist/wxbridge/adapters/testmp.js
+// server/dist/wxbridge/adapters/testmp.js
 init_db();
 import { createHash as createHash2 } from "node:crypto";
 function testmpToken() {
@@ -29594,7 +29651,7 @@ async function handleInbound(xml) {
   return textReply(fromUser, toUser, out);
 }
 
-// dist/routes/integrations.js
+// server/dist/routes/integrations.js
 var integrationsRouter = (0, import_express18.Router)();
 function ensureBridgeConfig() {
   const row = db.prepare(`SELECT bridge_token FROM wx_bridge_config WHERE id = 1`).get();
@@ -29714,7 +29771,7 @@ integrationsRouter.post("/callback/testmp", wrap(async (req, res) => {
   res.send(replyXml ?? "success");
 }));
 
-// dist/routes/reports.js
+// server/dist/routes/reports.js
 var import_express19 = __toESM(require_express2(), 1);
 init_db();
 var reportsRouter = (0, import_express19.Router)();
@@ -29817,7 +29874,7 @@ reportsRouter.get("/roster.csv", wrap((_req, res) => {
   res.send(csv);
 }));
 
-// dist/hr-app.js
+// server/dist/hr-app.js
 var __dirname3 = path7.dirname(fileURLToPath3(import.meta.url));
 function createHrApp(opts = {}) {
   const app = (0, import_express20.default)();
@@ -30032,6 +30089,9 @@ on-finished/index.js:
    *)
 
 body-parser/lib/read.js:
+body-parser/lib/types/raw.js:
+body-parser/lib/types/text.js:
+body-parser/index.js:
   (*!
    * body-parser
    * Copyright(c) 2014-2015 Douglas Christopher Wilson
@@ -30070,38 +30130,10 @@ type-is/index.js:
    *)
 
 body-parser/lib/types/json.js:
-  (*!
-   * body-parser
-   * Copyright(c) 2014 Jonathan Ong
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-body-parser/lib/types/raw.js:
-  (*!
-   * body-parser
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-body-parser/lib/types/text.js:
-  (*!
-   * body-parser
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
 body-parser/lib/types/urlencoded.js:
   (*!
    * body-parser
    * Copyright(c) 2014 Jonathan Ong
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-body-parser/index.js:
-  (*!
-   * body-parser
    * Copyright(c) 2014-2015 Douglas Christopher Wilson
    * MIT Licensed
    *)
@@ -30146,6 +30178,15 @@ finalhandler/index.js:
    *)
 
 express/lib/router/layer.js:
+express/lib/router/route.js:
+express/lib/router/index.js:
+express/lib/middleware/init.js:
+express/lib/middleware/query.js:
+express/lib/view.js:
+express/lib/application.js:
+express/lib/request.js:
+express/lib/express.js:
+express/index.js:
   (*!
    * express
    * Copyright(c) 2009-2013 TJ Holowaychuk
@@ -30159,51 +30200,6 @@ methods/index.js:
    * methods
    * Copyright(c) 2013-2014 TJ Holowaychuk
    * Copyright(c) 2015-2016 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/router/route.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/router/index.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/middleware/init.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/middleware/query.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/view.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
    * MIT Licensed
    *)
 
@@ -30263,18 +30259,10 @@ proxy-addr/index.js:
    *)
 
 express/lib/utils.js:
+express/lib/response.js:
   (*!
    * express
    * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/application.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
    * Copyright(c) 2014-2015 Douglas Christopher Wilson
    * MIT Licensed
    *)
@@ -30296,15 +30284,6 @@ accepts/index.js:
    * MIT Licensed
    *)
 
-express/lib/request.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
 cookie/index.js:
   (*!
    * cookie
@@ -30320,38 +30299,12 @@ vary/index.js:
    * MIT Licensed
    *)
 
-express/lib/response.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
 serve-static/index.js:
   (*!
    * serve-static
    * Copyright(c) 2010 Sencha Inc.
    * Copyright(c) 2011 TJ Holowaychuk
    * Copyright(c) 2014-2016 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/lib/express.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
-   * MIT Licensed
-   *)
-
-express/index.js:
-  (*!
-   * express
-   * Copyright(c) 2009-2013 TJ Holowaychuk
-   * Copyright(c) 2013 Roman Shtylman
-   * Copyright(c) 2014-2015 Douglas Christopher Wilson
    * MIT Licensed
    *)
 */

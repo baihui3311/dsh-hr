@@ -35,7 +35,33 @@ function shape(r) {
         srcContractNo: src?.bill_no ?? null, posName, remark: r.remark, scope: r.scope,
     };
 }
-/* GET /api/emp/contracts — 台账(status/kw/scope/page/size)或按员工 */
+/* 列筛选口径(2026-12-30 用户指定:台账列表字段逐列筛选):cols=JSON{列键:包含串},按显示列文本过滤(不区分大小写),键=下方 colText 的键 */
+function colText(s) {
+    const v = (k) => String(s[k] ?? '');
+    const pk = Number(s.periodKind);
+    return {
+        emp: `${v('empCode')} ${v('empName')}`.trim(),
+        pos: v('posName'),
+        contractNo: v('contractNo'),
+        typeName: v('typeName'),
+        partyA: v('partyA'),
+        partyRep: v('partyRep'),
+        partyAddr: v('partyAddr'),
+        partyAddrB: v('partyAddrB'),
+        periodKind: pk === 1 ? '固定期限' : pk === 2 ? '无固定期限' : pk === 3 ? '以完成一定工作任务为期限' : '',
+        signedOn: v('signedOn'),
+        startDate: v('startDate'),
+        endDate: s.endDate == null || s.endDate === '' ? '长期' : v('endDate'),
+        freeDate: v('freeDate'),
+        termDate: v('termDate'),
+        actualYears: '',
+        statusName: v('statusName'),
+        srcContractNo: v('srcContractNo'),
+        signNo: v('signNo'),
+        remark: v('remark'),
+    };
+}
+/* GET /api/emp/contracts — 台账(status/kw/scope/page/size/cols)或按员工 */
 contractsRouter.get('/', wrap((req, res) => {
     const q = req.query;
     if (q.employeeHeadId) {
@@ -57,7 +83,20 @@ contractsRouter.get('/', wrap((req, res) => {
     }
     const rows0 = db.prepare(`SELECT * FROM contract WHERE ${conds.join(' AND ')} ORDER BY created_at DESC`).all(...args);
     /* 状态筛选按日期现算口径(主系统 ed145d6) */
-    const filtered = q.status ? rows0.filter(r => statusNameOf(r) === { 1: '履行中', 2: '已解除', 3: '已终止', 4: '已续签' }[Number(q.status)]) : rows0;
+    let filtered = q.status ? rows0.filter(r => statusNameOf(r) === { 1: '履行中', 2: '已解除', 3: '已终止', 4: '已续签' }[Number(q.status)]) : rows0;
+    if (q.cols && q.cols.trim()) {
+        try {
+            const cols = JSON.parse(q.cols);
+            filtered = filtered.filter(r => {
+                const t = colText(shape(r));
+                return Object.entries(cols).every(([k, v]) => {
+                    const needle = String(v).trim().toLowerCase();
+                    return !needle || (t[k] ?? '').toLowerCase().includes(needle);
+                });
+            });
+        }
+        catch { /* cols 非法 JSON 时忽略列筛选 */ }
+    }
     const total = filtered.length;
     ok(res, filtered.slice((page - 1) * size, page * size).map(shape), { total, page, size });
 }));
