@@ -83,7 +83,33 @@ contractsRouter.get('/', wrap((req, res) => {
     }
     const rows0 = db.prepare(`SELECT * FROM contract WHERE ${conds.join(' AND ')} ORDER BY created_at DESC`).all(...args);
     /* 状态筛选按日期现算口径(主系统 ed145d6) */
-    let filtered = q.status ? rows0.filter(r => statusNameOf(r) === { 1: '履行中', 2: '已解除', 3: '已终止', 4: '已续签' }[Number(q.status)]) : rows0;
+    let filtered = rows0;
+    const t0 = today();
+    const mA = (n) => { const d = new Date(t0 + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
+    /* 到期核算口径(2026-12-30 用户指定):11=到期未签(已过到期日且该员工此后无新合同) 12=一月到期(今天<=到期日<=+1月) 13=三月到期(+1月<到期日<=+3月) */
+    if (q.status === '11' || q.status === '12' || q.status === '13') {
+        if (q.status === '11') {
+            const latestByEmp = new Map();
+            for (const r of rows0) {
+                const cur = latestByEmp.get(r.employee_head_id);
+                if (!cur || r.created_at > cur)
+                    latestByEmp.set(r.employee_head_id, r.created_at);
+            }
+            filtered = filtered.filter(r => !!(r.end_date && r.end_date < t0) && latestByEmp.get(r.employee_head_id) === r.created_at);
+        }
+        else if (q.status === '12') {
+            const m1 = mA(1);
+            filtered = filtered.filter(r => !!(r.end_date && r.end_date >= t0 && r.end_date <= m1));
+        }
+        else {
+            const m1 = mA(1);
+            const m3 = mA(3);
+            filtered = filtered.filter(r => !!(r.end_date && r.end_date > m1 && r.end_date <= m3));
+        }
+    }
+    else if (q.status) {
+        filtered = filtered.filter(r => statusNameOf(r) === { 1: '履行中', 2: '已解除', 3: '已终止', 4: '已续签' }[Number(q.status)]);
+    }
     if (q.cols && q.cols.trim()) {
         try {
             const cols = JSON.parse(q.cols);

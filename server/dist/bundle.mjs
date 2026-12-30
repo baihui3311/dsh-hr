@@ -26893,7 +26893,33 @@ contractsRouter.get("/", wrap((req, res) => {
     args.push(`%${q.kw.trim()}%`, `%${q.kw.trim()}%`, `%${q.kw.trim()}%`);
   }
   const rows0 = db.prepare(`SELECT * FROM contract WHERE ${conds.join(" AND ")} ORDER BY created_at DESC`).all(...args);
-  let filtered = q.status ? rows0.filter((r) => statusNameOf(r) === { 1: "\u5C65\u884C\u4E2D", 2: "\u5DF2\u89E3\u9664", 3: "\u5DF2\u7EC8\u6B62", 4: "\u5DF2\u7EED\u7B7E" }[Number(q.status)]) : rows0;
+  let filtered = rows0;
+  const t0 = today();
+  const mA = (n) => {
+    const d = /* @__PURE__ */ new Date(t0 + "T00:00:00Z");
+    d.setUTCMonth(d.getUTCMonth() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  if (q.status === "11" || q.status === "12" || q.status === "13") {
+    if (q.status === "11") {
+      const latestByEmp = /* @__PURE__ */ new Map();
+      for (const r of rows0) {
+        const cur = latestByEmp.get(r.employee_head_id);
+        if (!cur || r.created_at > cur)
+          latestByEmp.set(r.employee_head_id, r.created_at);
+      }
+      filtered = filtered.filter((r) => !!(r.end_date && r.end_date < t0) && latestByEmp.get(r.employee_head_id) === r.created_at);
+    } else if (q.status === "12") {
+      const m1 = mA(1);
+      filtered = filtered.filter((r) => !!(r.end_date && r.end_date >= t0 && r.end_date <= m1));
+    } else {
+      const m1 = mA(1);
+      const m3 = mA(3);
+      filtered = filtered.filter((r) => !!(r.end_date && r.end_date > m1 && r.end_date <= m3));
+    }
+  } else if (q.status) {
+    filtered = filtered.filter((r) => statusNameOf(r) === { 1: "\u5C65\u884C\u4E2D", 2: "\u5DF2\u89E3\u9664", 3: "\u5DF2\u7EC8\u6B62", 4: "\u5DF2\u7EED\u7B7E" }[Number(q.status)]);
+  }
   if (q.cols && q.cols.trim()) {
     try {
       const cols = JSON.parse(q.cols);
