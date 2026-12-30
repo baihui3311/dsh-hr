@@ -337,7 +337,7 @@ orgRouter.put('/units/:headId/seal', wrap((req, res) => {
    DEMO 口径:scopes 经安全与权限屏配置,本版恒返回空数组;group_names 存 "A/B/C" 文本,返回按 / 拆分数组 */
 orgRouter.get('/units/:headId/profile', wrap((req, res) => {
     const { headId } = req.params;
-    const h = db.prepare(`SELECT base_duty, company_name, hr_delegate_name, cost_center_code, group_names FROM org_unit_head WHERE id = ?`).get(headId);
+    const h = db.prepare(`SELECT base_duty, company_name, hr_delegate_name, cost_center_code, group_names, business_segment, org_function FROM org_unit_head WHERE id = ?`).get(headId);
     if (!h)
         throw new BizError('CONFLICT', '组织不存在');
     ok(res, {
@@ -346,6 +346,8 @@ orgRouter.get('/units/:headId/profile', wrap((req, res) => {
         hrDelegateName: h.hr_delegate_name,
         costCenterCode: h.cost_center_code,
         groupNames: (h.group_names ?? '').split('/').map(s => s.trim()).filter(Boolean),
+        businessSegment: h.business_segment,
+        orgFunction: h.org_function,
         scopes: [],
     });
 }));
@@ -370,7 +372,7 @@ orgRouter.put('/units/:headId/duty', wrap((req, res) => {
 orgRouter.put('/units/:headId/profile', wrap((req, res) => {
     const { headId } = req.params;
     const b = req.body;
-    const head = db.prepare(`SELECT id, company_name, hr_delegate_name, cost_center_code, group_names, sealed FROM org_unit_head WHERE id = ?`).get(headId);
+    const head = db.prepare(`SELECT id, company_name, hr_delegate_name, cost_center_code, group_names, business_segment, org_function, sealed FROM org_unit_head WHERE id = ?`).get(headId);
     if (!head)
         throw new BizError('CONFLICT', '组织不存在');
     if (head.sealed)
@@ -381,13 +383,15 @@ orgRouter.put('/units/:headId/profile', wrap((req, res) => {
         hr_delegate_name: val(b.hrDelegateName, head.hr_delegate_name),
         cost_center_code: val(b.costCenterCode, head.cost_center_code),
         group_names: val(b.groupNames, head.group_names),
+        business_segment: val(b.businessSegment, head.business_segment),
+        org_function: val(b.orgFunction, head.org_function),
     };
     const journalId = uuid();
-    db.prepare(`UPDATE org_unit_head SET company_name = ?, hr_delegate_name = ?, cost_center_code = ?, group_names = ?, updated_at = ? WHERE id = ?`)
-        .run(next.company_name, next.hr_delegate_name, next.cost_center_code, next.group_names, new Date().toISOString(), headId);
+    db.prepare(`UPDATE org_unit_head SET company_name = ?, hr_delegate_name = ?, cost_center_code = ?, group_names = ?, business_segment = ?, org_function = ?, updated_at = ? WHERE id = ?`)
+        .run(next.company_name, next.hr_delegate_name, next.cost_center_code, next.group_names, next.business_segment, next.org_function, new Date().toISOString(), headId);
     db.prepare(`INSERT INTO write_journal (id, table_name, key_column, key_value, operation, bill_fid, before_json, after_json, created_at)
               VALUES (?,?,?,?,?,?,?,?,?)`)
-        .run(journalId, 'org_unit_head', 'id', headId, 'update', 'ORG-DIMS-' + headId, JSON.stringify({ companyName: head.company_name, hrDelegateName: head.hr_delegate_name, costCenterCode: head.cost_center_code, groupNames: head.group_names }), JSON.stringify({ companyName: next.company_name, hrDelegateName: next.hr_delegate_name, costCenterCode: next.cost_center_code, groupNames: next.group_names }), new Date().toISOString());
+        .run(journalId, 'org_unit_head', 'id', headId, 'update', 'ORG-DIMS-' + headId, JSON.stringify({ companyName: head.company_name, hrDelegateName: head.hr_delegate_name, costCenterCode: head.cost_center_code, groupNames: head.group_names, businessSegment: head.business_segment, orgFunction: head.org_function }), JSON.stringify({ companyName: next.company_name, hrDelegateName: next.hr_delegate_name, costCenterCode: next.cost_center_code, groupNames: next.group_names, businessSegment: next.business_segment, orgFunction: next.org_function }), new Date().toISOString());
     ok(res, { headId, saved: 1, journalId });
 }));
 /* GET /api/org/units/:headId/versions — 历史版本段列表(P53 基本信息·历史版本),现行段=effective_to 为 OPEN_END */
