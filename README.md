@@ -18,7 +18,7 @@ DeepSeek Harness 插件:在宿主侧栏提供「M10 AI HR」入口,面板经 `/d
 
 ## 使用
 
-1. Harness 插件市场安装(或本地 link 本仓库)后重启 Harness
+1. Harness 插件市场安装(或本地 link 本仓库)后重启 Harness;要求 dsh 运行时 ≥0.2.1-rc.2(官方 master 版本;当前主要在 0.4 预览环境验证)
 2. 侧栏「M10 AI HR」即用;数据落 `~/.dsh-hr-personal/data/hrnext.db`,随用随存
 
 ## 本包内容
