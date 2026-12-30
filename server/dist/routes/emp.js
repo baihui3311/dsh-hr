@@ -55,6 +55,25 @@ empRouter.get('/employees', wrap((req, res) => {
         conds.push(`(e.name LIKE ? OR h.code LIKE ?)`);
         args.push(`%${search}%`, `%${search}%`);
     }
+    /* 2026-12-30 用户指定:左树点组织=该组织及全部下级(任意层级)——按 org_unit.long_code 前缀圈后代,
+       员工主任职组织(primary position_member→position_head.org_unit_head_id)落在集合内才计入 */
+    const orgHeadId = (req.query.orgHeadId || '').trim();
+    if (orgHeadId) {
+        const selOrg = db.prepare(`SELECT long_code FROM org_unit WHERE head_id = ? AND effective_to = ?`).get(orgHeadId, OPEN_END);
+        const ids = selOrg
+            ? db.prepare(`SELECT head_id FROM org_unit WHERE effective_to = ? AND (long_code = ? OR long_code LIKE ?)`)
+                .all(OPEN_END, selOrg.long_code, selOrg.long_code + '/%').map(r => r.head_id)
+            : [];
+        if (ids.length) {
+            conds.push(`(SELECT h2.org_unit_head_id FROM position_member m2 JOIN position_head h2 ON h2.id = m2.position_head_id
+        WHERE m2.employee_head_id = e.head_id AND m2.is_primary = 1 AND m2.start_date <= '${date}' AND m2.end_date >= '${date}'
+        ORDER BY m2.start_date DESC LIMIT 1) IN (${ids.map(() => '?').join(',')})`);
+            args.push(...ids);
+        }
+        else {
+            conds.push(`0`);
+        }
+    }
     const where = conds.join(' AND ');
     const total = db.prepare(`SELECT COUNT(*) AS n FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE ${where}`).get(...args).n;
     const rows = db.prepare(`
