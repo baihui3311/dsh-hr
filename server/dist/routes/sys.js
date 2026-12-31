@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { db, ok, fail, uuid } from '../db.js';
+import { db, ok, fail, uuid, wrap } from '../db.js';
 import { EXPORT_FIELD_DEFS, exportRosterRows, exportFieldValues } from '../roster.js';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
@@ -16,6 +16,41 @@ sysRouter.get('/lan-ip', (_req, res) => {
     }
     ok(res, { ip: null });
 });
+/* GET /api/sys/candidate-base — 候选人登记基址自动推导(12-31 用户口径:局域网地址禁止人工填写,插件安装/更新后自主抓取)。
+   独立版(HRNEXT_DB 未设):返回自身局域网基址 http://<lan-ip>:8120;
+   插件内嵌(HRNEXT_DB 已设):探测同机独立版(默认 127.0.0.1:8120,HRNEXT_STANDALONE_BASE 可覆盖)取其局域网基址;
+   每次调用实时推导——IP/端口变化自动自愈;都不可得返回 null(前端提示启动独立版)。 */
+sysRouter.get('/candidate-base', wrap(async (_req, res) => {
+    let lanIp = null;
+    for (const list of Object.values(os.networkInterfaces())) {
+        for (const ni of list ?? []) {
+            if (ni.family === 'IPv4' && !ni.internal) {
+                lanIp = ni.address;
+                break;
+            }
+        }
+        if (lanIp)
+            break;
+    }
+    if (!process.env.HRNEXT_DB) {
+        ok(res, { base: lanIp ? `http://${lanIp}:8120` : null, source: 'standalone' });
+        return;
+    }
+    const probeBase = process.env.HRNEXT_STANDALONE_BASE || 'http://127.0.0.1:8120';
+    try {
+        const r = await fetch(`${probeBase}/api/sys/lan-ip`, { signal: AbortSignal.timeout(1500) });
+        if (r.ok) {
+            const j = await r.json();
+            const ip = j.data?.ip;
+            if (ip) {
+                ok(res, { base: `http://${ip}:8120`, source: 'standalone' });
+                return;
+            }
+        }
+    }
+    catch { /* 独立版未运行或不可达 */ }
+    ok(res, { base: null, source: 'none' });
+}));
 /* GET /api/sys/dictionaries?types=a,b,c — 基础数据字典 */
 sysRouter.get('/dictionaries', (req, res) => {
     const raw = req.query.types || '';

@@ -25433,6 +25433,37 @@ sysRouter.get("/lan-ip", (_req, res) => {
   }
   ok(res, { ip: null });
 });
+sysRouter.get("/candidate-base", wrap(async (_req, res) => {
+  let lanIp = null;
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const ni of list ?? []) {
+      if (ni.family === "IPv4" && !ni.internal) {
+        lanIp = ni.address;
+        break;
+      }
+    }
+    if (lanIp)
+      break;
+  }
+  if (!process.env.HRNEXT_DB) {
+    ok(res, { base: lanIp ? `http://${lanIp}:8120` : null, source: "standalone" });
+    return;
+  }
+  const probeBase = process.env.HRNEXT_STANDALONE_BASE || "http://127.0.0.1:8120";
+  try {
+    const r = await fetch(`${probeBase}/api/sys/lan-ip`, { signal: AbortSignal.timeout(1500) });
+    if (r.ok) {
+      const j = await r.json();
+      const ip = j.data?.ip;
+      if (ip) {
+        ok(res, { base: `http://${ip}:8120`, source: "standalone" });
+        return;
+      }
+    }
+  } catch {
+  }
+  ok(res, { base: null, source: "none" });
+}));
 sysRouter.get("/dictionaries", (req, res) => {
   const raw = req.query.types || "";
   const types = raw.split(",").map((t) => t.trim()).filter(Boolean);
