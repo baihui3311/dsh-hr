@@ -25420,7 +25420,19 @@ var buildRosterCsv = (fields) => {
 
 // server/dist/routes/sys.js
 import { createHash } from "node:crypto";
+import os from "node:os";
 var sysRouter = (0, import_express3.Router)();
+sysRouter.get("/lan-ip", (_req, res) => {
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const ni of list ?? []) {
+      if (ni.family === "IPv4" && !ni.internal) {
+        ok(res, { ip: ni.address });
+        return;
+      }
+    }
+  }
+  ok(res, { ip: null });
+});
 sysRouter.get("/dictionaries", (req, res) => {
   const raw = req.query.types || "";
   const types = raw.split(",").map((t) => t.trim()).filter(Boolean);
@@ -28537,9 +28549,9 @@ init_db();
 import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
 import fs6 from "node:fs";
 import path6 from "node:path";
-import os from "node:os";
+import os2 from "node:os";
 var IS_EMBEDDED = Boolean(process.env.HRNEXT_DB);
-var PLUGIN_DB = process.env.HRNEXT_PLUGIN_DB || path6.join(os.homedir(), ".dsh-hr-personal", "data", "hrnext.db");
+var PLUGIN_DB = process.env.HRNEXT_PLUGIN_DB || path6.join(os2.homedir(), ".dsh-hr-personal", "data", "hrnext.db");
 var STANDALONE_DB = process.env.HRNEXT_STANDALONE_DB || "E:/shrgr/server/data/hrnext.db";
 var MIRROR_DB = IS_EMBEDDED ? STANDALONE_DB : PLUGIN_DB;
 function mirrorRow(table, id) {

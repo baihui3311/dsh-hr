@@ -2,7 +2,20 @@ import { Router } from 'express';
 import { db, ok, fail, uuid } from '../db.js';
 import { EXPORT_FIELD_DEFS, exportRosterRows, exportFieldValues } from '../roster.js';
 import { createHash } from 'node:crypto';
+import os from 'node:os';
 export const sysRouter = Router();
+/* GET /api/sys/lan-ip — 本机局域网 IPv4(PreEntry 入职登记二维码局域网换算用;2026-12-31 补齐:前端调用点一直存在而服务端从未实现,属死端点) */
+sysRouter.get('/lan-ip', (_req, res) => {
+    for (const list of Object.values(os.networkInterfaces())) {
+        for (const ni of list ?? []) {
+            if (ni.family === 'IPv4' && !ni.internal) {
+                ok(res, { ip: ni.address });
+                return;
+            }
+        }
+    }
+    ok(res, { ip: null });
+});
 /* GET /api/sys/dictionaries?types=a,b,c — 基础数据字典 */
 sysRouter.get('/dictionaries', (req, res) => {
     const raw = req.query.types || '';
