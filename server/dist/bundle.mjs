@@ -28538,15 +28538,18 @@ import { DatabaseSync as DatabaseSync2 } from "node:sqlite";
 import fs6 from "node:fs";
 import path6 from "node:path";
 import os from "node:os";
+var IS_EMBEDDED = Boolean(process.env.HRNEXT_DB);
 var PLUGIN_DB = process.env.HRNEXT_PLUGIN_DB || path6.join(os.homedir(), ".dsh-hr-personal", "data", "hrnext.db");
+var STANDALONE_DB = process.env.HRNEXT_STANDALONE_DB || "E:/shrgr/server/data/hrnext.db";
+var MIRROR_DB = IS_EMBEDDED ? STANDALONE_DB : PLUGIN_DB;
 function mirrorRow(table, id) {
   try {
-    if (!fs6.existsSync(PLUGIN_DB))
+    if (!fs6.existsSync(MIRROR_DB))
       return;
     const row = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(id);
     if (!row)
       return;
-    const pdb = new DatabaseSync2(PLUGIN_DB);
+    const pdb = new DatabaseSync2(MIRROR_DB);
     try {
       const exists = pdb.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`).get(table);
       if (!exists)
@@ -28638,14 +28641,15 @@ function resumeShape(r) {
   };
 }
 function nextResumeCode() {
-  const rows = db.prepare(`SELECT code FROM rec_resume WHERE code LIKE 'RS%'`).all();
+  const prefix = process.env.HRNEXT_DB ? "RSP" : "RS";
+  const rows = db.prepare(`SELECT code FROM rec_resume WHERE code LIKE ?`).all(`${prefix}%`);
   let max = 0;
   for (const { code } of rows) {
-    const n = parseInt(code.slice(2), 10);
+    const n = parseInt(code.slice(prefix.length), 10);
     if (!Number.isNaN(n) && n > max)
       max = n;
   }
-  return `RS${String(max + 1).padStart(6, "0")}`;
+  return `${prefix}${String(max + 1).padStart(6, "0")}`;
 }
 recRouter.get("/screen", wrap((req, res) => {
   const q = req.query;

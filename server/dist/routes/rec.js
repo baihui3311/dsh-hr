@@ -30,15 +30,17 @@ function resumeShape(r) {
         idCardNo: r.id_card_no ?? null, planHireDate: null,
     };
 }
+/* 12-31 双向镜像防撞号:插件内嵌侧(HRNEXT_DB 已设)生成 RSP 前缀,8120 独立侧 RS;parseInt NaN 守卫天然互斥 */
 function nextResumeCode() {
-    const rows = db.prepare(`SELECT code FROM rec_resume WHERE code LIKE 'RS%'`).all();
+    const prefix = process.env.HRNEXT_DB ? 'RSP' : 'RS';
+    const rows = db.prepare(`SELECT code FROM rec_resume WHERE code LIKE ?`).all(`${prefix}%`);
     let max = 0;
     for (const { code } of rows) {
-        const n = parseInt(code.slice(2), 10);
+        const n = parseInt(code.slice(prefix.length), 10);
         if (!Number.isNaN(n) && n > max)
             max = n;
     }
-    return `RS${String(max + 1).padStart(6, '0')}`;
+    return `${prefix}${String(max + 1).padStart(6, '0')}`;
 }
 /* GET /api/rec/screen — 简历列表 */
 recRouter.get('/screen', wrap((req, res) => {
