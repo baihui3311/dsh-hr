@@ -42,6 +42,7 @@
     "client.js",
     "server/",
     "web-dist/",
+    "deploy/",
     "locale/",
     "cordis.patch.yml",
     "icon.png",
