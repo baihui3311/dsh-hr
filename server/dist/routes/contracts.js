@@ -115,9 +115,32 @@ contractsRouter.get('/', wrap((req, res) => {
             const cols = JSON.parse(q.cols);
             filtered = filtered.filter(r => {
                 const t = colText(shape(r));
-                return Object.entries(cols).every(([k, v]) => {
-                    const needle = String(v).trim().toLowerCase();
-                    return !needle || (t[k] ?? '').toLowerCase().includes(needle);
+                return Object.entries(cols).every(([k, cond]) => {
+                    const op = typeof cond === 'object' && cond !== null ? String(cond.op ?? 'contains') : 'contains';
+                    const raw = typeof cond === 'object' && cond !== null ? String(cond.v ?? '') : String(cond ?? '');
+                    const b = raw.trim().toLowerCase();
+                    const a = (t[k] ?? '').trim();
+                    /* 12-31 用户指定:运算符=包含/等于/不等于/有内容/无内容/大于/小于/大于等于/小于等于 */
+                    if (op === 'has')
+                        return a !== '' && a !== '—';
+                    if (op === 'none')
+                        return a === '' || a === '—';
+                    if (!b)
+                        return true;
+                    const l = a.toLowerCase();
+                    if (op === 'eq')
+                        return l === b;
+                    if (op === 'ne')
+                        return l !== b;
+                    if (op === 'gt')
+                        return l > b;
+                    if (op === 'lt')
+                        return l < b;
+                    if (op === 'ge')
+                        return l >= b;
+                    if (op === 'le')
+                        return l <= b;
+                    return l.includes(b);
                 });
             });
         }

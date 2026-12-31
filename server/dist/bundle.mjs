@@ -26925,9 +26925,31 @@ contractsRouter.get("/", wrap((req, res) => {
       const cols = JSON.parse(q.cols);
       filtered = filtered.filter((r) => {
         const t = colText(shape(r));
-        return Object.entries(cols).every(([k, v]) => {
-          const needle = String(v).trim().toLowerCase();
-          return !needle || (t[k] ?? "").toLowerCase().includes(needle);
+        return Object.entries(cols).every(([k, cond]) => {
+          const op = typeof cond === "object" && cond !== null ? String(cond.op ?? "contains") : "contains";
+          const raw = typeof cond === "object" && cond !== null ? String(cond.v ?? "") : String(cond ?? "");
+          const b = raw.trim().toLowerCase();
+          const a = (t[k] ?? "").trim();
+          if (op === "has")
+            return a !== "" && a !== "\u2014";
+          if (op === "none")
+            return a === "" || a === "\u2014";
+          if (!b)
+            return true;
+          const l = a.toLowerCase();
+          if (op === "eq")
+            return l === b;
+          if (op === "ne")
+            return l !== b;
+          if (op === "gt")
+            return l > b;
+          if (op === "lt")
+            return l < b;
+          if (op === "ge")
+            return l >= b;
+          if (op === "le")
+            return l <= b;
+          return l.includes(b);
         });
       });
     } catch {
