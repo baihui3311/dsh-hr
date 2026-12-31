@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { db, uuid, ok, BizError, wrap } from '../db.js';
+import { mirrorRow } from '../util/plugin-mirror.js';
 export const recRouter = Router();
 const RESUME_COLS = {
     name: 'name', gender: 'gender', birthDate: 'birth_date', mobile: 'mobile', email: 'email',
@@ -75,6 +76,7 @@ recRouter.post('/screen', wrap((req, res) => {
     db.prepare(`INSERT INTO rec_resume (id, code, name, state, created_at, updated_at, ${cols.map(c => RESUME_COLS[c]).join(', ')})
               VALUES (?,?,?, '待筛选', ?, ?, ${cols.map(() => '?').join(', ')})`)
         .run(id, code, String(b.name), new Date().toISOString(), new Date().toISOString(), ...args);
+    mirrorRow('rec_resume', id);
     ok(res, { id, code, name: String(b.name), state: '待筛选' });
 }));
 /* GET /:id 详情 */
@@ -98,9 +100,10 @@ recRouter.put('/screen/:id', wrap((req, res) => {
             args.push(v === undefined || v === null || v === '' ? null : String(v));
         }
     }
+    /* 12-31 修复:原写法把 id 推进 args 后再附时间戳,参数序变成(值,id,时间戳)——updated_at 被赋成 id、WHERE id=时间戳,永远匹配 0 行,更新静默失效 */
     if (sets.length) {
-        args.push(req.params.id);
-        db.prepare(`UPDATE rec_resume SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...args, new Date().toISOString());
+        db.prepare(`UPDATE rec_resume SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`).run(...args, new Date().toISOString(), req.params.id);
+        mirrorRow('rec_resume', req.params.id);
     }
     ok(res, { id: req.params.id, updatedAt: new Date().toISOString() });
 }));
@@ -112,6 +115,7 @@ recRouter.put('/screen/:id/tags', wrap((req, res) => {
     const b = req.body;
     const tags = Array.isArray(b.tags) ? b.tags.filter(Boolean).map(String).join(',') : String(b.tags ?? '').trim();
     db.prepare(`UPDATE rec_resume SET tags = ?, updated_at = ? WHERE id = ?`).run(tags || null, new Date().toISOString(), req.params.id);
+    mirrorRow('rec_resume', req.params.id);
     ok(res, { id: req.params.id, tags: tags || null });
 }));
 /* POST /:id/pass — 筛选通过(可转预入职) */
@@ -120,6 +124,7 @@ recRouter.post('/screen/:id/pass', wrap((req, res) => {
     if (!r)
         throw new BizError('CONFLICT', '简历不存在');
     db.prepare(`UPDATE rec_resume SET state = '筛选通过', updated_at = ? WHERE id = ?`).run(new Date().toISOString(), r.id);
+    mirrorRow('rec_resume', r.id);
     ok(res, { id: r.id, state: '筛选通过', stage: null });
 }));
 /* POST /:id/nopass */
@@ -128,6 +133,7 @@ recRouter.post('/screen/:id/nopass', wrap((req, res) => {
     if (!r)
         throw new BizError('CONFLICT', '简历不存在');
     db.prepare(`UPDATE rec_resume SET state = '筛选不通过', updated_at = ? WHERE id = ?`).run(new Date().toISOString(), r.id);
+    mirrorRow('rec_resume', r.id);
     ok(res, { id: r.id, state: '筛选不通过' });
 }));
 /* POST /:id/pending */
@@ -136,15 +142,18 @@ recRouter.post('/screen/:id/pending', wrap((req, res) => {
     if (!r)
         throw new BizError('CONFLICT', '简历不存在');
     db.prepare(`UPDATE rec_resume SET state = '待筛选', updated_at = ? WHERE id = ?`).run(new Date().toISOString(), r.id);
+    mirrorRow('rec_resume', r.id);
     ok(res, { id: r.id, state: '待筛选' });
 }));
 /* POST /:id/black, /:id/unblack */
 recRouter.post('/screen/:id/black', wrap((req, res) => {
     db.prepare(`UPDATE rec_resume SET is_blacklist = 1, updated_at = ? WHERE id = ?`).run(new Date().toISOString(), req.params.id);
+    mirrorRow('rec_resume', req.params.id);
     ok(res, { id: req.params.id, isBlackList: true });
 }));
 recRouter.post('/screen/:id/unblack', wrap((req, res) => {
     db.prepare(`UPDATE rec_resume SET is_blacklist = 0, updated_at = ? WHERE id = ?`).run(new Date().toISOString(), req.params.id);
+    mirrorRow('rec_resume', req.params.id);
     ok(res, { id: req.params.id, isBlackList: false });
 }));
 /* DELETE /:id */
@@ -190,6 +199,7 @@ recRouter.post('/collect/tasks', wrap((req, res) => {
     db.prepare(`INSERT INTO rec_fetch_task (id, demand_name, channels, cron_expr, site_url, login_account, has_pwd, dedup_enabled, is_enabled, recruit_start_date, recruit_end_date, recruit_headcount, recruit_requirement, position_head_id, created_at)
               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
         .run(id, String(b.demandName), String(b.channels || 'boss'), b.cronExpr ?? null, b.siteUrl ?? null, b.loginAccount ?? null, b.hasPwd ? 1 : 0, b.dedupEnabled === false ? 0 : 1, b.isEnabled === false ? 0 : 1, b.recruitStartDate ?? null, b.recruitEndDate ?? null, b.recruitHeadcount ? Number(b.recruitHeadcount) : null, b.recruitRequirement ?? null, b.positionHeadId ?? null, new Date().toISOString());
+    mirrorRow('rec_fetch_task', id);
     ok(res, { id });
 }));
 recRouter.delete('/collect/tasks/:id', wrap((req, res) => {
@@ -205,14 +215,17 @@ recRouter.put('/collect/tasks/:id', wrap((req, res) => {
         throw new BizError('NOT_FOUND', '采集任务不存在');
     db.prepare(`UPDATE rec_fetch_task SET demand_name = ?, channels = ?, cron_expr = ?, site_url = ?, login_account = ?, has_pwd = ?, dedup_enabled = ?, is_enabled = ?, recruit_start_date = ?, recruit_end_date = ?, recruit_headcount = ?, recruit_requirement = ?, position_head_id = ? WHERE id = ?`)
         .run(String(b.demandName ?? ''), String(b.channels || 'boss'), b.cronExpr ?? null, b.siteUrl ?? null, b.loginAccount ?? null, b.hasPwd ? 1 : 0, b.dedupEnabled === false ? 0 : 1, b.isEnabled === false ? 0 : 1, b.recruitStartDate ?? null, b.recruitEndDate ?? null, b.recruitHeadcount ? Number(b.recruitHeadcount) : null, b.recruitRequirement ?? null, b.positionHeadId ?? null, id);
+    mirrorRow('rec_fetch_task', id);
     ok(res, { id });
 }));
 /* 立即执行全部启用任务(POC:采集引擎未部署,如实记录执行时间并回报) */
 recRouter.post('/collect/run-all', wrap((_req, res) => {
     const tasks = db.prepare(`SELECT id, demand_name FROM rec_fetch_task WHERE is_enabled = 1`).all();
     const now = new Date().toISOString();
-    for (const t of tasks)
+    for (const t of tasks) {
         db.prepare(`UPDATE rec_fetch_task SET last_run_at = ? WHERE id = ?`).run(now, t.id);
+        mirrorRow('rec_fetch_task', t.id);
+    }
     ok(res, { ran: tasks.length, results: tasks.map(t => ({ demandName: t.demand_name, status: 'engine-not-deployed', fetched: 0, skipped: 0, total: 0, message: '采集引擎(POC 阶段)未部署,本次仅记录执行时间' })) });
 }));
 /* 采集简历列表(带筛选与分页) */

@@ -75,11 +75,44 @@ empRouter.get('/employees', wrap((req, res) => {
         }
     }
     const where = conds.join(' AND ');
-    const total = db.prepare(`SELECT COUNT(*) AS n FROM employee e JOIN employee_head h ON h.id = e.head_id WHERE ${where}`).get(...args).n;
-    const rows = db.prepare(`
+    /* 2026-12-31 用户指定:员工档案列筛选生效——漏斗 specs(key/op/value)按 shape 后显示文本过滤(有内容/无内容按'—'占位判定),分页在过滤结果上 */
+    const colSpecs = (() => {
+        try {
+            const arr = JSON.parse((req.query.filters || '[]'));
+            return Array.isArray(arr) ? arr : [];
+        }
+        catch {
+            return [];
+        }
+    })();
+    const allRows = db.prepare(`
     SELECT e.*, h.code AS code FROM employee e JOIN employee_head h ON h.id = e.head_id
-    WHERE ${where} ORDER BY h.code LIMIT ? OFFSET ?`).all(...args, size, (page - 1) * size);
-    const data = rows.map(r => {
+    WHERE ${where} ORDER BY h.code`).all(...args);
+    const opHit = (text, op, v) => {
+        const a = (text ?? '').trim();
+        if (op === 'has')
+            return a !== '' && a !== '—';
+        if (op === 'none')
+            return a === '' || a === '—';
+        const b = v.trim().toLowerCase();
+        if (!b)
+            return true;
+        const l = a.toLowerCase();
+        if (op === 'eq')
+            return l === b;
+        if (op === 'ne')
+            return l !== b;
+        if (op === 'gt')
+            return l > b;
+        if (op === 'lt')
+            return l < b;
+        if (op === 'ge')
+            return l >= b;
+        if (op === 'le')
+            return l <= b;
+        return l.includes(b);
+    };
+    const data0 = allRows.map(r => {
         const rel = r.relation_code ? relState.get(r.relation_code) : undefined;
         const mem = primaryMember(r.head_id, date);
         let posName = null, orgName = null, orgCompany = null;
@@ -132,6 +165,15 @@ empRouter.get('/employees', wrap((req, res) => {
             posName, orgName, orgCompany,
         };
     });
+    let data = data0;
+    if (colSpecs.length) {
+        data = data.filter((row) => colSpecs.every(sp => {
+            const text = String(row[sp.key] ?? '');
+            return opHit(text, sp.op || 'contains', sp.value || '');
+        }));
+    }
+    const total = data.length;
+    data = data.slice((page - 1) * size, page * size);
     ok(res, data, { asOf: date, total, page, size });
 }));
 function companyOf(longCode, level) {
